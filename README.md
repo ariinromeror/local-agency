@@ -46,6 +46,8 @@ flowchart LR
 | **El panel**  | El dueño   | Productos, fotos, pedidos y ventas          |
 | **El CRM**    | La agencia | Crear tiendas nuevas, cobrar y publicar     |
 
+El panel del dueño es una **PWA**: se instala en el móvil como una app y avisa de cada pedido nuevo.
+
 ## Así se ve
 
 | Elegir talla y color                                                | Crear una tienda y ver cómo queda                           |
