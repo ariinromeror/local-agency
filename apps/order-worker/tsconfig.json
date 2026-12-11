@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types"],
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*.ts"],
+  // Pruebas de cifrado que usan WebCrypto con los tipos de Node (los de workers-types difieren): corren en Vitest.
+  "exclude": ["src/test-helpers/**", "src/web-push.test.ts"]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "@local-saas-engine/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch-catalog": "tsx ./scripts/fetch-catalog.mjs",
+    "fetch-catalog:soft": "tsx ./scripts/fetch-catalog.mjs --soft",
+    "predev": "tsx ./scripts/fetch-catalog.mjs --soft",
+    "dev": "astro dev --host 127.0.0.1 --port 4321",
+    "prebuild": "tsx ./scripts/fetch-catalog.mjs",
+    "build": "astro build && tsx ./scripts/write-headers.mjs",
+    "preview": "astro preview --host 127.0.0.1 --port 4321",
+    "typecheck": "astro check",
+    "build:preview": "STORE_PREVIEW=1 THEME_ID=soft-beauty astro build && STORE_PREVIEW=1 tsx ./scripts/write-headers.mjs && node ../../ops/check-no-preview.mjs dist --expect",
+    "deploy:preview": "pnpm run build:preview && wrangler pages deploy dist --project-name=vista-previa-tiendas --branch=main",
+    "deploy:pages": "pnpm run build && wrangler pages deploy dist --project-name=horno-del-barrio --branch=main"
+  },
+  "dependencies": {
+    "@local-saas-engine/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@tailwindcss/postcss": "4.1.14",
+    "astro": "5.18.2",
+    "tailwindcss": "4.1.14",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "wrangler": "4.158.0"
+  }
+}

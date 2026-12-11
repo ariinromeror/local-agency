@@ -1,0 +1,30 @@
+{
+  "id": "soft-beauty",
+  "label": "Boutique",
+  "layout": {
+    "hideHomeSections": true,
+    "homeCard": true
+  },
+  "fonts": {
+    "display": "\"Instrument Serif\", \"Iowan Old Style\", Georgia, serif",
+    "body": "\"Jost\", \"Avenir Next\", \"Segoe UI\", system-ui, sans-serif",
+    "local": true
+  },
+  "colors": {
+    "ink": "#302a27",
+    "inkSoft": "#5e4f47",
+    "surface": "#efe7dd",
+    "canvas": "#f7f3ed",
+    "line": "#d6c9bc",
+    "accent": "#76594d",
+    "accentText": "#f7f3ed",
+    "dark": "#302a27",
+    "onDark": "#f7f3ed",
+    "onDarkSoft": "rgba(247,243,237,0.78)"
+  },
+  "contrastRules": [
+    "ink on canvas/surface",
+    "onDark on dark",
+    "accentText on accent"
+  ]
+}

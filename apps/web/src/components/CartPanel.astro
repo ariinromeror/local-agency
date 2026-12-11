@@ -1,0 +1,677 @@
+---
+/**
+ * Carrito: una tarjeta por producto (foto, nombre, precio, − / + y «Quitar»)
+ * y un resumen con el total. Móvil primero; desde 768px el resumen va al lado.
+ * Cada fila se pinta en el navegador desde la plantilla `#cart-item-tpl`,
+ * siempre con textContent (nada de HTML armado a mano).
+ */
+import { resolveOrderChannel } from "@local-saas-engine/core/order";
+import { STORE, STORE_PRODUCTS, unitPrice } from "../data/store-catalog";
+import { resolveProductImage } from "../lib/product-image";
+
+const priceMap = Object.fromEntries(
+  STORE_PRODUCTS.map((p) => [p.sku, unitPrice(p)] as const),
+);
+const nameMap = Object.fromEntries(
+  STORE_PRODUCTS.map((p) => [p.sku, p.nombre] as const),
+);
+const imageMap = Object.fromEntries(
+  STORE_PRODUCTS.map((p) => [p.sku, resolveProductImage(p)] as const),
+);
+
+const resolved = resolveOrderChannel(import.meta.env.PUBLIC_ORDER_CHANNEL);
+if (resolved.warning) {
+  console.warn(`[astro build] ${resolved.warning}`);
+}
+const orderChannel = resolved.channel;
+// The store settings `whatsapp` is the source of truth; PUBLIC_BUSINESS_WA_NUMBER
+// (build-time env) stays as a fallback for tenants that haven't set it yet.
+const businessWa = String(
+  STORE.whatsapp ?? import.meta.env.PUBLIC_BUSINESS_WA_NUMBER ?? "",
+).trim();
+const isNichoA = orderChannel === "telegram_ops";
+---
+
+<section
+  id="cart-root"
+  class="min-w-0 max-w-full"
+  data-prices={JSON.stringify(priceMap)}
+  data-names={JSON.stringify(nameMap)}
+  data-images={JSON.stringify(imageMap)}
+  data-channel={orderChannel}
+  data-business-wa={businessWa}
+>
+  <div id="cart-empty" class="cart-empty card" hidden>
+    <h2 class="cart-empty-title">Tu carrito está vacío</h2>
+    <p class="cart-empty-text">
+      Elige pan, pasteles o café en el catálogo y vuelve aquí para enviar tu
+      pedido.
+    </p>
+    <a href="/catalogo" class="btn-primary w-full sm:w-fit">Ver el catálogo</a>
+  </div>
+
+  <div id="cart-filled" class="cart-layout" hidden>
+    <ul id="cart-list" class="cart-list" aria-label="Productos del carrito"></ul>
+
+    <aside class="cart-summary card" aria-label="Resumen del pedido">
+      <div class="cart-total-row">
+        <span class="cart-total-label">Total</span>
+        <span id="cart-total" class="cart-total price">—</span>
+      </div>
+      <p class="cart-note">
+        Precio orientativo: el negocio te confirma el total final por WhatsApp.
+      </p>
+
+      {
+        isNichoA ? (
+          <a id="cart-checkout-link" href="/checkout" class="btn-primary w-full">
+            Continuar con el pedido
+          </a>
+        ) : (
+          <>
+            <label class="cart-consent">
+              <input id="cart-privacy" type="checkbox" class="cart-consent-box" />
+              <span>
+                Acepto la{" "}
+                <a href="/privacidad" class="link">
+                  política de privacidad
+                </a>{" "}
+                para enviar este pedido.
+              </span>
+            </label>
+            <button id="cart-submit" type="button" disabled class="btn-primary w-full">
+              Enviar pedido
+            </button>
+          </>
+        )
+      }
+    </aside>
+  </div>
+
+  <div id="cart-checkout-result" class="cart-result card" hidden>
+    <p id="cart-result-code" class="cart-result-code"></p>
+    <p id="cart-result-note" class="cart-note"></p>
+    <a
+      id="cart-wa-link"
+      href="#"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="btn-primary w-full sm:w-fit"
+      hidden
+    >
+      Abrir WhatsApp
+    </a>
+  </div>
+
+  <p id="cart-status" class="sr-only" role="status" aria-live="polite"></p>
+  <div id="cart-toast" class="cart-toast" role="status" aria-live="polite" hidden></div>
+
+  <template id="cart-item-tpl">
+    <li class="cart-item card">
+      <img class="cart-thumb" alt="" width="80" height="80" loading="lazy" decoding="async" />
+      <div class="cart-info">
+        <p class="cart-name"></p>
+        <p class="cart-opt"></p>
+        <p class="cart-unit price"></p>
+      </div>
+      <p class="cart-line price"></p>
+      <div class="cart-qty" role="group">
+        <button type="button" class="cart-step" data-role="dec">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"></path>
+          </svg>
+        </button>
+        <span class="cart-qty-value price"></span>
+        <button type="button" class="cart-step" data-role="inc">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </button>
+      </div>
+      <button type="button" class="cart-remove" data-role="remove">Quitar</button>
+    </li>
+  </template>
+</section>
+
+<script>
+  import {
+    buildOrderPreview,
+    buildWhatsAppLink,
+    cartOptionsLabel,
+    formatOrderPayload,
+    loadCart,
+    logOrderPayloadDev,
+    removeFromCart,
+    updateCartQty,
+    type CartItem,
+    type OrderChannel,
+  } from "../lib/cart";
+  import { PRICE_LOCALE } from "../lib/price-locale";
+  import { imgAttrs } from "../lib/photo-attrs";
+  import { applyOverlay, subscribeLiveCatalog } from "../lib/live-catalog";
+
+  const root = document.getElementById("cart-root");
+  if (!root) {
+    throw new Error("cart-root missing");
+  }
+
+  const prices = JSON.parse(root.dataset.prices || "{}") as Record<string, number>;
+  let priceMap = new Map(Object.entries(prices));
+  const names = JSON.parse(root.dataset.names || "{}") as Record<string, string>;
+  const images = JSON.parse(root.dataset.images || "{}") as Record<string, string>;
+  const channel = (root.dataset.channel || "telegram_ops") as OrderChannel;
+  const businessWa = root.dataset.businessWa || "";
+
+  const emptyEl = document.getElementById("cart-empty");
+  const filledEl = document.getElementById("cart-filled");
+  const list = document.getElementById("cart-list");
+  const template = document.getElementById("cart-item-tpl") as HTMLTemplateElement | null;
+  const totalEl = document.getElementById("cart-total");
+  const statusEl = document.getElementById("cart-status");
+  const privacy = document.getElementById("cart-privacy") as HTMLInputElement | null;
+  const submit = document.getElementById("cart-submit") as HTMLButtonElement | null;
+  const toast = document.getElementById("cart-toast");
+  const resultBox = document.getElementById("cart-checkout-result");
+  const resultCode = document.getElementById("cart-result-code");
+  const resultNote = document.getElementById("cart-result-note");
+  const waLink = document.getElementById("cart-wa-link") as HTMLAnchorElement | null;
+
+  const money = new Intl.NumberFormat(PRICE_LOCALE, {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+  });
+
+  /** Identifica una fila (mismo producto con otra opción es otra fila). */
+  function itemKey(item: CartItem): string {
+    return `${item.sku}::${JSON.stringify(item.options ?? {})}`;
+  }
+
+  function optionsLabel(item: CartItem): string {
+    return cartOptionsLabel(item.options);
+  }
+
+  function announce(text: string) {
+    if (statusEl) statusEl.textContent = text;
+  }
+
+  let toastTimer: number | undefined;
+  function showToast(text: string) {
+    if (!toast) return;
+    toast.textContent = text;
+    toast.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.hidden = true;
+    }, 4500);
+  }
+
+  function showResult(opts: { code: string; note: string; waHref?: string }) {
+    if (resultBox) resultBox.hidden = false;
+    if (resultCode) resultCode.textContent = opts.code;
+    if (resultNote) resultNote.textContent = opts.note;
+    if (waLink) {
+      if (opts.waHref) {
+        waLink.href = opts.waHref;
+        waLink.hidden = false;
+      } else {
+        waLink.hidden = true;
+        waLink.removeAttribute("href");
+      }
+    }
+  }
+
+  /** Tras pintar de nuevo, el foco vuelve al mismo botón (o a la lista si la fila se fue). */
+  function restoreFocus(key: string, role: string) {
+    if (!list) return;
+    const row = [...list.children].find(
+      (el) => (el as HTMLElement).dataset.key === key,
+    ) as HTMLElement | undefined;
+    const target = row?.querySelector<HTMLButtonElement>(`[data-role="${role}"]`);
+    if (target && !target.disabled) {
+      target.focus();
+    } else if (row) {
+      row.querySelector<HTMLButtonElement>('[data-role="inc"]')?.focus();
+    } else {
+      const first = list.querySelector<HTMLButtonElement>('[data-role="inc"]');
+      (first ?? document.getElementById("cart-empty")?.querySelector("a"))?.focus();
+    }
+  }
+
+  function buildRow(item: CartItem): HTMLLIElement | null {
+    if (!template) return null;
+    const fragment = template.content.cloneNode(true) as DocumentFragment;
+    const row = fragment.querySelector<HTMLLIElement>(".cart-item");
+    if (!row) return null;
+
+    const name = names[item.sku] ?? "Producto";
+    const unit = prices[item.sku] ?? 0;
+    const key = itemKey(item);
+    row.dataset.key = key;
+
+    const thumb = row.querySelector<HTMLImageElement>(".cart-thumb");
+    const src = images[item.sku];
+    if (thumb) {
+      if (src) {
+        const a = imgAttrs(src, { sizes: "80px", priority: false, width: 80, height: 80 });
+        thumb.src = a.src;
+        if (a.srcset) {
+          thumb.srcset = a.srcset;
+          thumb.sizes = "80px";
+        }
+      } else thumb.remove();
+    }
+    const nameEl = row.querySelector(".cart-name");
+    if (nameEl) nameEl.textContent = name;
+    const optEl = row.querySelector<HTMLElement>(".cart-opt");
+    const opt = optionsLabel(item);
+    if (optEl) {
+      if (opt) optEl.textContent = opt;
+      else optEl.remove();
+    }
+    const unitEl = row.querySelector(".cart-unit");
+    if (unitEl) unitEl.textContent = item.qty > 1 ? `${money.format(unit)} c/u` : "";
+    const lineEl = row.querySelector(".cart-line");
+    if (lineEl) lineEl.textContent = money.format(unit * item.qty);
+
+    const group = row.querySelector<HTMLElement>(".cart-qty");
+    group?.setAttribute("aria-label", `Cantidad de ${name}`);
+    const valueEl = row.querySelector(".cart-qty-value");
+    if (valueEl) valueEl.textContent = String(item.qty);
+
+    const dec = row.querySelector<HTMLButtonElement>('[data-role="dec"]');
+    const inc = row.querySelector<HTMLButtonElement>('[data-role="inc"]');
+    const remove = row.querySelector<HTMLButtonElement>('[data-role="remove"]');
+    const opts = item.options;
+
+    if (dec) {
+      dec.setAttribute("aria-label", `Quitar uno de ${name}`);
+      dec.disabled = item.qty <= 1;
+      dec.addEventListener("click", () => {
+        updateCartQty(item.sku, item.qty - 1, opts);
+        render();
+        announce(`${name}: ${item.qty - 1}`);
+        restoreFocus(key, "dec");
+      });
+    }
+    if (inc) {
+      inc.setAttribute("aria-label", `Añadir uno de ${name}`);
+      inc.addEventListener("click", () => {
+        updateCartQty(item.sku, item.qty + 1, opts);
+        render();
+        announce(`${name}: ${item.qty + 1}`);
+        restoreFocus(key, "inc");
+      });
+    }
+    if (remove) {
+      remove.setAttribute("aria-label", `Quitar ${name} del carrito`);
+      remove.addEventListener("click", () => {
+        removeFromCart(item.sku, opts);
+        render();
+        announce(`${name} quitado del carrito`);
+        restoreFocus(key, "remove");
+      });
+    }
+    return row;
+  }
+
+  function render() {
+    const items = loadCart();
+    const hasItems = items.length > 0;
+    if (emptyEl) emptyEl.hidden = hasItems;
+    if (filledEl) filledEl.hidden = !hasItems;
+    if (!list) return;
+
+    let totalMinor = 0;
+    const rows: HTMLLIElement[] = [];
+    for (const item of items) {
+      totalMinor += Math.round((prices[item.sku] ?? 0) * item.qty * 100);
+      const row = buildRow(item);
+      if (row) rows.push(row);
+    }
+    list.replaceChildren(...rows);
+    if (totalEl) totalEl.textContent = hasItems ? money.format(totalMinor / 100) : "—";
+    syncSubmit();
+  }
+
+  function syncSubmit() {
+    if (!submit || !privacy) return;
+    submit.disabled = loadCart().length === 0 || !privacy.checked;
+  }
+
+  function finishNichoB() {
+    const items = loadCart();
+    const preview = buildOrderPreview(items, priceMap);
+    if (!preview) {
+      showToast("No pudimos calcular el total. Revisa el carrito e inténtalo de nuevo.");
+      return;
+    }
+    if (!businessWa) {
+      showToast("No pudimos abrir WhatsApp. Escríbenos directamente al negocio.");
+      return;
+    }
+    let href: string;
+    try {
+      href = buildWhatsAppLink(businessWa, preview.code, items, preview.totalMinor / 100, "USD");
+    } catch {
+      showToast("No pudimos abrir WhatsApp. Escríbenos directamente al negocio.");
+      return;
+    }
+    const payload = formatOrderPayload({
+      code: preview.code,
+      items,
+      totalMajor: preview.totalMinor / 100,
+      channel: "whatsapp_cloud",
+    });
+    logOrderPayloadDev(payload);
+    showToast(`Pedido ${preview.code} listo para WhatsApp`);
+    showResult({
+      code: `Pedido ${preview.code}`,
+      note: "Pulsa el botón para abrir WhatsApp con el resumen del pedido.",
+      waHref: href,
+    });
+  }
+
+  privacy?.addEventListener("change", syncSubmit);
+
+  submit?.addEventListener("click", () => {
+    const items = loadCart();
+    if (items.length === 0 || !privacy?.checked) return;
+    if (channel === "whatsapp_cloud") {
+      finishNichoB();
+    }
+  });
+
+  render();
+
+  subscribeLiveCatalog((live) => {
+    const base = Object.entries(prices).map(([sku, precio]) => ({ sku, precio }));
+    for (const p of applyOverlay(base, live)) prices[p.sku] = p.precio;
+    priceMap = new Map(Object.entries(prices));
+    render();
+  });
+</script>
+
+<style>
+  /* ---------- Vacío ---------- */
+  .cart-empty {
+    display: flex;
+    max-width: 32rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-6) var(--space-5);
+  }
+
+  .cart-empty-title {
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .cart-empty-text {
+    max-width: 40ch;
+    margin-bottom: var(--space-3);
+    color: var(--color-ink-soft);
+  }
+
+  /* ---------- Lista + resumen ---------- */
+  .cart-layout {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  @media (min-width: 768px) {
+    .cart-layout {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+      align-items: start;
+      gap: var(--space-6);
+    }
+  }
+
+  .cart-list {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Foto a la izquierda; arriba nombre y total de la fila, abajo − / + y «Quitar». */
+  .cart-item {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      "thumb info line"
+      "thumb qty remove";
+    align-items: start;
+    column-gap: var(--space-3);
+    row-gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .cart-thumb {
+    grid-area: thumb;
+    width: 5rem;
+    height: 5rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-line);
+    object-fit: cover;
+  }
+
+  .cart-info {
+    grid-area: info;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .cart-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
+
+  .cart-opt,
+  .cart-unit {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--color-ink-soft);
+  }
+
+  .cart-unit {
+    font-weight: 500;
+  }
+
+  .cart-unit:empty {
+    display: none;
+  }
+
+  .cart-line {
+    grid-area: line;
+    color: var(--color-ink);
+  }
+
+  .cart-qty {
+    grid-area: qty;
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    border: 1px solid var(--color-field-line);
+    border-radius: var(--radius-pill);
+  }
+
+  .cart-step {
+    display: grid;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-ink);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) ease,
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cart-step:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+    }
+  }
+
+  .cart-step:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+
+  .cart-step:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .cart-qty-value {
+    min-width: 1.75rem;
+    text-align: center;
+    color: var(--color-ink);
+  }
+
+  .cart-remove {
+    grid-area: remove;
+    align-self: center;
+    justify-self: end;
+    min-height: var(--tap-min);
+    padding: 0 var(--space-1);
+    border: 0;
+    background: transparent;
+    color: var(--color-ink-soft);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    cursor: pointer;
+    transition:
+      color var(--dur-fast) ease,
+      text-decoration-color var(--dur-fast) ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cart-remove:hover {
+      color: var(--color-ink);
+      text-decoration-color: currentColor;
+    }
+  }
+
+  /* ---------- Resumen ---------- */
+  .cart-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-5);
+  }
+
+  @media (min-width: 768px) {
+    .cart-summary {
+      position: sticky;
+      top: calc(var(--header-h) + var(--space-4));
+    }
+  }
+
+  .cart-total-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .cart-total-label {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .cart-total {
+    font-size: var(--text-xl);
+    color: var(--color-ink);
+  }
+
+  .cart-note {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--color-ink-soft);
+  }
+
+  .cart-consent {
+    display: flex;
+    min-height: var(--tap-min);
+    align-items: flex-start;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+
+  .cart-consent-box {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.125rem;
+    accent-color: var(--color-accent);
+  }
+
+  /* ---------- Resultado y avisos ---------- */
+  .cart-result {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+    padding: var(--space-5);
+  }
+
+  .cart-result-code {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .cart-toast {
+    position: fixed;
+    bottom: calc(var(--bottom-ui) + var(--space-5));
+    left: 50%;
+    z-index: 50;
+    width: max-content;
+    max-width: calc(100% - 2rem);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-ink);
+    color: var(--color-canvas);
+    font-size: var(--text-sm);
+    text-align: center;
+    pointer-events: none;
+    translate: -50% 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cart-step:active:not(:disabled) {
+      transform: none;
+    }
+  }
+</style>

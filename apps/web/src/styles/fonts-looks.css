@@ -1,0 +1,49 @@
+/*
+ * Letras que se pueden elegir para la tienda Boutique (ver lib/theme.ts y
+ * packages/core/src/store-looks.ts). Solo se descargan si la tienda las usa.
+ * Licencia: public/fonts/looks/LICENCIAS.md. Va aparte de theme-boutique.css
+ * porque no es estilo del tema, solo la lista de fuentes.
+ */
+
+@font-face {
+  font-family: "DM Serif Display";
+  src: url("/fonts/looks/dm-serif-display.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Serif Display";
+  src: url("/fonts/looks/dm-serif-display-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/looks/dm-sans.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/looks/playfair-display.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/looks/playfair-display-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("/fonts/looks/nunito-sans.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}

@@ -1,0 +1,82 @@
+---
+import Layout from "../../layouts/Layout.astro";
+---
+
+<Layout title="Alta de tenant en menos de 1 hora" nav="control">
+  <article class="mx-auto max-w-xl space-y-6 print:max-w-none">
+    <header>
+      <p class="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">
+        Checklist de la agencia · imprimir / Guardar como PDF
+      </p>
+      <h1 class="mt-1 font-[family-name:var(--font-display)] text-2xl">
+        Alta de tenant en menos de 1 hora
+      </h1>
+      <p class="mt-2 text-sm text-[var(--color-ink-soft)]">
+        Cinco pasos, sin Google Sheet. Los productos se cargan en el CRM y el dueño los edita desde
+        su panel. Canal <code class="rounded bg-[var(--color-accent-soft)] px-1">telegram_ops</code>.
+      </p>
+    </header>
+
+    <section class="card">
+      <h2 class="text-lg font-semibold">1. Crear el negocio (`/nuevo`)</h2>
+      <p class="mt-2 text-sm text-[var(--color-ink-soft)]">
+        Elige la plantilla (Tienda, Comida o Cosmética), el país (Ecuador, Colombia o Venezuela) y
+        pulsa <strong>Crear y abrir checklist</strong>. El negocio nace en modo panel: no hay nada
+        que copiar ni compartir.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2 class="text-lg font-semibold">2. Cargar los productos</h2>
+      <p class="mt-2 text-sm text-[var(--color-ink-soft)]">
+        En la ficha, paso 1, pulsa <strong>Abrir inventario</strong>. Escribe o pega las filas
+        (Excel, Google Sheets o Notas) y añade al menos una foto por producto. Pulsa
+        <strong>Revisar</strong> y, si no marca errores, <strong>Guardar</strong>. Con un producto
+        con foto, la luz del paso 1 pasa a <strong>Listo</strong>.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2 class="text-lg font-semibold">3. Dirección web y antirrobot</h2>
+      <p class="mt-2 text-sm text-[var(--color-ink-soft)]">
+        En el paso 2 pulsa <strong>Usar esta dirección</strong>. Después sigue los 4 pasos para añadir
+        la web al antirrobot y pulsa <strong>Ya lo hice</strong>.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2 class="text-lg font-semibold">4. Conectar Telegram</h2>
+      <p class="mt-2 text-sm text-[var(--color-ink-soft)]">
+        Pulsa <strong>Generar enlace</strong>, elige si los pedidos van a un grupo o solo al dueño, y
+        pulsa <strong>Copiar mensaje</strong> para mandárselo al cliente. Cuando lo abra, la ficha
+        cambia sola a <strong>Telegram conectado</strong>.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2 class="text-lg font-semibold">5. Publicar y pedido de prueba</h2>
+      <p class="mt-2 text-sm text-[var(--color-ink-soft)]">
+        Pulsa <strong>Publicar tienda</strong>; tarda unos 2 o 3 minutos. Abre la web, haz un pedido
+        y comprueba que el dueño recibe el aviso en Telegram con código
+        <code class="rounded bg-[var(--color-accent-soft)] px-1">PED-</code> y enlace
+        <code class="rounded bg-[var(--color-accent-soft)] px-1">wa.me</code>. No cobres la cuota hasta que ese
+        mensaje llegue. Después dale acceso a su panel con su correo (sección
+        <strong>Acceso al panel del dueño</strong>) y comprueba que la ficha dice
+        <strong>Alta completa</strong>.
+      </p>
+    </section>
+
+    <p class="text-sm text-[var(--color-ink-soft)]">
+      Fuera de esta hora: WhatsApp Cloud (Meta), dominio propio, citas e inmobiliaria.
+    </p>
+    <p class="text-sm">
+      <button
+        type="button"
+        class="btn print:hidden"
+        onclick="window.print()"
+      >
+        Imprimir / PDF
+      </button>
+    </p>
+  </article>
+</Layout>

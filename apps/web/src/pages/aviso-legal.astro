@@ -1,0 +1,24 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHead from "../components/PageHead.astro";
+import { STORE } from "../data/store-catalog";
+---
+
+<BaseLayout title="Aviso legal" description={`Aviso legal de ${STORE.name}.`}>
+  <PageHead eyebrow="Legal" title="Aviso legal" />
+  <article class="legal">
+    <p>
+      Titular del sitio: <strong>{STORE.name}</strong>.{
+        STORE.addressLine ? ` Dirección: ${STORE.addressLine}.` : ""
+      }
+    </p>
+    <p>
+      Este sitio es informativo y de pedidos. El pago se acuerda fuera de la web, por WhatsApp u
+      otro medio del negocio. Aquí no se procesan pagos ni datos bancarios.
+    </p>
+    <p>
+      Los precios y la disponibilidad son orientativos hasta que el negocio los confirme. El código
+      de pedido (<strong>PED-…</strong>) identifica tu solicitud.
+    </p>
+  </article>
+</BaseLayout>

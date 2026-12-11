@@ -1,0 +1,44 @@
+{
+  "id": "barberia",
+  "label": "Barbería",
+  "order_channel_default": "telegram_ops",
+  "booking_mode": "appointment",
+  "theme": { "accent": "leaf", "mood": "trust" },
+  "notes": "Solo agenda. Sin ficha médica.",
+  "store": {
+    "name": "Barber Local",
+    "tagline": "Reserva corte o barba; te confirmamos por WhatsApp.",
+    "hours": [
+      { "day": "Martes a sábado", "hours": "10:00 – 20:00" },
+      { "day": "Domingo y lunes", "hours": "Cerrado" }
+    ],
+    "addressLine": "Calle Barber 7 (demo)",
+    "maps_url": "https://maps.google.com/?q=Barber+Local"
+  },
+  "products": [
+    {
+      "sku": "BAR-01",
+      "nombre": "Fade 30 min",
+      "descripcion": "Corte fade clásico.",
+      "precio": 14.0,
+      "moneda": "USD",
+      "categoria": "Cortes",
+      "opciones": ["Alto", "Medio", "Bajo"],
+      "durationMinutes": 30,
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Fade"
+    },
+    {
+      "sku": "BAR-02",
+      "nombre": "Barba 20 min",
+      "descripcion": "Perfilado y arreglo.",
+      "precio": 10.0,
+      "moneda": "USD",
+      "categoria": "Barba",
+      "opciones": ["Corta", "Larga"],
+      "durationMinutes": 20,
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Barba"
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+---
+/**
+ * Datos del negocio: estado de hoy, WhatsApp, dirección y horario.
+ * Cada parte falta si su dato falta en los ajustes (ver lib/store-info.ts).
+ * - full: bloque de la portada, sin caja: la calle en grande, «Cómo llegar»
+ *   como acción principal y el horario con líneas finas.
+ * - compact: columnas del pie (sobre fondo oscuro): dirección con «Cómo llegar»,
+ *   horario y contacto. El nombre del negocio no se repite: ya está en la cabecera.
+ */
+import { STORE } from "../data/store-catalog";
+import {
+  hasAddress,
+  splitAddress,
+  storeStatus,
+  visibleHours,
+  whatsappHref,
+} from "../lib/store-info";
+
+interface Props {
+  variant: "full" | "compact";
+}
+
+const { variant } = Astro.props;
+const status = storeStatus(STORE.closedToday);
+const wa = whatsappHref(STORE.whatsapp);
+const hours = visibleHours(STORE.hours);
+const showAddress = hasAddress(STORE.addressLine);
+const address = splitAddress(STORE.addressLine);
+const waLabel = "Escribir por WhatsApp";
+/** Glifo de WhatsApp (marca real, monocromo). */
+const WA_PATH =
+  "M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.86 9.86 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.23 8.23 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.24 8.24 0 0 1 8.24 8.25c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06a6.77 6.77 0 0 1-3.37-2.94c-.25-.44.25-.41.72-1.36.08-.16.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.42h-.48a.92.92 0 0 0-.66.31 2.78 2.78 0 0 0-.87 2.07c0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74 1.57.68 2.19.74 2.97.62.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.14-1.18-.06-.11-.22-.17-.47-.29Z";
+---
+
+{
+  variant === "compact" ? (
+    <div class="footer-info">
+      {showAddress ? (
+        <section class="footer-col" aria-labelledby="pie-direccion">
+          <h2 id="pie-direccion" class="footer-label">Dirección</h2>
+          <p class="footer-text [overflow-wrap:anywhere]">{STORE.addressLine}</p>
+          {STORE.mapsUrl ? (
+            <a
+              href={STORE.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="footer-link"
+            >
+              Cómo llegar
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7M8 7h9v9" />
+              </svg>
+            </a>
+          ) : null}
+        </section>
+      ) : null}
+      {hours.length > 0 ? (
+        <section class="footer-col" aria-labelledby="pie-horario">
+          <h2 id="pie-horario" class="footer-label">Horario</h2>
+          <dl class="footer-hours">
+            {hours.map((row) => (
+              <div class="footer-hours-row">
+                <dt class="muted [overflow-wrap:anywhere]">{row.day}</dt>
+                <dd class="price">{row.hours}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+      <section class="footer-col" aria-labelledby="pie-contacto">
+        <h2 id="pie-contacto" class="footer-label">Contacto</h2>
+        <span class="badge w-fit" data-tone={status.open ? "ok" : "danger"}>
+          <span aria-hidden="true" class="size-1.5 rounded-full bg-current" />
+          {status.label}
+        </span>
+        {wa ? (
+          <a href={wa} target="_blank" rel="noopener noreferrer" class="footer-link">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d={WA_PATH} />
+            </svg>
+            {waLabel}
+          </a>
+        ) : null}
+      </section>
+    </div>
+  ) : (
+    <div class="visit">
+      <div class="visit-place">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="badge" data-tone={status.open ? "ok" : "danger"}>
+            <span aria-hidden="true" class="size-1.5 rounded-full bg-current" />
+            {status.label}
+          </span>
+          {STORE.closedToday ? (
+            <span class="text-sm text-[var(--color-ink-soft)]">
+              Los pedidos nuevos están pausados.
+            </span>
+          ) : null}
+        </div>
+        {showAddress ? (
+          <p class="visit-address">
+            <span class="visit-street">{address.street}</span>
+            {address.rest ? <span class="visit-city">{address.rest}</span> : null}
+          </p>
+        ) : null}
+        <div class="visit-actions">
+          {showAddress && STORE.mapsUrl ? (
+            <a
+              href={STORE.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-primary w-full sm:w-fit"
+            >
+              Cómo llegar
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7M8 7h9v9" />
+              </svg>
+            </a>
+          ) : null}
+          {wa ? (
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary w-full sm:w-fit"
+            >
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d={WA_PATH} />
+              </svg>
+              {waLabel}
+            </a>
+          ) : null}
+        </div>
+      </div>
+      {hours.length > 0 ? (
+        <div class="visit-hours">
+          <h3 class="visit-label">Horario</h3>
+          <dl>
+            {hours.map((row) => (
+              <div class="visit-hours-row">
+                <dt class="min-w-0 [overflow-wrap:anywhere]">{row.day}</dt>
+                <dd class="price">{row.hours}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+<style>
+  /* ---------- Portada (variante full): sin caja ---------- */
+  .visit {
+    display: grid;
+    gap: var(--space-7);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-line);
+  }
+
+  @media (min-width: 768px) {
+    .visit {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-8);
+    }
+  }
+
+  .visit-place {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  /* El único momento tipográfico de la portada: la calle en grande. */
+  .visit-address {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .visit-street {
+    max-width: 16ch;
+    overflow-wrap: anywhere;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.5rem + 2.4vw, 3.25rem);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    color: var(--color-ink);
+  }
+
+  .visit-city {
+    font-size: var(--text-lg);
+    color: var(--color-ink-soft);
+  }
+
+  .visit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .visit-actions svg {
+    flex: none;
+  }
+
+  .visit-label {
+    margin-bottom: var(--space-2);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .visit-hours-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-ink);
+  }
+
+  .visit-hours-row dd {
+    flex: none;
+  }
+
+  /* ---------- Pie (variante compact, sobre fondo oscuro) ---------- */
+  .footer-info {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  @media (min-width: 768px) {
+    .footer-info {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-7);
+    }
+  }
+
+  .footer-col {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .footer-label {
+    margin-bottom: var(--space-1);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-on-dark-soft);
+  }
+
+  .footer-text {
+    max-width: 32ch;
+    color: var(--color-on-dark);
+  }
+
+  .footer-link {
+    display: inline-flex;
+    width: fit-content;
+    min-height: var(--tap-min);
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-on-dark);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    transition: text-decoration-color var(--dur-fast) ease;
+  }
+
+  .footer-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .footer-hours-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: 0.375rem 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-on-dark) 10%, transparent);
+  }
+
+  .footer-hours-row:last-child {
+    border-bottom: 0;
+  }
+
+  .footer-hours-row dd {
+    flex: none;
+    color: var(--color-on-dark);
+  }
+</style>

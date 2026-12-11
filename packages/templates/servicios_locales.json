@@ -1,0 +1,40 @@
+{
+  "id": "servicios_locales",
+  "label": "Servicios locales (sin salud)",
+  "order_channel_default": "telegram_ops",
+  "theme": { "accent": "leaf", "mood": "trust" },
+  "notes": "No usar para historial clínico, diagnósticos ni datos de salud. Solo reservas/consultas genéricas.",
+  "store": {
+    "name": "Estudio Local",
+    "tagline": "Reserva un servicio y te confirmamos por WhatsApp.",
+    "hours": [
+      { "day": "Lunes a viernes", "hours": "09:00 – 17:00" },
+      { "day": "Sábado", "hours": "Con cita" }
+    ],
+    "addressLine": "Oficina 3 (demo)"
+  },
+  "products": [
+    {
+      "sku": "SRV-01",
+      "nombre": "Consulta inicial 30 min",
+      "descripcion": "Primera visita orientativa (sin datos clínicos en el sistema).",
+      "precio": 20.0,
+      "moneda": "USD",
+      "categoria": "Servicios",
+      "opciones": ["Mañana", "Tarde"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Consulta"
+    },
+    {
+      "sku": "SRV-02",
+      "nombre": "Sesión estándar 60 min",
+      "descripcion": "Sesión de servicio acordado con el profesional.",
+      "precio": 35.0,
+      "moneda": "USD",
+      "categoria": "Servicios",
+      "opciones": ["Presencial", "Videollamada"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Sesión"
+    }
+  ]
+}

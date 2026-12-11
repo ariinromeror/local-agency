@@ -1,0 +1,52 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+
+const preset =
+  "btn min-w-0 flex-1 sm:flex-none aria-pressed:border-[var(--color-accent)] aria-pressed:bg-[var(--color-accent)] aria-pressed:text-[var(--color-on-accent)] aria-pressed:font-semibold";
+---
+
+<PanelLayout title="Ventas" nav="ventas">
+  <StatusBands />
+  <div class="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Periodo">
+    <button type="button" data-preset="today" aria-pressed="false" class={preset}>Hoy</button>
+    <button type="button" data-preset="week" aria-pressed="true" class={preset}>Esta semana</button>
+    <button type="button" data-preset="month" aria-pressed="false" class={preset}>Este mes</button>
+    <button type="button" data-preset="custom" aria-pressed="false" class={preset}>Elegir fechas</button>
+  </div>
+
+  <div id="sales-custom" hidden class="mb-4 grid gap-3 sm:grid-cols-3 sm:items-end">
+    <div class="min-w-0">
+      <label for="sales-from" class="label">Desde</label>
+      <input id="sales-from" type="date" class="field" />
+    </div>
+    <div class="min-w-0">
+      <label for="sales-to" class="label">Hasta</label>
+      <input id="sales-to" type="date" class="field" />
+    </div>
+    <button
+      id="sales-go"
+      type="button"
+      class="btn"
+    >
+      Ver ventas
+    </button>
+  </div>
+  <p id="sales-error" hidden role="alert" class="band band-danger mb-4 font-semibold"></p>
+
+  <p id="sales-status" class="t-secondary">Cargando…</p>
+  <div id="sales-content" hidden>
+    <section class="card mb-4">
+      <p id="sales-range" class="t-secondary"></p>
+      <p id="sales-total" class="num mt-1 text-4xl font-semibold"></p>
+      <p id="sales-count" class="t-body mt-1 font-medium"></p>
+    </section>
+    <p id="sales-empty" hidden class="t-secondary"></p>
+    <ul id="sales-days" class="list-frame"></ul>
+  </div>
+</PanelLayout>
+
+<script>
+  import { initSales } from "../lib/sales-app";
+  void initSales();
+</script>

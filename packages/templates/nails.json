@@ -1,0 +1,44 @@
+{
+  "id": "nails",
+  "label": "Nails / uñas",
+  "order_channel_default": "telegram_ops",
+  "booking_mode": "appointment",
+  "theme": { "accent": "leaf", "mood": "trust" },
+  "notes": "Solo agenda estética. Sin ficha médica ni alergias en el sistema.",
+  "store": {
+    "name": "Studio Nails",
+    "tagline": "Reserva tu turno de uñas; confirmación por WhatsApp.",
+    "hours": [
+      { "day": "Lunes a sábado", "hours": "10:00 – 18:00" },
+      { "day": "Domingo", "hours": "Cerrado" }
+    ],
+    "addressLine": "Local 2 (demo)",
+    "maps_url": "https://maps.google.com/?q=Studio+Nails+Demo"
+  },
+  "products": [
+    {
+      "sku": "NAIL-01",
+      "nombre": "Manicure express 40 min",
+      "descripcion": "Limpieza y esmaltado.",
+      "precio": 15.0,
+      "moneda": "USD",
+      "categoria": "Manos",
+      "opciones": ["Clásico", "French"],
+      "durationMinutes": 40,
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Manicure"
+    },
+    {
+      "sku": "NAIL-02",
+      "nombre": "Gel 60 min",
+      "descripcion": "Aplicación gel (sin datos de salud).",
+      "precio": 28.0,
+      "moneda": "USD",
+      "categoria": "Manos",
+      "opciones": ["Natural", "Diseño simple"],
+      "durationMinutes": 60,
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Gel"
+    }
+  ]
+}

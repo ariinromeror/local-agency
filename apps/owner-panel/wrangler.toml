@@ -1,0 +1,6 @@
+# Cloudflare Pages: el proyecto de producción es panel-negocios.
+# Se despliega con: pnpm --filter @local-saas-engine/owner-panel deploy:pages
+# El panel no guarda secretos: la clave de Supabase que usa es la publicable (pública por diseño).
+name = "panel-negocios"
+compatibility_date = "2025-10-11"
+pages_build_output_dir = "dist"

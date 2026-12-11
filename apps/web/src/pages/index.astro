@@ -1,0 +1,782 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import BusinessInfo from "../components/BusinessInfo.astro";
+import HomeCard from "../components/HomeCard.astro";
+import { STORE, STORE_PRODUCTS, formatPrice, unitPrice } from "../data/store-catalog";
+import { loadTheme } from "../lib/theme";
+import { heroTitle, keepLastWordsTogether } from "../lib/hero-copy";
+import { pickFeatured } from "../lib/featured";
+import { imgAttrs } from "../lib/photo-attrs";
+import { resolveProductImage } from "../lib/product-image";
+import { storeStatus } from "../lib/store-info";
+import { jsonLdText } from "../lib/json-ld";
+
+const theme = loadTheme();
+const hero = theme.hero;
+// Tema Boutique: marca arriba y tarjeta con la foto de la clienta (HomeCard), sin catálogo.
+const homeCard = theme.layout?.homeCard === true;
+const showHomeSections = !homeCard && !theme.layout?.hideHomeSections;
+const title = keepLastWordsTogether(heroTitle(STORE.tagline, STORE.name));
+const status = storeStatus(STORE.closedToday);
+// La carta del mostrador: seis líneas, una foto grande que cambia con la línea elegida.
+const featured = pickFeatured(STORE_PRODUCTS, 6);
+const steps = [
+  { title: "Elige", text: "Mira el catálogo y añade lo que quieras." },
+  { title: "Envía tu pedido", text: "Con tu nombre y tu teléfono, en un minuto." },
+  { title: "Recoge", text: "Te escribimos por WhatsApp cuando esté listo." },
+];
+---
+
+<BaseLayout
+  title="Inicio"
+  description={STORE.tagline}
+  fullBleed={!homeCard}
+  overlayHeader={!homeCard}
+  hideFooterInfo
+>
+  <script
+    type="application/ld+json"
+    set:html={jsonLdText({
+      "@context": "https://schema.org",
+      "@type": "Bakery",
+      name: STORE.name,
+      description: STORE.tagline,
+      address: STORE.addressLine,
+      url: "/",
+    })}
+  />
+
+  {homeCard ? <HomeCard /> : (
+  <section
+    class="hero"
+    aria-labelledby="hero-heading"
+    data-has-video={hero ? "" : undefined}
+  >
+    <span class="hero-sentinel" data-header-sentinel aria-hidden="true"></span>
+    {
+      hero ? (
+        <video
+          class="hero-media"
+          data-hero-video
+          data-src-small={`${hero.video}-720.mp4`}
+          data-src-large={`${hero.video}-1080.mp4`}
+          poster={hero.poster}
+          muted
+          loop
+          playsinline
+          preload="none"
+          aria-hidden="true"
+          tabindex="-1"
+        />
+      ) : null
+    }
+    <div class="hero-shade" aria-hidden="true"></div>
+
+    <div class="hero-content mx-auto w-full max-w-5xl px-4 sm:px-6">
+      <h1 id="hero-heading" class="hero-title anim-rise">{title}</h1>
+      <div class="anim-rise-delay mt-8">
+        <a href="/catalogo" class="btn-primary hero-cta">
+          Ver el catálogo
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 6l6 6-6 6"></path>
+          </svg>
+        </a>
+      </div>
+      <div class="hero-meta anim-rise-delay-2">
+        <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="hero-status" data-open={status.open ? "" : undefined}>
+            <span class="hero-dot" aria-hidden="true"></span>
+            {status.label}
+          </span>
+          <span aria-hidden="true" class="hero-sep">·</span>
+          <a href="#visita" class="hero-link">Horario y dirección</a>
+        </p>
+        {
+          hero ? (
+            <button type="button" class="hero-pause" data-hero-pause aria-label="Pausar el video" aria-pressed="false">
+              <svg class="i-pause" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+                <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+              </svg>
+              <svg class="i-play" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"></path>
+              </svg>
+            </button>
+          ) : null
+        }
+      </div>
+      {
+        STORE.closedToday ? (
+          <p class="hero-closed anim-rise-delay-2" role="status">
+            Hoy no tomamos pedidos nuevos. Puedes ver el catálogo.
+          </p>
+        ) : null
+      }
+    </div>
+  </section>
+  )}
+
+  {
+    showHomeSections && featured.length > 0 ? (
+      <section class="home-section" aria-labelledby="featured-heading">
+        <div class="mx-auto w-full max-w-5xl px-4 sm:px-6">
+          <div class="section-head">
+            <h2 id="featured-heading" class="section-title">Hoy en el mostrador</h2>
+            <a href="/catalogo" class="section-link">
+              Ver todo
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M13 6l6 6-6 6"></path>
+              </svg>
+            </a>
+          </div>
+          <div class="menu" data-menu>
+            <div class="menu-figure">
+              <div class="menu-photo" id="menu-photo">
+                {featured.map((product, index) => (
+                  <img
+                    {...imgAttrs(resolveProductImage(product), { sizes: "(min-width: 1024px) 50vw, 100vw", priority: false, width: 800, height: 1000 })}
+                    alt={product.imagenAlt}
+                    data-menu-photo={product.sku}
+                    data-active={index === 0 ? "" : undefined}
+                    aria-hidden={index === 0 ? undefined : "true"}
+                  />
+                ))}
+              </div>
+            </div>
+            <ul class="menu-list">
+              {featured.map((product, index) => (
+                <li>
+                  <button
+                    type="button"
+                    class="menu-item"
+                    data-menu-item={product.sku}
+                    aria-pressed={index === 0 ? "true" : "false"}
+                    aria-controls="menu-photo"
+                  >
+                    <span class="menu-line">
+                      <span class="menu-name">{product.nombre}</span>
+                      <span class="menu-leader" aria-hidden="true" />
+                      <span class="menu-price price">
+                        {formatPrice(unitPrice(product), product.moneda)}
+                      </span>
+                    </span>
+                    {product.descripcion ? (
+                      <span class="menu-desc">{product.descripcion}</span>
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+    ) : null
+  }
+
+  {showHomeSections ? (
+  <section class="home-section" aria-labelledby="steps-heading">
+    <div
+      class:list={[
+        "mx-auto w-full max-w-5xl px-4 sm:px-6",
+        hero?.photo && "steps-split",
+      ]}
+    >
+      {
+        hero?.photo ? (
+          <img
+            class="steps-photo"
+            src={hero.photo}
+            alt="Manos dando forma a una masa de pan sobre la mesa enharinada"
+            width="1200"
+            height="1800"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : null
+      }
+      <div class="min-w-0">
+        <h2 id="steps-heading" class="section-title">Cómo pedir</h2>
+        <ol class="steps">
+          {steps.map((step, index) => (
+            <li class="step">
+              <span class="step-n" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <span class="flex min-w-0 flex-col gap-1">
+                <span class="step-title">{step.title}</span>
+                <span class="step-text">{step.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <a href="/catalogo" class="btn-secondary mt-8 w-full sm:w-fit">Empezar mi pedido</a>
+      </div>
+    </div>
+  </section>
+  ) : null}
+
+  <section id="visita" class="home-section scroll-mt-[var(--header-h)]" aria-labelledby="visit-heading">
+    <div class="mx-auto w-full max-w-5xl px-4 sm:px-6">
+      <h2 id="visit-heading" class="section-title mb-8">Horario y dirección</h2>
+      <BusinessInfo variant="full" />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  /* ---------- Portada con video ---------- */
+  .hero {
+    position: relative;
+    display: flex;
+    min-height: 100svh;
+    /* En el celular la barra inferior ocupa el final: la portada termina justo encima. */
+    min-height: max(calc(100svh - var(--bottom-ui)), 34rem);
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--color-dark);
+    color: var(--color-on-dark);
+  }
+
+  /* Rubros sin video: banda oscura del alto de su contenido, no una pantalla vacía. */
+  .hero:not([data-has-video]) {
+    min-height: min(70svh, 36rem);
+  }
+
+  .hero:not([data-has-video]) .hero-shade {
+    display: none;
+  }
+
+  /* Franja al borde de arriba: en cuanto se baja un poco, la cabecera se vuelve sólida
+     y el título de la portada nunca pasa por debajo de un nombre transparente. */
+  .hero-sentinel {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--space-4);
+    pointer-events: none;
+  }
+
+  .hero-media {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 70%;
+    animation: hero-settle 2.4s var(--ease-out) both;
+  }
+
+  @keyframes hero-settle {
+    from {
+      transform: scale(1.08);
+      filter: blur(6px);
+    }
+  }
+
+  /* Sombra para leer el texto: arriba para la cabecera, abajo para el título,
+     y al final se funde con el fondo de la página. */
+  .hero-shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--color-dark) 62%, transparent) 0%,
+        transparent 22%
+      ),
+      linear-gradient(
+        to top,
+        var(--color-canvas) 0%,
+        color-mix(in srgb, var(--color-dark) 82%, transparent) 26%,
+        color-mix(in srgb, var(--color-dark) 30%, transparent) 58%,
+        transparent 80%
+      );
+  }
+
+  .hero-content {
+    padding-top: calc(var(--header-h) + var(--space-8));
+    padding-bottom: var(--space-8);
+  }
+
+  .hero-title {
+    max-width: 20ch;
+    font-size: clamp(2.375rem, 1.39rem + 4.2vw, 4.75rem);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    text-wrap: pretty;
+    color: var(--color-on-dark);
+  }
+
+  .hero-cta {
+    min-height: 3.25rem;
+    padding-inline: var(--space-6);
+    font-size: var(--text-lg);
+  }
+
+  .hero-cta svg {
+    transition: transform 300ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hero-cta:hover svg {
+      transform: translateX(3px);
+    }
+  }
+
+  .hero-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-top: var(--space-7);
+    padding-top: var(--space-4);
+    border-top: 1px solid color-mix(in srgb, var(--color-on-dark) 18%, transparent);
+    font-size: var(--text-sm);
+    color: var(--color-on-dark-soft);
+  }
+
+  .hero-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+    color: var(--color-on-dark);
+  }
+
+  .hero-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-danger);
+  }
+
+  .hero-status[data-open] .hero-dot {
+    background: var(--color-ok);
+    box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--color-ok) 22%, transparent);
+  }
+
+  .hero-link {
+    display: inline-flex;
+    min-height: var(--tap-min);
+    align-items: center;
+    color: var(--color-on-dark);
+    text-decoration: underline 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color 300ms var(--ease-out);
+  }
+
+  .hero-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .hero-pause {
+    display: grid;
+    flex: none;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--color-on-dark) 26%, transparent);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-dark) 40%, transparent);
+    color: var(--color-on-dark);
+    cursor: pointer;
+    transition:
+      border-color 300ms var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .hero-pause:hover {
+    border-color: var(--color-on-dark);
+  }
+
+  .hero-pause:active {
+    transform: scale(0.94);
+  }
+
+  .hero-pause .i-play,
+  .hero-pause[aria-pressed="true"] .i-pause {
+    display: none;
+  }
+
+  .hero-pause[aria-pressed="true"] .i-play {
+    display: block;
+  }
+
+  .hero :focus-visible {
+    outline-color: var(--color-on-dark);
+  }
+
+  .hero-closed {
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-on-dark-soft);
+  }
+
+  /* ---------- Secciones ---------- */
+  .home-section {
+    padding-block: var(--space-8);
+  }
+
+  @media (min-width: 768px) {
+    .home-section {
+      padding-block: 6rem;
+    }
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+
+  .section-title {
+    font-size: var(--text-2xl);
+    line-height: var(--text-2xl--line-height);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--color-ink);
+  }
+
+  @media (min-width: 768px) {
+    .section-title {
+      font-size: 2.5rem;
+      line-height: 1.05;
+    }
+  }
+
+  .section-link {
+    display: inline-flex;
+    min-height: var(--tap-min);
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    font-weight: 600;
+    color: var(--color-accent);
+  }
+
+  .section-link svg {
+    transition: transform 300ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .section-link:hover svg {
+      transform: translateX(3px);
+    }
+  }
+
+  /* ---------- Mostrador: carta con una foto grande ----------
+     En el celular la foto queda arriba y fija mientras se recorre la carta;
+     desde 768px, carta a la izquierda y foto a la derecha. */
+  .menu {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  @media (min-width: 768px) {
+    .menu {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+      align-items: start;
+      gap: var(--space-8);
+    }
+  }
+
+  /* Marco fijo del color del fondo: las líneas pasan por debajo sin asomar
+     por las esquinas ni por la franja bajo la cabecera. */
+  .menu-figure {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 1;
+    margin-top: calc(var(--space-3) * -1);
+    padding-block: var(--space-3);
+    background: var(--color-canvas);
+  }
+
+  .menu-photo {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  @media (min-width: 768px) {
+    .menu-figure {
+      order: 2;
+      top: calc(var(--header-h) + var(--space-6));
+      margin-top: 0;
+      padding-block: 0;
+    }
+    .menu-photo {
+      aspect-ratio: 4 / 5;
+    }
+  }
+
+  .menu-photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 420ms var(--ease-out);
+  }
+
+  .menu-photo img[data-active] {
+    opacity: 1;
+  }
+
+  .menu-list {
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--color-line);
+    list-style: none;
+  }
+
+  .menu-list li {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .menu-item {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4) 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-ink-soft);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: color 240ms var(--ease-out);
+  }
+
+  .menu-item[aria-pressed="true"] {
+    color: var(--color-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .menu-item:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  .menu-item:focus-visible {
+    outline-offset: 4px;
+    border-radius: var(--radius-sm);
+  }
+
+  .menu-line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .menu-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+
+  /* Puntos de carta entre el nombre y el precio; en ámbar en la línea elegida. */
+  .menu-leader {
+    flex: 1;
+    min-width: var(--space-5);
+    border-bottom: 1px dotted color-mix(in srgb, currentColor 40%, transparent);
+    translate: 0 -0.3em;
+    transition: border-color 240ms var(--ease-out);
+  }
+
+  .menu-item[aria-pressed="true"] .menu-leader {
+    border-bottom-color: var(--color-accent);
+  }
+
+  .menu-price {
+    flex: none;
+    font-size: var(--text-lg);
+  }
+
+  .menu-desc {
+    display: -webkit-box;
+    max-width: 52ch;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--color-ink-soft);
+  }
+
+  @media (min-width: 768px) {
+    .menu-item {
+      padding-block: var(--space-5);
+    }
+    .menu-name,
+    .menu-price {
+      font-size: var(--text-xl);
+    }
+  }
+
+  /* ---------- Cómo pedir ---------- */
+  .steps-split {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  @media (min-width: 768px) {
+    .steps-split {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      align-items: center;
+      gap: var(--space-8);
+    }
+  }
+
+  .steps-photo {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+  }
+
+  @media (min-width: 768px) {
+    .steps-photo {
+      aspect-ratio: 4 / 5;
+    }
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--space-6);
+  }
+
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding-block: var(--space-5);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .step:last-child {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  /* Números finos y grandes: el paso es la información, no un adorno. */
+  .step-n {
+    width: 3.5rem;
+    flex: none;
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    color: var(--color-accent);
+  }
+
+  .step-title {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-ink);
+  }
+
+  .step-text {
+    color: var(--color-ink-soft);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-media {
+      animation: none;
+    }
+    .hero-pause:active {
+      transform: none;
+    }
+    .menu-photo img {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  /*
+   * Video de portada: se carga el tamaño que toca (móvil o escritorio) y solo si la persona
+   * no pidió menos movimiento ni ahorro de datos. Si no, queda la imagen fija.
+   */
+  const video = document.querySelector<HTMLVideoElement>("[data-hero-video]");
+  const pause = document.querySelector<HTMLButtonElement>("[data-hero-pause]");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const saveData =
+    (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+
+  function setPaused(paused: boolean): void {
+    if (!pause) return;
+    pause.setAttribute("aria-pressed", paused ? "true" : "false");
+    pause.setAttribute("aria-label", paused ? "Reanudar el video" : "Pausar el video");
+  }
+
+  if (video) {
+    if (reduced || saveData) {
+      setPaused(true);
+    } else {
+      const large = window.matchMedia("(min-width: 768px)").matches;
+      video.src = (large ? video.dataset.srcLarge : video.dataset.srcSmall) ?? "";
+      video.play().catch(() => setPaused(true));
+    }
+    pause?.addEventListener("click", () => {
+      if (!video.src) {
+        video.src = video.dataset.srcSmall ?? "";
+      }
+      if (video.paused) {
+        void video.play().then(() => setPaused(false)).catch(() => setPaused(true));
+      } else {
+        video.pause();
+        setPaused(true);
+      }
+    });
+  }
+
+  /*
+   * Carta del mostrador: al tocar una línea (o al pasar el ratón, o con el teclado)
+   * la foto grande muestra ese producto. Solo cambia la opacidad de la foto.
+   */
+  for (const menu of document.querySelectorAll<HTMLElement>("[data-menu]")) {
+    const items = [...menu.querySelectorAll<HTMLButtonElement>("[data-menu-item]")];
+    const photos = [...menu.querySelectorAll<HTMLImageElement>("[data-menu-photo]")];
+
+    const select = (sku: string) => {
+      for (const item of items) {
+        item.setAttribute("aria-pressed", item.dataset.menuItem === sku ? "true" : "false");
+      }
+      for (const photo of photos) {
+        const on = photo.dataset.menuPhoto === sku;
+        photo.toggleAttribute("data-active", on);
+        if (on) photo.removeAttribute("aria-hidden");
+        else photo.setAttribute("aria-hidden", "true");
+      }
+    };
+
+    for (const item of items) {
+      const sku = item.dataset.menuItem ?? "";
+      item.addEventListener("click", () => select(sku));
+      item.addEventListener("focus", () => select(sku));
+      item.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "mouse") select(sku);
+      });
+    }
+  }
+</script>

@@ -1,0 +1,56 @@
+{
+  "id": "peluqueria",
+  "label": "Peluquería / barbería",
+  "order_channel_default": "telegram_ops",
+  "booking_mode": "appointment",
+  "theme": { "accent": "leaf", "mood": "trust" },
+  "notes": "Solo agenda. Sin historial clínico, alergias médicas ni fichas de salud en el sistema.",
+  "store": {
+    "name": "Corte Local",
+    "tagline": "Reserva tu horario; te confirmamos por WhatsApp.",
+    "hours": [
+      { "day": "Martes a sábado", "hours": "10:00 – 19:00" },
+      { "day": "Domingo y lunes", "hours": "Cerrado" }
+    ],
+    "addressLine": "Calle Demo 10 (piloto)",
+    "maps_url": "https://maps.google.com/?q=Calle+Demo+10"
+  },
+  "products": [
+    {
+      "sku": "CUT-01",
+      "nombre": "Corte caballero 30 min",
+      "descripcion": "Corte clásico o fade. Duración orientativa 30 min.",
+      "precio": 12.0,
+      "moneda": "USD",
+      "categoria": "Cortes",
+      "opciones": ["Fade", "Clásico"],
+      "durationMinutes": 30,
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Corte"
+    },
+    {
+      "sku": "CUT-02",
+      "nombre": "Corte + barba 45 min",
+      "descripcion": "Corte y arreglo de barba.",
+      "precio": 18.0,
+      "moneda": "USD",
+      "categoria": "Cortes",
+      "opciones": ["Barba corta", "Barba larga"],
+      "durationMinutes": 45,
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Corte y barba"
+    },
+    {
+      "sku": "CUT-03",
+      "nombre": "Tinte expresión (sin ficha médica)",
+      "descripcion": "Servicio estético de color. No se almacenan datos de salud.",
+      "precio": 35.0,
+      "moneda": "USD",
+      "categoria": "Color",
+      "opciones": ["Raíz", "Completo"],
+      "durationMinutes": 90,
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Color"
+    }
+  ]
+}

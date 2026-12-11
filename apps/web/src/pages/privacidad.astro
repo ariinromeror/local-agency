@@ -1,0 +1,38 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHead from "../components/PageHead.astro";
+import { STORE } from "../data/store-catalog";
+---
+
+<BaseLayout title="Privacidad" description={`Política de privacidad de ${STORE.name}.`}>
+  <PageHead
+    eyebrow="Legal"
+    title="Política de privacidad"
+    lede={`Responsable de tus datos: ${STORE.name}.`}
+  />
+  <article class="legal">
+    <h2>Qué datos pedimos</h2>
+    <ul>
+      <li>Tu nombre y tu número de WhatsApp, para contactarte por el pedido.</li>
+      <li>Tu dirección, solo si eliges domicilio.</li>
+      <li>Lo que añades al carrito, que se guarda en tu dispositivo hasta que envías el pedido.</li>
+    </ul>
+    <h2>Para qué</h2>
+    <p>
+      Solo para gestionar y confirmar tu pedido. No vendemos tus datos y no pedimos datos bancarios
+      en la web.
+    </p>
+    <h2>Cuánto tiempo se guardan</h2>
+    <p>
+      El negocio guarda lo necesario para atender el pedido. Los registros técnicos del sistema se
+      borran pasado un tiempo.
+    </p>
+    <h2>Tus derechos</h2>
+    <p>
+      Puedes pedir ver, corregir o borrar tus datos escribiendo al negocio por WhatsApp.
+    </p>
+    <p>
+      <a href="/cookies">Política de cookies</a> · <a href="/aviso-legal">Aviso legal</a>
+    </p>
+  </article>
+</BaseLayout>

@@ -1,0 +1,180 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+
+const sectionTitle = "t-heading";
+---
+
+<PanelLayout title="Catálogo" nav="catalogo">
+  <StatusBands />
+
+  <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div class="min-w-0 sm:max-w-md sm:flex-1">
+      <label for="cat-search" class="label">Buscar por nombre o código</label>
+      <input id="cat-search" type="search" autocomplete="off" class="field" />
+    </div>
+    <button id="cat-new" type="button" class="btn btn-primary w-full sm:w-auto">Nuevo producto</button>
+  </div>
+
+  <p id="cat-publish-state" hidden role="status" class="band mb-4 flex flex-wrap items-center gap-x-3 [--band-line:var(--color-ink)]"></p>
+
+  <p id="cat-status" class="card t-body text-[var(--color-ink-soft)]">Cargando…</p>
+  <ul id="cat-list" hidden class="list-frame"></ul>
+  <button id="cat-more" type="button" hidden class="btn mt-4 w-full"></button>
+
+  <!-- Editor: cabecera con cierre, cuerpo desplazable y pie fijo con Guardar. A pantalla completa en el móvil; diálogo centrado en escritorio. -->
+  <dialog
+    id="cat-editor"
+    class="m-0 h-dvh max-h-none w-full max-w-none bg-[var(--color-paper)] p-0 backdrop:bg-black/40 md:m-auto md:h-[min(90dvh,52rem)] md:w-[min(42rem,calc(100%-2rem))] md:rounded-xl"
+  >
+    <form id="cat-form" novalidate class="flex h-full flex-col">
+      <header class="flex items-center justify-between gap-3 border-b border-[var(--color-line)] bg-[var(--color-panel)] py-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))] md:px-6 md:py-3">
+        <h2 id="cat-editor-title" class="t-heading min-w-0 break-words">Nuevo producto</h2>
+        <button id="cat-close" type="button" aria-label="Cerrar sin guardar" class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-[var(--color-ink)] hover:bg-[var(--color-paper)]">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div id="cat-body" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 md:px-6">
+        <p id="cat-readonly-note" hidden class="band band-warn mb-5"></p>
+        <fieldset id="cat-fields" class="m-0 min-w-0 border-0 p-0 disabled:[&_.field]:border-[var(--color-line)] disabled:[&_.field]:bg-[var(--color-paper)] disabled:[&_.field]:text-[var(--color-ink-soft)]">
+          <div class="flex flex-col gap-6">
+            <section aria-labelledby="sec-info" class="flex flex-col gap-4">
+              <h3 id="sec-info" class={sectionTitle}>Información principal</h3>
+              <div><label for="f-name" class="label">Nombre</label><input id="f-name" class="field" maxlength="120" /></div>
+              <div><label for="f-description" class="label">Descripción</label><textarea id="f-description" rows="3" class="field py-2"></textarea></div>
+            </section>
+
+            <section aria-labelledby="sec-price" class="flex flex-col gap-4 border-t border-[var(--color-line)] pt-5 sm:grid sm:grid-cols-2 sm:gap-x-4">
+              <h3 id="sec-price" class={`${sectionTitle} sm:col-span-2`}>Precio y categoría</h3>
+              <div><label for="f-price" class="label">Precio</label><input id="f-price" class="field num" inputmode="decimal" /></div>
+              <div>
+                <label for="f-sale-price" class="label">Precio oferta</label>
+                <input id="f-sale-price" class="field num" inputmode="decimal" />
+                <p class="mt-1 text-sm text-[var(--color-ink-soft)]">Déjalo vacío si no hay oferta.</p>
+              </div>
+              <div>
+                <label for="f-category" class="label">Categoría</label>
+                <input id="f-category" class="field" maxlength="40" list="f-category-list" autocomplete="off" />
+                <datalist id="f-category-list"></datalist>
+                <p class="mt-1 text-sm text-[var(--color-ink-soft)]">Escribe la que quieras o elige una de la lista.</p>
+              </div>
+            </section>
+
+            <section aria-labelledby="sec-photos" class="flex flex-col gap-4 border-t border-[var(--color-line)] pt-5">
+              <h3 id="sec-photos" class={sectionTitle}>Fotografías</h3>
+              <p class="t-secondary -mt-2">Hasta 6. La primera es la portada: la que ven tus clientes primero.</p>
+              <ul id="f-photos" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4"></ul>
+              <div>
+                <input id="f-photo" type="file" accept="image/*" multiple hidden />
+                <button id="f-photo-btn" type="button" class="btn">Agregar fotos</button>
+                <p id="f-photo-note" role="status" class="mt-2 t-secondary"></p>
+                <p id="f-photo-color-hint" class="mt-2 t-secondary" hidden>Así, cuando elijan un color en tu tienda, se verán las fotos de ese color.</p>
+              </div>
+            </section>
+
+            <section aria-labelledby="sec-sizes" class="flex flex-col gap-4 border-t border-[var(--color-line)] pt-5">
+              <h3 id="sec-sizes" class={sectionTitle}>Tallas, colores y cantidades</h3>
+              <fieldset id="f-sizes" tabindex="-1" class="flex flex-col gap-3">
+                <legend class="label">¿Qué tallas tienes?</legend>
+                <p class="hint">Marca las que vendes o escribe la tuya (por ejemplo, zapatos del 35 al 44). Si no usa tallas, déjalo vacío.</p>
+                <div class="list-frame">
+                  <div class="flex min-h-11 items-center gap-3 px-3 py-2" data-size-row="XS">
+                    <label class="flex min-h-11 min-w-0 flex-1 items-center gap-3 font-semibold"><input type="checkbox" name="size" value="XS" class="size-5" /> XS</label>
+                  </div>
+                  <div class="flex min-h-11 items-center gap-3 px-3 py-2" data-size-row="S">
+                    <label class="flex min-h-11 min-w-0 flex-1 items-center gap-3 font-semibold"><input type="checkbox" name="size" value="S" class="size-5" /> S</label>
+                  </div>
+                  <div class="flex min-h-11 items-center gap-3 px-3 py-2" data-size-row="M">
+                    <label class="flex min-h-11 min-w-0 flex-1 items-center gap-3 font-semibold"><input type="checkbox" name="size" value="M" class="size-5" /> M</label>
+                  </div>
+                  <div class="flex min-h-11 items-center gap-3 px-3 py-2" data-size-row="L">
+                    <label class="flex min-h-11 min-w-0 flex-1 items-center gap-3 font-semibold"><input type="checkbox" name="size" value="L" class="size-5" /> L</label>
+                  </div>
+                  <div class="flex min-h-11 items-center gap-3 px-3 py-2" data-size-row="XL">
+                    <label class="flex min-h-11 min-w-0 flex-1 items-center gap-3 font-semibold"><input type="checkbox" name="size" value="XL" class="size-5" /> XL</label>
+                  </div>
+                  <div class="flex min-h-11 items-center gap-3 px-3 py-2" data-size-row="XXL">
+                    <label class="flex min-h-11 min-w-0 flex-1 items-center gap-3 font-semibold"><input type="checkbox" name="size" value="XXL" class="size-5" /> XXL</label>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-end gap-2">
+                  <label class="text-sm font-semibold">Zapatos, del
+                    <input id="f-size-from" class="field num mt-1 block w-20 text-center" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="35" />
+                  </label>
+                  <label class="text-sm font-semibold">al
+                    <input id="f-size-to" class="field num mt-1 block w-20 text-center" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="44" />
+                  </label>
+                  <button id="f-size-range" type="button" class="btn shrink-0">Agregar rango</button>
+                </div>
+                <div class="flex gap-2">
+                  <input id="f-size-input" class="field min-w-0 flex-1" maxlength="12" autocomplete="off" placeholder="Otra talla" aria-label="Otra talla" aria-describedby="f-size-msg" />
+                  <button id="f-size-add" type="button" class="btn shrink-0" aria-label="Agregar talla">+</button>
+                </div>
+                <p id="f-size-msg" role="status" class="min-h-5 text-sm font-semibold text-[var(--color-danger)]"></p>
+                <ul id="f-size-chips" class="flex flex-wrap gap-2"></ul>
+                <p id="f-size-note" hidden class="hint">Quitar una talla borra sus cantidades.</p>
+              </fieldset>
+              <div id="f-colors" class="flex flex-col gap-3">
+                <label for="f-color-new" class="label">¿Qué colores tienes? (opcional)</label>
+                <ul id="f-color-chips" class="flex flex-wrap gap-2"></ul>
+                <div class="flex gap-2">
+                  <input id="f-color-new" class="field min-w-0 flex-1" maxlength="20" autocomplete="off" placeholder="Por ejemplo: Negro" aria-describedby="f-color-hint" />
+                  <button id="f-color-add" type="button" class="btn shrink-0">Agregar</button>
+                </div>
+                <p id="f-color-hint" role="status" class="hint">Hasta 10 colores. Si no usa colores, déjalo vacío.</p>
+              </div>
+              <div id="f-grid-box" hidden tabindex="-1" class="flex flex-col gap-2 overflow-x-auto">
+                <p class="label">¿Cuántas tienes de cada una?</p>
+                <table id="f-grid" class="w-full border-collapse text-left"></table>
+                <p id="f-option-total" role="status" class="t-heading num"></p>
+              </div>
+              <div id="f-stock-box" class="flex flex-col gap-2">
+                <label for="f-stock" class="label">¿Cuántas tienes?</label>
+                <input id="f-stock" class="field num" inputmode="numeric" />
+                <label class="flex min-h-11 items-center gap-3"><input id="f-nostock" type="checkbox" class="size-5" /> No llevo la cuenta</label>
+              </div>
+              <div>
+                <label for="f-low-stock" class="label">Avísame si quedan menos de</label>
+                <input id="f-low-stock" class="field num" inputmode="numeric" />
+                <p class="mt-1 text-sm text-[var(--color-ink-soft)]">Déjalo vacío si no quieres aviso.</p>
+              </div>
+            </section>
+
+            <section aria-labelledby="sec-avail" class="flex flex-col gap-3 border-t border-[var(--color-line)] pt-5">
+              <h3 id="sec-avail" class={sectionTitle}>Disponibilidad</h3>
+              <label class="flex min-h-11 items-center gap-3 font-medium"><input id="f-active" type="checkbox" class="size-5" /> Disponible</label>
+            </section>
+          </div>
+        </fieldset>
+
+        <section aria-labelledby="sec-danger" class="mt-8 flex flex-col gap-3 border-t border-[var(--color-line)] pt-5">
+          <h3 id="sec-danger" class="t-heading">Borrar producto</h3>
+          <div>
+            <button id="f-delete" type="button" hidden class="btn btn-danger">Borrar producto</button>
+          </div>
+          <div id="f-confirm" hidden class="band band-danger flex flex-col gap-3">
+            <p class="font-semibold">¿Borrar este producto? Si tiene pedidos, se oculta en vez de borrarse.</p>
+            <div class="flex flex-wrap gap-2">
+              <button id="f-confirm-yes" type="button" class="btn border-[var(--color-danger)] bg-[var(--color-danger)] text-white">Borrar</button>
+              <button id="f-confirm-no" type="button" class="btn">Cancelar</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="flex flex-col gap-3 border-t border-[var(--color-line)] bg-[var(--color-panel)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:px-6">
+        <p id="cat-form-error" hidden role="alert" class="band band-danger"></p>
+        <div class="flex gap-3">
+          <button id="f-save" type="submit" class="btn btn-primary flex-1 md:flex-none md:min-w-40">Guardar</button>
+          <button id="f-cancel" type="button" class="btn flex-1 md:flex-none">Cancelar</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+</PanelLayout>
+
+<script>
+  import { initCatalog } from "../lib/catalog-app";
+  void initCatalog();
+</script>

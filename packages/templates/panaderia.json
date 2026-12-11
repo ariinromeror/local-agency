@@ -1,0 +1,40 @@
+{
+  "id": "panaderia",
+  "label": "Panadería / horno",
+  "order_channel_default": "telegram_ops",
+  "theme": { "accent": "crust", "mood": "night_bakery" },
+  "store": {
+    "name": "Horno del Barrio",
+    "tagline": "Pan y pasteles del día, listos para pedir.",
+    "hours": [
+      { "day": "Lunes a viernes", "hours": "07:00 – 19:00" },
+      { "day": "Sábado", "hours": "08:00 – 15:00" },
+      { "day": "Domingo", "hours": "Cerrado" }
+    ],
+    "addressLine": "Calle Ejemplo 123 (piloto)"
+  },
+  "products": [
+    {
+      "sku": "PAN-01",
+      "nombre": "Pan de masa madre",
+      "descripcion": "Hogaza de 500 g, corteza crujiente.",
+      "precio": 3.5,
+      "moneda": "USD",
+      "categoria": "Panadería",
+      "opciones": ["Sin semillas", "Con semillas"],
+      "imagenSrc": "/images/demo-bread.svg",
+      "imagenAlt": "Pan de masa madre"
+    },
+    {
+      "sku": "PAN-02",
+      "nombre": "Baguette",
+      "descripcion": "Larga y crujiente, ideal para el día.",
+      "precio": 1.75,
+      "moneda": "USD",
+      "categoria": "Panadería",
+      "opciones": ["Entera", "Cortada"],
+      "imagenSrc": "/images/demo-baguette.svg",
+      "imagenAlt": "Baguette"
+    }
+  ]
+}

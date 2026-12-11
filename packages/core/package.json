@@ -1,0 +1,106 @@
+{
+  "name": "@local-saas-engine/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./bulk-list": {
+      "types": "./src/bulk-list.ts",
+      "import": "./src/bulk-list.ts"
+    },
+    "./bulk-photos": {
+      "types": "./src/bulk-photos.ts",
+      "import": "./src/bulk-photos.ts"
+    },
+    "./bulk-queue": {
+      "types": "./src/bulk-queue.ts",
+      "import": "./src/bulk-queue.ts"
+    },
+    "./categories": {
+      "types": "./src/categories.ts",
+      "import": "./src/categories.ts"
+    },
+    "./inventory-sheet": {
+      "types": "./src/inventory-sheet.ts",
+      "import": "./src/inventory-sheet.ts"
+    },
+    "./contrast": {
+      "types": "./src/contrast.ts",
+      "import": "./src/contrast.ts"
+    },
+    "./store-looks": {
+      "types": "./src/store-looks.ts",
+      "import": "./src/store-looks.ts"
+    },
+    "./store-preview": {
+      "types": "./src/store-preview.ts",
+      "import": "./src/store-preview.ts"
+    },
+    "./sizes": {
+      "types": "./src/sizes.ts",
+      "import": "./src/sizes.ts"
+    },
+    "./local-day": {
+      "types": "./src/local-day.ts",
+      "import": "./src/local-day.ts"
+    },
+    "./order": {
+      "types": "./src/order.ts",
+      "import": "./src/order.ts"
+    },
+    "./publish-moment": {
+      "types": "./src/publish-moment.ts",
+      "import": "./src/publish-moment.ts"
+    },
+    "./push-endpoint": {
+      "types": "./src/push-endpoint.ts",
+      "import": "./src/push-endpoint.ts"
+    },
+    "./photo": {
+      "types": "./src/photo.ts",
+      "import": "./src/photo.ts"
+    },
+    "./photo-upload": {
+      "types": "./src/photo-upload.ts",
+      "import": "./src/photo-upload.ts"
+    },
+    "./photo-variants": {
+      "types": "./src/photo-variants.ts",
+      "import": "./src/photo-variants.ts"
+    },
+    "./product-form": {
+      "types": "./src/product-form.ts",
+      "import": "./src/product-form.ts"
+    },
+    "./product-input": {
+      "types": "./src/product-input.ts",
+      "import": "./src/product-input.ts"
+    },
+    "./platform-projects": {
+      "types": "./src/platform-projects.ts",
+      "import": "./src/platform-projects.ts"
+    },
+    "./r2-upload": {
+      "types": "./src/r2-upload.ts",
+      "import": "./src/r2-upload.ts"
+    },
+    "./r2-sign": {
+      "types": "./src/r2-sign.ts",
+      "import": "./src/r2-sign.ts"
+    },
+    "./timing-safe": {
+      "types": "./src/timing-safe.ts",
+      "import": "./src/timing-safe.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "3.25.76"
+  }
+}

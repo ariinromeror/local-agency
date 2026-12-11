@@ -1,0 +1,86 @@
+import { apiErrorText, OwnerApiError, ownerFetch } from "./api";
+import { disableAlerts, registerServiceWorker } from "./push-client";
+import { requireSession, signOut } from "./session";
+
+export type Me = {
+  email: string;
+  tenant: {
+    name: string;
+    slug: string;
+    currency: string;
+    /** Zona horaria del negocio (IANA); null si el servidor no la sabe. */
+    timezone: string | null;
+    /** Dirección pública de la tienda (`https://<código>.mimbri.com` o `https://<proyecto>.pages.dev`); null si aún no está publicada. */
+    storeUrl: string | null;
+  };
+  readOnly: boolean;
+};
+
+/** Zona con la que se cuentan los días: la del negocio, no la del celular (salvo que falte). */
+export function businessZone(me: Me): string {
+  return me.tenant.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+let pendingMe: Promise<Me> | null = null;
+
+/**
+ * `GET /me`. Sin `fresh`, el marco y la pantalla comparten la misma petición;
+ * con `fresh` se vuelve a preguntar (p. ej. por si el plan pasó a solo lectura).
+ */
+export function loadMe(fresh = false): Promise<Me> {
+  if (fresh || !pendingMe) {
+    const request = ownerFetch<Me>("/me");
+    pendingMe = request;
+    // Si falla, la siguiente llamada lo intenta de nuevo.
+    request.catch(() => {
+      if (pendingMe === request) pendingMe = null;
+    });
+  }
+  return pendingMe;
+}
+
+/** Pone un mensaje en la caja de error del marco (arriba de la pantalla). */
+export function showShellError(text: string): void {
+  const box = document.getElementById("shell-error");
+  if (!box) return;
+  box.textContent = text;
+  box.hidden = false;
+}
+
+/** Marco de las pantallas con sesión: pide la sesión, pone el nombre de la tienda y activa «Salir». */
+export async function initShell(): Promise<void> {
+  // El service worker es un extra (avisos de pedidos): no se espera ni puede romper la pantalla.
+  void registerServiceWorker();
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-signout]",
+  )) {
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        // Este aparato deja de recibir avisos de este negocio (con tope de 2 s: no retiene la salida).
+        await Promise.race([
+          disableAlerts(),
+          new Promise((resolve) => setTimeout(resolve, 2000)),
+        ]);
+        await signOut();
+      } finally {
+        location.replace("/entrar");
+      }
+    });
+  }
+
+  try {
+    await requireSession();
+    const me = await loadMe();
+    for (const node of document.querySelectorAll("[data-store-name]")) {
+      node.textContent = me.tenant.name;
+    }
+  } catch (err) {
+    const code = err instanceof OwnerApiError ? err.code : "request_failed";
+    if (code === "unauthorized") return; // ya se está yendo a /entrar
+    for (const node of document.querySelectorAll("[data-store-name]")) {
+      node.textContent = "Mi panel";
+    }
+    showShellError(apiErrorText(code));
+  }
+}

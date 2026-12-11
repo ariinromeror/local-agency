@@ -1,0 +1,22 @@
+---
+// «Comparte tu tienda»: enlace público y QR. Los pinta `initShareCard()` (lib/share-card.ts) por `id`.
+---
+
+<section id="share-card" aria-labelledby="share-title" class="card">
+  <h2 id="share-title" class="t-heading">Comparte tu tienda</h2>
+  <p id="share-empty" hidden class="t-secondary mt-2">
+    Tu tienda todavía no está publicada. Cuando la publiques, aquí aparece el enlace.
+  </p>
+  <div id="share-body" hidden class="mt-4 flex flex-col gap-5 sm:flex-row sm:items-start">
+    <div id="share-qr" class="box-content w-44 shrink-0 self-start rounded-lg border border-[var(--color-line)] bg-white sm:w-52"></div>
+    <div class="flex min-w-0 flex-1 flex-col gap-3">
+      <p id="share-url" class="break-all font-medium"></p>
+      <div class="flex flex-wrap gap-2">
+        <button id="share-copy" type="button" class="btn">Copiar enlace</button>
+        <button id="share-native" type="button" class="btn">Compartir</button>
+        <button id="share-download" type="button" class="btn">Descargar QR</button>
+      </div>
+      <p id="share-status" aria-live="polite" class="t-secondary min-h-6"></p>
+    </div>
+  </div>
+</section>

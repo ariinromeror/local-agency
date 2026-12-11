@@ -1,0 +1,50 @@
+{
+  "id": "cafe",
+  "label": "Café / cafetería",
+  "order_channel_default": "telegram_ops",
+  "theme": { "accent": "cocoa", "mood": "warm_counter" },
+  "store": {
+    "name": "Café Esquina",
+    "tagline": "Café de especialidad y snacks para llevar.",
+    "hours": [
+      { "day": "Lunes a viernes", "hours": "07:30 – 20:00" },
+      { "day": "Fin de semana", "hours": "08:00 – 18:00" }
+    ],
+    "addressLine": "Plaza Central 2 (demo)"
+  },
+  "products": [
+    {
+      "sku": "CAF-01",
+      "nombre": "Americano",
+      "descripcion": "Espresso alargado.",
+      "precio": 2.5,
+      "moneda": "USD",
+      "categoria": "Bebidas",
+      "opciones": ["8 oz", "12 oz"],
+      "imagenSrc": "/images/demo-coffee.svg",
+      "imagenAlt": "Americano"
+    },
+    {
+      "sku": "CAF-02",
+      "nombre": "Latte",
+      "descripcion": "Espresso con leche vaporizada.",
+      "precio": 3.5,
+      "moneda": "USD",
+      "categoria": "Bebidas",
+      "opciones": ["Leche entera", "Deslactosada", "Avena"],
+      "imagenSrc": "/images/demo-coffee.svg",
+      "imagenAlt": "Latte"
+    },
+    {
+      "sku": "SNK-01",
+      "nombre": "Brownie",
+      "descripcion": "Porción individual.",
+      "precio": 2.75,
+      "moneda": "USD",
+      "categoria": "Snacks",
+      "opciones": ["Sin nueces", "Con nueces"],
+      "imagenSrc": "/images/demo-cocoa.svg",
+      "imagenAlt": "Brownie"
+    }
+  ]
+}

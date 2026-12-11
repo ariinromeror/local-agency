@@ -1,0 +1,39 @@
+{
+  "id": "boutique_ropa",
+  "label": "Boutique / ropa",
+  "order_channel_default": "telegram_ops",
+  "theme": { "accent": "ink", "mood": "editorial" },
+  "store": {
+    "name": "Atelier Barrio",
+    "tagline": "Piezas seleccionadas. Reserva y retira en tienda.",
+    "hours": [
+      { "day": "Martes a sábado", "hours": "11:00 – 19:00" },
+      { "day": "Domingo y lunes", "hours": "Cerrado" }
+    ],
+    "addressLine": "Calle Moda 8 (demo)"
+  },
+  "products": [
+    {
+      "sku": "ROP-01",
+      "nombre": "Camisa lino",
+      "descripcion": "Corte regular, un color por SKU demo.",
+      "precio": 28.0,
+      "moneda": "USD",
+      "categoria": "Superior",
+      "opciones": ["S", "M", "L"],
+      "imagenSrc": "/images/demo-croissant.svg",
+      "imagenAlt": "Camisa lino"
+    },
+    {
+      "sku": "ROP-02",
+      "nombre": "Pantalón sastre",
+      "descripcion": "Tiro medio.",
+      "precio": 42.0,
+      "moneda": "USD",
+      "categoria": "Inferior",
+      "opciones": ["38", "40", "42"],
+      "imagenSrc": "/images/demo-baguette.svg",
+      "imagenAlt": "Pantalón"
+    }
+  ]
+}

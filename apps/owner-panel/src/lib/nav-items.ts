@@ -1,0 +1,75 @@
+/** Menú del panel: una sola lista que pintan el menú fijo (desde 1024 px) y el cajón (por debajo). */
+
+export type NavKey =
+  | "inicio"
+  | "pedidos"
+  | "catalogo"
+  | "ventas"
+  | "mi-tienda"
+  | "publicar"
+  | "ajustes";
+
+type NavItem = {
+  key: NavKey;
+  href: string;
+  label: string;
+  /** Contenido interno de un SVG de 24×24 (trazos); texto fijo escrito aquí, nunca de fuera. */
+  icon: string;
+};
+
+type NavGroup = { title: string; items: NavItem[] };
+
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    title: "Gestión",
+    items: [
+      {
+        key: "inicio",
+        href: "/",
+        label: "Inicio",
+        icon: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+      },
+      {
+        key: "pedidos",
+        href: "/pedidos",
+        label: "Pedidos",
+        icon: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+      },
+      {
+        key: "catalogo",
+        href: "/catalogo",
+        label: "Catálogo",
+        icon: '<path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/>',
+      },
+      {
+        key: "ventas",
+        href: "/ventas",
+        label: "Ventas",
+        icon: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+      },
+    ],
+  },
+  {
+    title: "Mi negocio",
+    items: [
+      {
+        key: "mi-tienda",
+        href: "/mi-tienda",
+        label: "Mi tienda",
+        icon: '<path d="M4 9 5.5 4h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M5 12v8h14v-8"/><path d="M10 20v-4h4v4"/>',
+      },
+      {
+        key: "publicar",
+        href: "/publicar",
+        label: "Publicar",
+        icon: '<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v4h16v-4"/>',
+      },
+      {
+        key: "ajustes",
+        href: "/ajustes",
+        label: "Ajustes",
+        icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+      },
+    ],
+  },
+];

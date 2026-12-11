@@ -1,0 +1,20 @@
+{
+  "name": "@local-saas-engine/owner-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8793 --ip 127.0.0.1",
+    "deploy": "wrangler deploy",
+    "secrets:list": "wrangler secret list",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20251011.0",
+    "typescript": "5.9.3",
+    "wrangler": "4.158.0"
+  },
+  "dependencies": {
+    "@local-saas-engine/core": "workspace:*"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "lavadero",
+  "label": "Lavadero de autos",
+  "order_channel_default": "telegram_ops",
+  "booking_mode": "appointment",
+  "store": {
+    "name": "Lavadero Express",
+    "tagline": "Reserva tu turno de lavado.",
+    "hours": [{ "day": "Lunes a sábado", "hours": "08:00 – 17:00" }],
+    "addressLine": "Av. Lava 9 (demo)"
+  },
+  "products": [
+    {
+      "sku": "LAV-01",
+      "nombre": "Lavado básico",
+      "descripcion": "Exterior. Duración ~30 min.",
+      "precio": 8.0,
+      "moneda": "USD",
+      "categoria": "Lavado",
+      "opciones": ["Mañana", "Tarde"],
+      "durationMinutes": 30,
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Lavado"
+    },
+    {
+      "sku": "LAV-02",
+      "nombre": "Lavado + aspirado",
+      "descripcion": "Exterior e interior básico.",
+      "precio": 14.0,
+      "moneda": "USD",
+      "categoria": "Lavado",
+      "opciones": ["Compacto", "SUV"],
+      "durationMinutes": 45,
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Full"
+    }
+  ]
+}

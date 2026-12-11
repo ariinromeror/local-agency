@@ -1,0 +1,437 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Inventario" nav="negocios">
+  <p slot="subtitle" class="text-sm text-[var(--color-ink-soft)]">
+    <a id="inv-back" href="/" class="font-semibold text-[var(--color-accent)] underline">← Volver al negocio</a>
+    ·
+    <a id="inv-bulk" href="/carga/" class="font-semibold text-[var(--color-accent)] underline">Carga masiva</a>
+  </p>
+
+  <p id="inv-error" class="mb-4 hidden text-sm font-semibold text-[var(--color-danger)]" role="alert"></p>
+
+  <section id="qc-panel" class="mb-10 hidden" aria-labelledby="qc-title">
+    <h2 id="qc-title" class="font-[family-name:var(--font-display)] text-xl font-semibold">Captura rápida</h2>
+    <p class="mt-1 text-sm text-[var(--color-ink-soft)]">
+      Un producto a la vez. Se guarda con <kbd>Enter</kbd> y se abre el siguiente con la misma categoría y precio.
+    </p>
+    <p id="qc-editing" class="mt-3 hidden items-center gap-3 border-l-2 border-[var(--color-mark-strong)] bg-[var(--color-mark-soft)] px-3 py-1 text-sm font-semibold">
+      <span>Editando <span id="qc-editing-sku"></span></span>
+      <button
+        id="qc-cancel-edit"
+        type="button"
+        class="min-h-11 rounded-md border border-[var(--color-field-line)] bg-[var(--color-panel)] px-3 text-sm font-semibold hover:border-[var(--color-ink)]"
+      >
+        Dejar de editar
+      </button>
+    </p>
+    <p id="qc-msg" class="mt-3 min-h-6 text-sm font-semibold" role="status"></p>
+
+    <form id="qc-form" class="mt-2 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" novalidate>
+      <div>
+        <h3 class="text-sm font-semibold">Fotos</h3>
+        <div
+          id="qc-drop"
+          class="mt-1 rounded-md border border-dashed border-[var(--color-field-line)] p-3 text-sm text-[var(--color-ink-soft)]"
+        >
+          <p>Arrastra varias fotos aquí o</p>
+          <button
+            id="qc-add-photos"
+            type="button"
+            class="mt-2 min-h-11 rounded-md border border-[var(--color-field-line)] px-4 text-sm font-semibold text-[var(--color-ink)] hover:border-[var(--color-ink)]"
+          >
+            Elegir fotos
+          </button>
+          <input id="qc-files" type="file" accept="image/*" multiple class="hidden" tabindex="-1" aria-hidden="true" />
+          <p id="qc-photo-note" class="mt-2 text-[var(--color-danger)]" role="status"></p>
+        </div>
+        <ul id="qc-photos" class="mt-3 grid grid-cols-2 gap-3"></ul>
+      </div>
+
+      <div class="space-y-4">
+        <div class="grid gap-4 sm:grid-cols-3">
+          <label class="block text-sm font-semibold sm:col-span-3">
+            Nombre
+            <input
+              id="qc-name"
+              type="text"
+              autocomplete="off"
+              maxlength="120"
+              class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+            />
+          </label>
+          <label class="block text-sm font-semibold">
+            Precio
+            <input
+              id="qc-price"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+            />
+          </label>
+          <label class="block text-sm font-semibold">
+            Oferta (opcional)
+            <input
+              id="qc-sale"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+            />
+          </label>
+          <label class="block text-sm font-semibold">
+            Categoría
+            <select
+              id="qc-category-select"
+              class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+            ></select>
+          </label>
+        </div>
+        <label id="qc-category-new" class="hidden text-sm font-semibold">
+          Nombre de la categoría nueva
+          <input
+            id="qc-category"
+            type="text"
+            autocomplete="off"
+            maxlength="40"
+            class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+          />
+        </label>
+        <p id="qc-category-hint" class="text-sm text-[var(--color-ink-soft)]"></p>
+
+        <div>
+          <label for="qc-color-input" class="block text-sm font-semibold">Colores (opcional)</label>
+          <ul id="qc-colors" class="mt-1 flex flex-wrap gap-2"></ul>
+          <div class="mt-2 flex gap-2">
+            <input
+              id="qc-color-input"
+              type="text"
+              autocomplete="off"
+              maxlength="20"
+              placeholder="Escribe un color"
+              class="min-h-11 min-w-0 flex-1 rounded-md border border-[var(--color-field-line)] px-3"
+            />
+            <button
+              id="qc-color-add"
+              type="button"
+              class="min-h-11 min-w-11 rounded-md border border-[var(--color-field-line)] px-3 text-sm font-semibold hover:border-[var(--color-ink)]"
+              aria-label="Agregar color"
+            >
+              +
+            </button>
+          </div>
+        </div>
+
+        <fieldset>
+          <legend class="text-sm font-semibold">Tallas (opcional)</legend>
+          <div id="qc-sizes" class="mt-1 flex flex-wrap gap-2"></div>
+          <div class="mt-2 flex flex-wrap items-end gap-2">
+            <label class="block text-sm">
+              Zapatos, del
+              <input
+                id="qc-size-from"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="2"
+                placeholder="35"
+                class="mt-1 block min-h-11 w-16 rounded-md border border-[var(--color-field-line)] px-2 text-center"
+              />
+            </label>
+            <label class="block text-sm">
+              al
+              <input
+                id="qc-size-to"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="2"
+                placeholder="44"
+                class="mt-1 block min-h-11 w-16 rounded-md border border-[var(--color-field-line)] px-2 text-center"
+              />
+            </label>
+            <button
+              id="qc-size-range"
+              type="button"
+              class="min-h-11 rounded-md border border-[var(--color-field-line)] px-3 text-sm font-semibold hover:border-[var(--color-ink)]"
+            >
+              Agregar rango
+            </button>
+          </div>
+          <div class="mt-2 flex gap-2">
+            <input
+              id="qc-size-input"
+              type="text"
+              autocomplete="off"
+              maxlength="12"
+              placeholder="Otra talla"
+              aria-label="Otra talla"
+              class="min-h-11 min-w-0 flex-1 rounded-md border border-[var(--color-field-line)] px-3"
+            />
+            <button
+              id="qc-size-add"
+              type="button"
+              class="min-h-11 min-w-11 rounded-md border border-[var(--color-field-line)] px-3 text-sm font-semibold hover:border-[var(--color-ink)]"
+              aria-label="Agregar talla"
+            >
+              +
+            </button>
+          </div>
+          <p id="qc-size-msg" class="mt-1 min-h-5 text-sm font-semibold text-[var(--color-danger)]"></p>
+          <ul id="qc-size-chips" class="mt-1 flex flex-wrap gap-2"></ul>
+          <p id="qc-size-note" class="mt-1 hidden text-sm text-[var(--color-ink-soft)]">
+            Quitar una talla borra sus cantidades.
+          </p>
+        </fieldset>
+
+        <div id="qc-stock-grid" class="hidden overflow-x-auto">
+          <p class="text-sm font-semibold">Cantidades (0 = agotado)</p>
+          <table class="mt-1 text-left text-sm">
+            <thead id="qc-grid-head"></thead>
+            <tbody id="qc-grid-body"></tbody>
+          </table>
+          <p id="qc-grid-total" class="mt-1 text-sm text-[var(--color-ink-soft)]"></p>
+        </div>
+
+        <div id="qc-stock-single" class="grid gap-2 sm:grid-cols-2">
+          <label class="block text-sm font-semibold">
+            Cantidad
+            <input
+              id="qc-stock"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+            />
+          </label>
+          <label class="flex min-h-11 items-center gap-2 self-end text-sm">
+            <input id="qc-nostock" type="checkbox" class="size-5" />
+            No controlar la cantidad
+          </label>
+        </div>
+
+        <label class="block text-sm font-semibold">
+          Descripción (opcional)
+          <textarea
+            id="qc-description"
+            rows="2"
+            class="mt-1 w-full rounded-md border border-[var(--color-field-line)] px-3 py-2 font-normal"></textarea>
+        </label>
+
+        <label class="block text-sm font-semibold sm:max-w-xs">
+          Avísame si quedan menos de (opcional)
+          <input
+            id="qc-low"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+          />
+        </label>
+
+        <div>
+          <p id="qc-sku-auto" class="text-sm text-[var(--color-ink-soft)]">
+            SKU: se pone solo al guardar (por ejemplo JEAN-014).
+            <button id="qc-sku-edit" type="button" class="inline-flex min-h-11 items-center font-semibold text-[var(--color-ink)] underline">
+              Escribirlo yo
+            </button>
+          </p>
+          <label id="qc-sku-manual" class="hidden text-sm font-semibold">
+            SKU
+            <input
+              id="qc-sku"
+              type="text"
+              autocomplete="off"
+              maxlength="40"
+              class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal sm:max-w-xs"
+            />
+          </label>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            id="qc-save"
+            type="submit"
+            class="min-h-11 rounded-md bg-[var(--color-accent)] px-5 text-sm font-semibold text-[var(--color-on-accent)] disabled:opacity-50"
+          >
+            Guardar y seguir ⏎
+          </button>
+          <button
+            id="qc-dup"
+            type="button"
+            class="min-h-11 rounded-md border border-[var(--color-field-line)] px-5 text-sm font-semibold hover:border-[var(--color-ink)]"
+          >
+            Duplicar
+          </button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <section id="pl-panel" class="hidden" aria-labelledby="pl-title">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 id="pl-title" class="font-[family-name:var(--font-display)] text-xl font-semibold">Productos</h2>
+      <a id="pl-table" href="/inventario-tabla/" class="text-sm font-semibold text-[var(--color-accent)] underline">Corregir en tabla</a>
+    </div>
+
+    <details id="cat-card" class="mt-3 rounded-md border border-[var(--color-line)] bg-[var(--color-panel)] px-3">
+      <summary id="cat-summary" class="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Categorías</summary>
+      <p id="cat-empty" class="pb-3 text-sm text-[var(--color-ink-soft)]">Todavía no hay categorías. Se crean al guardar un producto.</p>
+      <ul id="cat-list" class="pb-2"></ul>
+      <p class="pb-3 text-sm text-[var(--color-ink-soft)]">Una categoría existe mientras un producto la use. Para quitarla, júntala con otra.</p>
+    </details>
+
+    <dialog
+      id="cat-dialog"
+      aria-labelledby="cat-dialog-title"
+      class="m-auto w-[min(92vw,28rem)] rounded-md border border-[var(--color-line)] bg-[var(--color-paper)] p-5 text-[var(--color-ink)] backdrop:bg-black/40"
+    >
+      <h3 id="cat-dialog-title" class="font-[family-name:var(--font-display)] text-lg font-semibold"></h3>
+      <label id="cat-name-label" class="mt-3 block text-sm font-semibold">
+        Nombre nuevo
+        <input
+          id="cat-name"
+          type="text"
+          maxlength="40"
+          autocomplete="off"
+          class="mt-1 block min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+        />
+      </label>
+      <label id="cat-target-label" class="mt-3 block text-sm font-semibold">
+        Pasar sus productos a
+        <select
+          id="cat-target"
+          class="mt-1 block min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+        ></select>
+      </label>
+      <p id="cat-error" class="mt-3 hidden text-sm font-semibold text-[var(--color-danger)]" role="alert"></p>
+      <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <button id="cat-cancel" type="button" class="min-h-11 rounded-md border border-[var(--color-field-line)] px-4 text-sm font-semibold hover:border-[var(--color-ink)]">Cancelar</button>
+        <button id="cat-confirm" type="button" class="min-h-11 rounded-md border border-[var(--color-ink)] px-4 text-sm font-semibold hover:bg-[var(--color-accent-soft)] disabled:opacity-50"></button>
+      </div>
+    </dialog>
+
+    <div class="mt-3 grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <label class="block text-sm font-semibold">
+        Buscar por nombre o SKU
+        <input
+          id="pl-search"
+          type="search"
+          autocomplete="off"
+          class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+        />
+      </label>
+      <label class="block text-sm font-semibold">
+        Categoría
+        <select
+          id="pl-category"
+          class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+        ></select>
+      </label>
+    </div>
+    <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
+      <label class="flex min-h-11 items-center gap-2 text-sm">
+        <input id="pl-soldout" type="checkbox" class="size-5" /> Solo agotados
+      </label>
+      <label class="flex min-h-11 items-center gap-2 text-sm">
+        <input id="pl-hidden" type="checkbox" class="size-5" /> Solo ocultos
+      </label>
+      <button
+        id="pl-pick-all"
+        type="button"
+        class="min-h-11 rounded-md border border-[var(--color-field-line)] px-3 text-sm font-semibold hover:border-[var(--color-ink)]"
+      >
+        Elegir los que se ven
+      </button>
+      <button
+        id="pl-pick-filter"
+        type="button"
+        class="min-h-11 rounded-md border border-[var(--color-field-line)] px-3 text-sm font-semibold hover:border-[var(--color-ink)]"
+      >
+        Elegir todos los del filtro
+      </button>
+      <p id="pl-count" class="text-sm text-[var(--color-ink-soft)]" role="status"></p>
+    </div>
+
+    <div
+      id="pl-bar"
+      class="sticky top-0 z-10 mt-3 hidden border-y border-[var(--color-line)] bg-[var(--color-paper)] py-2"
+    >
+      <p class="text-sm font-semibold"><span id="pl-picked">0</span> elegidos</p>
+      <div class="mt-1 flex flex-wrap items-end gap-2">
+        <button id="pl-hide" type="button" class="min-h-11 rounded-md border border-[var(--color-field-line)] px-3 text-sm font-semibold hover:border-[var(--color-ink)]">Ocultar</button>
+        <button id="pl-show" type="button" class="min-h-11 rounded-md border border-[var(--color-field-line)] px-3 text-sm font-semibold hover:border-[var(--color-ink)]">Mostrar</button>
+        <label class="text-sm font-semibold">
+          Categoría nueva
+          <input
+            id="pl-new-category"
+            type="text"
+            list="pl-categories"
+            maxlength="40"
+            autocomplete="off"
+            class="mt-1 block min-h-11 w-44 rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+          />
+          <datalist id="pl-categories"></datalist>
+        </label>
+        <button id="pl-apply-category" type="button" class="min-h-11 rounded-md border border-[var(--color-field-line)] px-3 text-sm font-semibold hover:border-[var(--color-ink)]">Cambiar categoría</button>
+        <label class="text-sm font-semibold">
+          Precio nuevo
+          <input
+            id="pl-new-price"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            class="mt-1 block min-h-11 w-28 rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+          />
+        </label>
+        <button id="pl-apply-price" type="button" class="min-h-11 rounded-md border border-[var(--color-field-line)] px-3 text-sm font-semibold hover:border-[var(--color-ink)]">Cambiar precio</button>
+        <button id="pl-delete" type="button" class="min-h-11 rounded-md border border-[var(--color-danger)] px-3 text-sm font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)]">Eliminar</button>
+        <button id="pl-clear" type="button" class="min-h-11 rounded-md px-3 text-sm font-semibold underline">Quitar selección</button>
+      </div>
+    </div>
+    <p id="pl-msg" class="mt-2 min-h-6 text-sm font-semibold" role="status"></p>
+
+    <dialog
+      id="pl-delete-dialog"
+      aria-labelledby="pl-delete-title"
+      class="m-auto w-[min(92vw,28rem)] rounded-md border border-[var(--color-danger)] bg-[var(--color-paper)] p-5 text-[var(--color-ink)] backdrop:bg-black/40"
+    >
+      <h3 id="pl-delete-title" class="font-[family-name:var(--font-display)] text-lg font-semibold">Borrar productos</h3>
+      <p id="pl-delete-summary" class="mt-2 text-sm"></p>
+      <p class="mt-2 text-sm text-[var(--color-ink-soft)]">Los que ya tienen pedidos no se borran: se ocultan.</p>
+      <label id="pl-delete-word-label" class="mt-3 hidden text-sm font-semibold">
+        Para seguir, escribe «borrar»
+        <input
+          id="pl-delete-word"
+          type="text"
+          autocomplete="off"
+          class="mt-1 block min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+        />
+      </label>
+      <p id="pl-delete-error" class="mt-3 hidden text-sm font-semibold text-[var(--color-danger)]" role="alert"></p>
+      <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <button id="pl-delete-cancel" type="button" class="min-h-11 rounded-md border border-[var(--color-field-line)] px-4 text-sm font-semibold hover:border-[var(--color-ink)]">Cancelar</button>
+        <button id="pl-delete-confirm" type="button" class="min-h-11 rounded-md border border-[var(--color-danger)] px-4 text-sm font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] disabled:opacity-50"></button>
+      </div>
+    </dialog>
+
+    <ul id="pl-cards" class="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"></ul>
+    <p id="pl-empty" class="mt-4 hidden text-sm text-[var(--color-ink-soft)]">No hay productos con esos filtros.</p>
+    <button
+      id="pl-more"
+      type="button"
+      class="mt-4 hidden min-h-11 rounded-md border border-[var(--color-field-line)] px-5 text-sm font-semibold hover:border-[var(--color-ink)]"
+    >
+      Ver más
+    </button>
+  </section>
+</Layout>
+
+<script>
+  import { initProductList } from "../lib/product-list-app";
+  import { initQuickCapture } from "../lib/quick-capture-app";
+  void initQuickCapture();
+  void initProductList();
+</script>

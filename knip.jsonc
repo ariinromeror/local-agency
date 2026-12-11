@@ -1,0 +1,49 @@
+// knip: chequeo permanente de código, dependencias y exports sin usar (`pnpm knip`, también en el CI).
+// Las exclusiones van en `project`/`entry`/`ignoreWorkspaces` y no en `ignore`: así knip no las
+// marca como «sobrantes» en sus avisos de configuración cuando no hay nada que tapar.
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "ignoreWorkspaces": [
+    // Fase futura (decisión del dueño): gateway de WhatsApp aún no desplegado; se deja tal cual.
+    "apps/wa-gateway",
+  ],
+  "workspaces": {
+    ".": {
+      "entry": [
+        // Scripts de operación que se lanzan a mano (`node ops/<script>.mjs`), desde el CI o el hook.
+        "ops/*.mjs",
+      ],
+      "project": [
+        "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}",
+        // La exclusión siguiente es documental: el glob de arriba ya deja fuera
+        // esos tipos de archivo (.sql, .json); quedan como documentación de la intención por si se amplía el glob.
+        // SQL de Supabase: fuera del grafo de módulos de TypeScript.
+        "!supabase/**",
+      ],
+    },
+    // Workers y webs Astro: las entradas salen de los plugins (`main` de wrangler.toml, páginas de Astro).
+    "apps/*": {},
+    "apps/agency-dashboard": {
+      // Pages Functions: Cloudflare Pages las carga por convención desde functions/.
+      "entry": ["functions/**/*.ts"],
+    },
+    "apps/web": {
+      // Scripts de build que lanzan predev/prebuild/build desde su package.json.
+      // y el arranque de la vista previa, que astro.config.mjs inyecta solo con STORE_PREVIEW=1.
+      "entry": ["scripts/*.mjs", "src/lib/store-preview-start.ts"],
+    },
+    // Paquetes: las entradas son los `exports` de cada package.json. `includeEntryExports` hace que
+    // knip revise también lo que exportan esas entradas (por defecto lo da por usado): un paquete
+    // interno no tiene consumidores fuera del monorepo. knip no fusiona la configuración de
+    // `packages/*` con la de `packages/core` (gana la clave más concreta), así que va en las dos.
+    "packages/*": { "includeEntryExports": true },
+    "packages/core": {
+      "includeEntryExports": true,
+      "project": [
+        "**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}",
+        // Fase futura (decisión del dueño): se deja tal cual aunque aún no lo use nadie.
+        "!src/_future/**",
+      ],
+    },
+  },
+}

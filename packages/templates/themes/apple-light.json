@@ -1,0 +1,26 @@
+{
+  "id": "apple-light",
+  "label": "Apple claro (por defecto)",
+  "fonts": {
+    "display": "\"Bricolage Grotesque\", \"Segoe UI\", sans-serif",
+    "body": "\"Instrument Sans\", \"Segoe UI\", sans-serif",
+    "google": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Instrument+Sans:wght@400..600&display=swap"
+  },
+  "colors": {
+    "ink": "#1d1d1f",
+    "inkSoft": "#6e6e73",
+    "surface": "#ffffff",
+    "canvas": "#f5f5f7",
+    "line": "#d2d2d7",
+    "accent": "#0071e3",
+    "accentText": "#ffffff",
+    "dark": "#1d1d1f",
+    "onDark": "#f5f5f7",
+    "onDarkSoft": "rgba(245,245,247,0.72)"
+  },
+  "contrastRules": [
+    "ink only on canvas/surface",
+    "onDark only on dark",
+    "accent buttons use accentText (never ink on accent if accent is dark)"
+  ]
+}

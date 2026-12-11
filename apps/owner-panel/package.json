@@ -1,0 +1,26 @@
+{
+  "name": "@local-saas-engine/owner-panel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1 --port 4323",
+    "build": "astro build",
+    "preview": "astro preview --host 127.0.0.1 --port 4323",
+    "typecheck": "astro check",
+    "deploy:pages": "astro build && wrangler pages deploy dist --project-name=panel-negocios --branch=main"
+  },
+  "dependencies": {
+    "@local-saas-engine/core": "workspace:*",
+    "@supabase/supabase-js": "2.119.0",
+    "astro": "5.18.2",
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@tailwindcss/postcss": "4.1.14",
+    "tailwindcss": "4.1.14",
+    "typescript": "5.9.3",
+    "wrangler": "4.158.0"
+  }
+}

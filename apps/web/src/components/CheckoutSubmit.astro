@@ -1,0 +1,25 @@
+---
+interface Props {
+  storeClosed: boolean;
+}
+const { storeClosed } = Astro.props;
+---
+
+<div id="checkout-submit-wrap" class="relative mt-6 w-full sm:w-auto">
+  <button
+    id="checkout-submit"
+    type="button"
+    disabled
+    data-store-closed={storeClosed ? "1" : "0"}
+    class="inline-flex min-h-11 w-full items-center justify-center btn-primary px-5 text-sm disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+  >
+    Enviar pedido
+  </button>
+  <button
+    id="checkout-submit-blocker"
+    type="button"
+    class="absolute inset-0 hidden cursor-not-allowed rounded-md"
+    aria-hidden="true"
+    tabindex="-1"
+  ></button>
+</div>

@@ -1,0 +1,211 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Centro de control" nav="control">
+  <p slot="subtitle" class="text-sm text-[var(--color-ink-soft)]">
+    Cómo va la plataforma y qué altas quedan a medias. El aviso a todos solo se prueba: no envía nada.
+  </p>
+
+  <section
+    class="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+    aria-label="Indicadores plataforma"
+  >
+    <div class="card">
+      <p class="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">API</p>
+      <p id="ctrl-api" class="mt-2 text-lg font-semibold text-[var(--color-ink)]">…</p>
+    </div>
+    <div class="card">
+      <p class="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">
+        Negocios
+      </p>
+      <p id="ctrl-tenants" class="mt-2 text-lg font-semibold text-[var(--color-ink)]">…</p>
+    </div>
+    <div class="card">
+      <p class="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">
+        Activos / prueba
+      </p>
+      <p id="ctrl-active" class="mt-2 text-lg font-semibold text-[var(--color-ink)]">…</p>
+    </div>
+    <div class="card">
+      <p class="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">
+        Cola altas
+      </p>
+      <p id="ctrl-queue" class="mt-2 text-lg font-semibold text-[var(--color-ink)]">…</p>
+    </div>
+  </section>
+
+  <section class="mb-8" aria-labelledby="queue-title">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <h2 id="queue-title" class="text-base font-semibold text-[var(--color-ink)]">
+        Cola de aprovisionamiento
+      </h2>
+      <button
+        id="btn-broadcast"
+        type="button"
+        class="btn"
+      >
+        Probar aviso a todos
+      </button>
+    </div>
+    <p id="broadcast-msg" class="mb-2 text-sm text-[var(--color-ink-soft)]"></p>
+    <div class="list-frame overflow-x-auto">
+      <table class="min-w-full text-left text-sm">
+        <thead class="border-b border-[var(--color-line)] text-xs text-[var(--color-ink-soft)]">
+          <tr>
+            <th class="px-4 py-3 font-semibold">Negocio</th>
+            <th class="px-4 py-3 font-semibold">Progreso</th>
+            <th class="px-4 py-3 font-semibold">Siguiente paso</th>
+          </tr>
+        </thead>
+        <tbody id="queue-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card mb-8" aria-labelledby="checklist-title">
+    <h2 id="checklist-title" class="mb-3 text-base font-semibold text-[var(--color-ink)]">
+      Checklist vendible (Nicho A)
+    </h2>
+    <ul class="space-y-2 text-sm text-[var(--color-ink-soft)]">
+      <li>☐ Pedido web → Telegram con <code class="rounded bg-[var(--color-accent-soft)] px-1">PED-</code></li>
+      <li>☐ Catálogo con al menos un producto con foto (inventario del CRM)</li>
+      <li>☐ Alta CRM: nicho → plantilla → inventario / TG / web</li>
+      <li>☐ chat_id Telegram por tenant</li>
+      <li>☐ Tenant pausado no recibe ni reconstruye</li>
+  </ul>
+  </section>
+
+  <section aria-labelledby="tenant-health-title">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <h2 id="tenant-health-title" class="text-base font-semibold text-[var(--color-ink)]">
+        Salud por negocio
+      </h2>
+      <button
+        id="ctrl-reload"
+        type="button"
+        class="btn"
+      >
+        Actualizar
+      </button>
+    </div>
+    <div class="list-frame overflow-x-auto">
+      <table class="min-w-full text-left text-sm">
+        <thead class="border-b border-[var(--color-line)] text-xs text-[var(--color-ink-soft)]">
+          <tr>
+            <th class="px-4 py-3 font-semibold">Negocio</th>
+            <th class="px-4 py-3 font-semibold">Canal</th>
+            <th class="px-4 py-3 font-semibold">Estado</th>
+            <th class="px-4 py-3 font-semibold">Plantilla</th>
+            <th class="px-4 py-3 font-semibold">Alta</th>
+            <th class="px-4 py-3 font-semibold">Web</th>
+            <th class="px-4 py-3 font-semibold">Checklist</th>
+          </tr>
+        </thead>
+        <tbody id="ctrl-tbody"></tbody>
+      </table>
+    </div>
+    <p id="ctrl-error" class="band band-danger mt-3 hidden" role="alert"></p>
+  </section>
+</Layout>
+
+<script>
+  import {
+    broadcastDryRun,
+    fetchHealth,
+    fetchProvisioningQueue,
+    fetchTenants,
+    type AgencyTenant,
+  } from "../lib/api";
+  import { estadoLabel } from "../lib/labels";
+  import { el, escapeHtml, errorAmigable, safeHttpUrl } from "../lib/ui";
+
+  function checklist(t: AgencyTenant): string {
+    const bits: string[] = [];
+    bits.push(t.site_url ? "web✓" : "web✗");
+    bits.push(t.telegram_ops_chat_id ? "tg✓" : "tg✗");
+    bits.push(t.messaging_enabled ? "msg✓" : "msg✗");
+    return bits.join(" · ");
+  }
+
+  async function load() {
+    const err = el<HTMLParagraphElement>("ctrl-error");
+    err.classList.add("hidden");
+    try {
+      const [health, tenants, queue] = await Promise.all([
+        fetchHealth(),
+        fetchTenants(),
+        fetchProvisioningQueue(),
+      ]);
+      el("ctrl-api").textContent = health.ok ? "OK" : "Caída";
+      el("ctrl-tenants").textContent = String(tenants.length);
+      const live = tenants.filter((t) =>
+        ["active", "trialing"].includes(t.effective_status),
+      );
+      el("ctrl-active").textContent = String(live.length);
+      const incomplete = queue.filter((q) => q.progress.pending > 0);
+      el("ctrl-queue").textContent = String(incomplete.length);
+
+      el<HTMLTableSectionElement>("queue-tbody").innerHTML =
+        incomplete.length === 0
+          ? '<tr><td class="px-4 py-6 text-[var(--color-ink-soft)]" colspan="3">Sin pendientes de alta.</td></tr>'
+          : incomplete
+              .map(
+                (q) => `<tr class="border-b border-[var(--color-line)]">
+            <td class="px-4 py-3"><a class="font-semibold hover:underline" href="/negocio?id=${encodeURIComponent(q.tenant_id)}">${escapeHtml(q.name)}</a>
+              <div class="text-xs text-[var(--color-ink-soft)]">${escapeHtml(q.slug)}</div></td>
+            <td class="px-4 py-3"><span class="tag tag-attention">${q.progress.done}/${q.progress.total} pasos</span></td>
+            <td class="px-4 py-3 text-xs">${escapeHtml(q.next_pending ?? "—")}</td>
+          </tr>`,
+              )
+              .join("");
+
+      const tbody = el<HTMLTableSectionElement>("ctrl-tbody");
+      tbody.innerHTML = tenants
+        .map((t) => {
+          const href = t.site_url ? (safeHttpUrl(t.site_url) ?? "#") : null;
+          const web = href
+            ? `<a class="text-[var(--color-accent)] underline" href="${escapeHtml(href)}" target="_blank" rel="noopener">abrir</a>`
+            : "—";
+          const tpl = [t.template_id, t.booking_mode, t.theme_id]
+            .filter(Boolean)
+            .join(" / ") || "—";
+          const alta =
+            t.provisioning_done != null && t.provisioning_total != null
+              ? `${t.provisioning_done}/${t.provisioning_total}`
+              : "—";
+          return `<tr class="border-b border-[var(--color-line)]">
+            <td class="px-4 py-3"><a class="font-semibold text-[var(--color-ink)] hover:underline" href="/negocio?id=${encodeURIComponent(t.id)}">${escapeHtml(t.name)}</a><div class="text-xs text-[var(--color-ink-soft)]">${escapeHtml(t.slug)}</div></td>
+            <td class="px-4 py-3">${escapeHtml(t.order_channel)}</td>
+            <td class="px-4 py-3"><span class="tag tag-muted">${escapeHtml(estadoLabel(t.effective_status))}</span></td>
+            <td class="px-4 py-3 text-xs">${escapeHtml(tpl)}</td>
+            <td class="px-4 py-3">${escapeHtml(alta)}</td>
+            <td class="px-4 py-3">${web}</td>
+            <td class="px-4 py-3 text-xs">${escapeHtml(checklist(t))}</td>
+          </tr>`;
+        })
+        .join("");
+      if (tenants.length === 0) {
+        tbody.innerHTML =
+          '<tr><td class="px-4 py-6 text-[var(--color-ink-soft)]" colspan="7">Sin negocios aún.</td></tr>';
+      }
+    } catch (e) {
+      err.textContent = errorAmigable(e);
+      err.classList.remove("hidden");
+      el("ctrl-api").textContent = "Error";
+    }
+  }
+
+  el("ctrl-reload").addEventListener("click", () => void load());
+  el("btn-broadcast").addEventListener("click", async () => {
+    const msg = el("broadcast-msg");
+    msg.textContent = "Calculando…";
+    try {
+      const r = await broadcastDryRun();
+      msg.textContent = `Dry-run: ${r.eligible} con chat_id · ${r.missing_chat} sin chat (no se envió nada).`;
+    } catch (e) {
+      msg.textContent = errorAmigable(e);
+    }
+  });
+  void load();
+</script>

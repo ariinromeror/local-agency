@@ -1,0 +1,36 @@
+---
+// Bandas de estado de Inicio y Pedidos: las enciende y apaga `panel-common.ts`.
+---
+
+<div class="mb-4 flex flex-col gap-2">
+  <p
+    id="band-offline"
+    hidden
+    role="status"
+    class="band band-warn"
+  >
+    Sin conexión. Lo que ves puede no estar al día.
+  </p>
+  <p
+    id="band-readonly"
+    hidden
+    role="status"
+    class="band band-warn"
+  >
+  </p>
+  <div
+    id="band-error"
+    hidden
+    role="alert"
+    class="band band-danger flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+  >
+    <p id="band-error-text"></p>
+    <button
+      id="band-retry"
+      type="button"
+      class="btn btn-danger shrink-0"
+    >
+      Reintentar
+    </button>
+  </div>
+</div>

@@ -1,0 +1,41 @@
+{
+  "id": "floristeria",
+  "label": "Floristería / regalos",
+  "order_channel_default": "telegram_ops",
+  "booking_mode": "order",
+  "theme": { "accent": "crust", "mood": "day" },
+  "store": {
+    "name": "Flores del Barrio",
+    "tagline": "Ramos y regalos para el mismo día o con fecha.",
+    "hours": [
+      { "day": "Lunes a sábado", "hours": "09:00 – 19:00" },
+      { "day": "Domingo", "hours": "10:00 – 14:00" }
+    ],
+    "addressLine": "Av. Flores 5 (demo)",
+    "maps_url": "https://maps.google.com/?q=Flores+del+Barrio"
+  },
+  "products": [
+    {
+      "sku": "FLOR-01",
+      "nombre": "Ramo estación",
+      "descripcion": "Mix del día, listo para entregar.",
+      "precio": 22.0,
+      "moneda": "USD",
+      "categoria": "Ramos",
+      "opciones": ["Sin tarjeta", "Con tarjeta"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Ramo"
+    },
+    {
+      "sku": "FLOR-02",
+      "nombre": "Caja de globos",
+      "descripcion": "Globos + detalle dulce (sin cobro en web).",
+      "precio": 18.0,
+      "moneda": "USD",
+      "categoria": "Regalos",
+      "opciones": ["Cumpleaños", "Gracias"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Globos"
+    }
+  ]
+}

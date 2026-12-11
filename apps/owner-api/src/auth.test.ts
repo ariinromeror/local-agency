@@ -1,0 +1,264 @@
+import { describe, expect, it, vi } from "vitest";
+import { createAuth, requireTimezone, type OwnerContext } from "./auth.js";
+import type { OwnerApiEnv } from "./env.js";
+import { fakeFetch, jsonResponse, type FakeCall } from "./fake-fetch.js";
+import { ApiError } from "./http.js";
+
+const SERVICE_KEY = "k".repeat(32);
+const TOKEN = "t".repeat(32);
+const env: OwnerApiEnv = {
+  SUPABASE_URL: "https://proj.supabase.co/",
+  SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
+  OWNER_PANEL_ORIGINS: "https://panel.example",
+};
+
+const USER = { id: "11111111-1111-4111-8111-111111111111", email: "a@b.co" };
+const ROW = {
+  tenant_id: "22222222-2222-4222-8222-222222222222",
+  name: "Panadería Sol",
+  slug: "panaderia-sol",
+  currency: "USD",
+  timezone: "America/Guayaquil",
+  entitlements: { messaging_enabled: true },
+};
+
+function req(token: string | null = TOKEN): Request {
+  const headers = new Headers();
+  if (token !== null) headers.set("authorization", `Bearer ${token}`);
+  return new Request("https://owner.example/me", { headers });
+}
+
+/** Supabase falso: `user` y `rows` se pueden cambiar por prueba. */
+function supabase(opts: { user?: () => Response; rows?: () => Response } = {}) {
+  return fakeFetch((call: FakeCall) => {
+    if (call.url.endsWith("/auth/v1/user")) {
+      return opts.user?.() ?? jsonResponse(USER);
+    }
+    if (call.url.endsWith("/rest/v1/rpc/owner_memberships")) {
+      return opts.rows?.() ?? jsonResponse([ROW]);
+    }
+    return jsonResponse({}, 404);
+  });
+}
+
+async function failure(p: Promise<unknown>): Promise<ApiError> {
+  try {
+    await p;
+  } catch (e) {
+    expect(e).toBeInstanceOf(ApiError);
+    return e as ApiError;
+  }
+  throw new Error("expected a rejection");
+}
+
+describe("createAuth.resolve", () => {
+  it("rejects a request without Authorization (401 unauthorized, no calls)", async () => {
+    const { fetchImpl, calls } = supabase();
+    const err = await failure(
+      createAuth({ fetchImpl }).resolve(req(null), env),
+    );
+    expect([err.status, err.code]).toEqual([401, "unauthorized"]);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("rejects a header that is not Bearer (401, no calls)", async () => {
+    const { fetchImpl, calls } = supabase();
+    const r = new Request("https://owner.example/me", {
+      headers: { authorization: `Basic ${TOKEN}` },
+    });
+    const err = await failure(createAuth({ fetchImpl }).resolve(r, env));
+    expect([err.status, err.code]).toEqual([401, "unauthorized"]);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("returns 401 when Supabase Auth says the token is not valid", async () => {
+    const { fetchImpl, calls } = supabase({
+      user: () => jsonResponse({ msg: "bad" }, 401),
+    });
+    const err = await failure(createAuth({ fetchImpl }).resolve(req(), env));
+    expect([err.status, err.code]).toEqual([401, "unauthorized"]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("asks Auth with the owner's token and the memberships with the service key", async () => {
+    const { fetchImpl, calls } = supabase();
+    await createAuth({ fetchImpl }).resolve(req(), env);
+    expect(calls[0]!.url).toBe("https://proj.supabase.co/auth/v1/user");
+    const h0 = new Headers(calls[0]!.init?.headers);
+    expect(h0.get("apikey")).toBe(SERVICE_KEY);
+    expect(h0.get("authorization")).toBe(`Bearer ${TOKEN}`);
+    expect(calls[1]!.url).toBe(
+      "https://proj.supabase.co/rest/v1/rpc/owner_memberships",
+    );
+    expect(calls[1]!.init?.method).toBe("POST");
+    const h1 = new Headers(calls[1]!.init?.headers);
+    expect(h1.get("apikey")).toBe(SERVICE_KEY);
+    expect(h1.get("authorization")).toBe(`Bearer ${SERVICE_KEY}`);
+    expect(JSON.parse(String(calls[1]!.init?.body))).toEqual({
+      p_user: USER.id,
+    });
+  });
+
+  it("builds the owner's context from the single membership", async () => {
+    const { fetchImpl } = supabase();
+    expect(await createAuth({ fetchImpl }).resolve(req(), env)).toEqual({
+      userId: USER.id,
+      email: USER.email,
+      tenantId: ROW.tenant_id,
+      tenantName: ROW.name,
+      tenantSlug: ROW.slug,
+      currency: "USD",
+      timezone: "America/Guayaquil",
+      readOnly: false,
+    });
+  });
+
+  it("timezone is null when the membership has no timezone", async () => {
+    const { timezone: _omit, ...rowWithoutZone } = ROW;
+    const { fetchImpl } = supabase({
+      rows: () => jsonResponse([rowWithoutZone]),
+    });
+    const ctx = await createAuth({ fetchImpl }).resolve(req(), env);
+    expect(ctx.timezone).toBeNull();
+  });
+
+  it("403 account_not_linked when the user has no business", async () => {
+    const { fetchImpl } = supabase({ rows: () => jsonResponse([]) });
+    const err = await failure(createAuth({ fetchImpl }).resolve(req(), env));
+    expect([err.status, err.code]).toEqual([403, "account_not_linked"]);
+  });
+
+  it("403 account_multiple_tenants when the user has two businesses", async () => {
+    const { fetchImpl } = supabase({
+      rows: () => jsonResponse([ROW, { ...ROW, slug: "otro" }]),
+    });
+    const err = await failure(createAuth({ fetchImpl }).resolve(req(), env));
+    expect([err.status, err.code]).toEqual([403, "account_multiple_tenants"]);
+  });
+
+  it("readOnly is true when messaging_enabled is false, missing or not true", async () => {
+    for (const entitlements of [
+      { messaging_enabled: false },
+      {},
+      { messaging_enabled: "true" },
+    ]) {
+      const { fetchImpl } = supabase({
+        rows: () => jsonResponse([{ ...ROW, entitlements }]),
+      });
+      const ctx = await createAuth({ fetchImpl }).resolve(req(), env);
+      expect(ctx.readOnly).toBe(true);
+    }
+  });
+
+  it("keeps the answer 60 s per token: 2 calls, then 4 after 61 s", async () => {
+    const { fetchImpl, calls } = supabase();
+    let t = 1_000_000;
+    const auth = createAuth({ fetchImpl, now: () => t });
+    await auth.resolve(req(), env);
+    t += 30_000;
+    await auth.resolve(req(), env);
+    expect(calls).toHaveLength(2);
+    t += 31_000;
+    await auth.resolve(req(), env);
+    expect(calls).toHaveLength(4);
+  });
+
+  it("does not share the cache between tokens", async () => {
+    const { fetchImpl, calls } = supabase();
+    const auth = createAuth({ fetchImpl, now: () => 5 });
+    await auth.resolve(req("a".repeat(32)), env);
+    await auth.resolve(req("b".repeat(32)), env);
+    expect(calls).toHaveLength(4);
+  });
+
+  it("does not cache a failure", async () => {
+    let status = 401;
+    const { fetchImpl, calls } = supabase({
+      user: () => jsonResponse(status === 200 ? USER : {}, status),
+    });
+    const auth = createAuth({ fetchImpl, now: () => 5 });
+    await failure(auth.resolve(req(), env));
+    status = 200;
+    await auth.resolve(req(), env);
+    expect(calls).toHaveLength(3);
+  });
+
+  it("503 service_unavailable when fetch throws (network)", async () => {
+    const fetchImpl = (async () => {
+      throw new TypeError(`fetch failed Bearer ${TOKEN}`);
+    }) as typeof fetch;
+    const err = await failure(createAuth({ fetchImpl }).resolve(req(), env));
+    expect([err.status, err.code]).toEqual([503, "service_unavailable"]);
+  });
+
+  it("503 service_unavailable when Auth or the RPC answer 5xx or 429", async () => {
+    for (const make of [
+      () => supabase({ user: () => jsonResponse({}, 502) }),
+      () => supabase({ user: () => jsonResponse({}, 429) }),
+      () => supabase({ rows: () => jsonResponse({ code: "40P01" }, 500) }),
+    ]) {
+      const { fetchImpl } = make();
+      const err = await failure(createAuth({ fetchImpl }).resolve(req(), env));
+      expect([err.status, err.code]).toEqual([503, "service_unavailable"]);
+    }
+  });
+
+  it("503 service_unavailable when the Supabase secrets are missing (no calls)", async () => {
+    const { fetchImpl, calls } = supabase();
+    const err = await failure(
+      createAuth({ fetchImpl }).resolve(req(), {
+        ...env,
+        SUPABASE_URL: "",
+      }),
+    );
+    expect([err.status, err.code]).toEqual([503, "service_unavailable"]);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("logs only the numeric status when Auth answers a 4xx other than 429 (a bad service key shows up)", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { fetchImpl } = supabase({
+      user: () => jsonResponse({ msg: `bad Bearer ${TOKEN}` }, 401),
+    });
+    const err = await failure(createAuth({ fetchImpl }).resolve(req(), env));
+    expect([err.status, err.code]).toEqual([401, "unauthorized"]);
+    const logged = JSON.stringify(log.mock.calls);
+    expect(logged).toContain("auth_user_status_401");
+    expect(logged).not.toContain(TOKEN);
+    expect(logged).not.toContain("bad");
+    log.mockRestore();
+  });
+});
+
+describe("requireTimezone", () => {
+  const ctx: OwnerContext = {
+    userId: USER.id,
+    email: USER.email,
+    tenantId: ROW.tenant_id,
+    tenantName: ROW.name,
+    tenantSlug: ROW.slug,
+    currency: "USD",
+    timezone: "America/Guayaquil",
+    readOnly: false,
+  };
+
+  it("returns the business timezone", () => {
+    expect(requireTimezone(ctx)).toBe("America/Guayaquil");
+  });
+
+  it("503 service_unavailable (and a log line) when the business has no timezone", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      requireTimezone({ ...ctx, timezone: null });
+      throw new Error("expected a throw");
+    } catch (e) {
+      expect(e).toBeInstanceOf(ApiError);
+      expect([(e as ApiError).status, (e as ApiError).code]).toEqual([
+        503,
+        "service_unavailable",
+      ]);
+    }
+    expect(spy).toHaveBeenCalledWith("[owner-api]", "owner_timezone_missing");
+    spy.mockRestore();
+  });
+});

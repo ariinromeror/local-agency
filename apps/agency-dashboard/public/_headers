@@ -1,0 +1,7 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https://abcdefghijklmnopqrst.supabase.co https://media.mimbri.com; connect-src 'self' https://abcdefghijklmnopqrst.supabase.co https://9aedd6c16f0cd734e656db95f1204d7f.r2.cloudflarestorage.com; base-uri 'self'; frame-src https://vista-previa-tiendas.pages.dev; form-action 'self'; frame-ancestors 'none'

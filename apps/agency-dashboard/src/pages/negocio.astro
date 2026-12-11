@@ -1,0 +1,617 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Ficha del negocio" nav="negocios">
+  <p slot="subtitle" class="text-sm text-[var(--color-ink-soft)]">
+    <a href="/" class="font-semibold text-[var(--color-accent)] underline">← Volver a negocios</a>
+  </p>
+
+  <p id="detail-error" class="mb-4 hidden text-sm font-semibold text-[var(--color-danger)]" role="alert"></p>
+
+  <div id="detail-panel" class="hidden">
+    <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <div class="min-w-0 space-y-6">
+    <section class="card">
+      <p class="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">Datos</p>
+      <h2 id="detail-title" class="font-[family-name:var(--font-display)] text-xl"></h2>
+      <p id="detail-meta" class="mt-2 text-sm text-[var(--color-ink-soft)]"></p>
+      <div class="mt-3 space-y-1 text-sm">
+        <p class="flex flex-wrap items-center gap-2">
+          Web:
+          <a
+            id="link-site"
+            class="hidden py-3 font-semibold text-[var(--color-accent)] underline"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"></a>
+          <span id="link-site-empty" class="text-[var(--color-ink-soft)]">aún no configurada</span>
+        </p>
+        <p id="link-booking" class="text-[var(--color-ink-soft)]"></p>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-end gap-3">
+        <label class="text-sm">
+          Tema de la tienda
+          <select
+            id="theme-select"
+            class="mt-1 block min-h-11 w-full rounded-md border border-[var(--color-line)] px-3 sm:w-64"
+          >
+          </select>
+        </label>
+        <button
+          id="btn-theme-save"
+          type="button"
+          class="min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]"
+        >
+          Guardar tema
+        </button>
+      </div>
+      <div id="theme-look" class="mt-3" hidden></div>
+      <p id="theme-msg" class="mt-2 text-sm font-semibold" role="status"></p>
+
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button
+          id="btn-pause"
+          type="button"
+          class="min-h-11 rounded-md border border-[var(--color-danger)] px-4 text-sm font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)]"
+        >
+          Pausar servicio
+        </button>
+        <button
+          id="btn-activate"
+          type="button"
+          class="min-h-11 rounded-md border border-[var(--color-ok)] px-4 text-sm font-semibold text-[var(--color-ok)] hover:bg-[var(--color-ok-soft)]"
+        >
+          Reactivar
+        </button>
+        <p id="quick-msg" class="w-full text-sm text-[var(--color-ink-soft)]"></p>
+      </div>
+
+      <details class="mt-4">
+        <summary class="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-[var(--color-ink-soft)]">
+          Más opciones (nombre, tipo, enlaces)
+        </summary>
+        <form id="edit-form" class="mt-4 grid gap-3 sm:grid-cols-2">
+          <label class="text-sm sm:col-span-2">
+            Nombre del negocio
+            <input id="edit-name" class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-line)] px-3" />
+          </label>
+          <label class="text-sm">
+            Estado guardado
+            <select id="edit-status" class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-line)] px-3">
+              <option value="trialing">En prueba</option>
+              <option value="active">Activo</option>
+              <option value="paused">Pausado</option>
+              <option value="canceled">Cancelado</option>
+            </select>
+          </label>
+          <label class="text-sm">
+            Tipo de servicio
+            <select id="edit-channel" class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-line)] px-3">
+              <option value="telegram_ops">Telegram + WhatsApp (link)</option>
+              <option value="whatsapp_cloud">WhatsApp Cloud (Meta)</option>
+            </select>
+          </label>
+          <label class="text-sm">
+            Entrega
+            <select id="edit-fulfillment" class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-line)] px-3">
+              <option value="both">Recogida y entrega</option>
+              <option value="pickup">Solo recogida</option>
+              <option value="delivery">Solo entrega</option>
+            </select>
+          </label>
+          <label class="text-sm">
+            Enlace de la web (https)
+            <input
+              id="edit-site"
+              type="url"
+              placeholder="https://…"
+              class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-line)] px-3"
+            />
+          </label>
+          <div class="sm:col-span-2">
+            <button
+              type="submit"
+              class="min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]"
+            >
+              Guardar cambios
+            </button>
+            <p id="edit-msg" class="mt-2 text-sm text-[var(--color-ink-soft)]"></p>
+          </div>
+        </form>
+      </details>
+    </section>
+    <section
+      id="domain"
+      class="card"
+    >
+      <h2 class="font-[family-name:var(--font-display)] text-lg">Dirección de la tienda</h2>
+      <p id="domain-current" class="mt-2 text-sm text-[var(--color-ink-soft)]"></p>
+      <form id="domain-form" class="mt-3 flex flex-wrap items-end gap-3">
+        <label class="text-sm" for="domain-label">
+          Nombre en la dirección
+          <span class="mt-1 flex items-center gap-1">
+            <input
+              id="domain-label"
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="58"
+              class="min-h-11 w-48 rounded-md border border-[var(--color-line)] px-3 sm:w-64"
+            />
+            <span class="text-sm font-semibold">.mimbri.com</span>
+          </span>
+        </label>
+        <button
+          id="btn-domain"
+          type="submit"
+          class="min-h-11 rounded-md bg-[var(--color-accent)] px-4 text-sm font-semibold text-[var(--color-on-accent)] disabled:opacity-50"
+        >
+          Poner dirección
+        </button>
+      </form>
+      <p id="domain-msg" class="mt-3 text-sm font-semibold" role="status"></p>
+    </section>
+    <section
+      id="alta"
+      class="card"
+    >
+      <div id="alta-done" class="hidden">
+        <div class="flex flex-wrap items-center gap-3">
+          <p class="text-base font-semibold text-[var(--color-ok)]">Alta completa ✓</p>
+          <button
+            id="btn-alta-detail"
+            type="button"
+            class="min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]"
+          >
+            Ver detalle
+          </button>
+        </div>
+      </div>
+      <div id="alta-head">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-[family-name:var(--font-display)] text-lg">Alta de la tienda</h2>
+          <p class="mt-1 text-sm text-[var(--color-ink-soft)]">
+            <span id="alta-step-now"></span> · <span id="alta-checked" role="status">Revisando…</span>
+          </p>
+        </div>
+        <button id="btn-alta-check" type="button" class="min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)] disabled:opacity-50">Volver a revisar</button>
+      </div>
+      </div>
+      <p id="alta-msg" class="mt-2 text-sm font-semibold text-[var(--color-danger)]" role="alert"></p>
+      <div id="alta-body" class="mt-4 space-y-3">
+      <details id="alta-step-catalog" class="rounded-md border border-[var(--color-line)]">
+        <summary class="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm font-semibold">
+          <span>Paso 1 · Catálogo</span>
+          <span id="alta-step-status-catalog" class="flex items-center gap-2"></span>
+        </summary>
+        <div class="space-y-3 border-t border-[var(--color-line)] p-4">
+          <p class="text-sm">
+            Carga los productos del negocio, cada uno con al menos una foto. Con uno basta para poder
+            publicar.
+          </p>
+          <a
+            id="alta-inventory-link"
+            href="/inventario/"
+            class="inline-flex min-h-11 items-center rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]"
+          >
+            Abrir inventario
+          </a>
+          <ul id="alta-items-catalog" class="space-y-2"></ul>
+        </div>
+      </details>
+      <details id="alta-step-web" class="rounded-md border border-[var(--color-line)]">
+        <summary class="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm font-semibold">
+          <span>Paso 2 · Dirección web</span>
+          <span id="alta-step-status-web" class="flex items-center gap-2"></span>
+        </summary>
+        <div class="space-y-4 border-t border-[var(--color-line)] p-4">
+          <div id="site-propose" class="hidden">
+            <label class="text-sm">
+              Web de la tienda
+              <input
+                id="site-proposal"
+                class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-line)] px-3"
+              />
+            </label>
+            <button id="btn-site-use" type="button" class="mt-2 min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]">Usar esta dirección</button>
+          </div>
+          <div id="site-have" class="hidden space-y-3 text-sm">
+            <p class="flex flex-wrap items-center gap-2">
+              <code id="site-url" class="break-all rounded bg-[var(--color-accent-soft)] px-1"></code>
+              <a
+                id="site-open"
+                class="min-h-11 inline-flex items-center rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer">Abrir</a
+              >
+            </p>
+            <ol class="list-decimal space-y-2 pl-5">
+              <li>Abre Cloudflare → Turnstile</li>
+              <li>En el que ya existe: menú ⋯ → Edit widget (no "Add widget")</li>
+              <li>
+                Añade <code id="site-host" class="break-all rounded bg-[var(--color-accent-soft)] px-1"></code>
+                <button id="btn-site-host-copy" type="button" class="ml-1 min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]">Copiar</button>
+              </li>
+              <li>Pulsa Update</li>
+            </ol>
+            <button id="btn-turnstile-done" type="button" class="min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]">Ya lo hice</button>
+            <button id="btn-turnstile-undo" type="button" class="hidden min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]">Desmarcar</button>
+          </div>
+          <p id="site-msg" class="text-sm font-semibold text-[var(--color-danger)]" role="alert"></p>
+          <ul id="alta-items-web" class="space-y-2"></ul>
+        </div>
+      </details>
+      <details id="alta-step-telegram" class="rounded-md border border-[var(--color-line)]">
+        <summary class="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm font-semibold">
+          <span>Paso 3 · Avisos de pedidos (Telegram)</span>
+          <span id="alta-step-status-telegram" class="flex items-center gap-2"></span>
+        </summary>
+        <div class="space-y-4 border-t border-[var(--color-line)] p-4">
+        <div id="telegram" class="rounded-md border border-[var(--color-line)] p-4">
+          <fieldset class="mt-3">
+            <legend class="text-sm font-semibold">¿Quién recibe los pedidos?</legend>
+            <div class="mt-2 flex flex-wrap gap-4 text-sm">
+              <label class="flex min-h-11 items-center gap-2">
+                <input id="tg-kind-group" type="radio" name="tg-kind" value="group" checked />
+                <span>Un grupo <span class="text-[var(--color-ink-soft)]">(dueño y empleados)</span></span>
+              </label>
+              <label class="flex min-h-11 items-center gap-2">
+                <input id="tg-kind-personal" type="radio" name="tg-kind" value="personal" />
+                <span>Solo el dueño</span>
+              </label>
+            </div>
+          </fieldset>
+          <label class="mt-2 block text-sm">
+            Nombre del cliente
+            <input
+              id="tg-owner"
+              maxlength="80"
+              class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-line)] px-3"
+            />
+          </label>
+          <div id="tg-start" class="mt-3">
+            <button
+              id="btn-prov-telegram"
+              type="button"
+              class="min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]"
+            >
+              Generar enlace
+            </button>
+          </div>
+          <div id="tg-connected" class="mt-3 hidden">
+            <div class="flex flex-wrap items-center gap-3">
+              <p class="text-base font-semibold text-[var(--color-ok)]">Telegram conectado</p>
+              <button
+                id="btn-tg-change"
+                type="button"
+                class="min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]"
+              >
+                Cambiar chat
+              </button>
+            </div>
+            <p class="mt-1 text-xs text-[var(--color-ink-soft)]">El enlace anterior deja de servir.</p>
+          </div>
+          <div id="tg-links" class="mt-3 hidden space-y-3">
+            <textarea
+              id="tg-message"
+              rows="9"
+              aria-label="Mensaje para el cliente"
+              class="w-full rounded-md border border-[var(--color-line)] px-3 py-2 text-sm"
+            ></textarea>
+            <div class="flex flex-wrap gap-3">
+              <button
+                id="btn-tg-copy-message"
+                type="button"
+                class="min-h-11 rounded-md bg-[var(--color-accent)] px-4 text-sm font-semibold text-[var(--color-on-accent)]"
+              >
+                Copiar mensaje
+              </button>
+              <button
+                id="btn-tg-copy-link"
+                type="button"
+                class="min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]"
+              >
+                Copiar solo el enlace
+              </button>
+            </div>
+            <p id="tg-waiting" class="text-sm text-[var(--color-ink-soft)]" role="status"></p>
+          </div>
+          <p id="tg-msg" class="mt-2 text-sm font-semibold text-[var(--color-danger)]" role="alert"></p>
+        </div>
+
+          <ul id="alta-items-telegram" class="space-y-2"></ul>
+        </div>
+      </details>
+      <details id="alta-step-publish" class="rounded-md border border-[var(--color-line)]">
+        <summary class="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm font-semibold">
+          <span>Paso 4 · Publicar</span>
+          <span id="alta-step-status-publish" class="flex items-center gap-2"></span>
+        </summary>
+        <div class="space-y-4 border-t border-[var(--color-line)] p-4">
+          <p class="text-sm text-[var(--color-ink-soft)]">La sección Publicar está justo debajo.</p>
+          <ul id="alta-items-publish" class="space-y-2"></ul>
+        </div>
+      </details>
+        <p class="flex items-center gap-1 text-xs text-[var(--color-ink-soft)]">
+          Manuales:
+          <a class="inline-flex min-h-11 items-center underline" href="/manuales/alta-tenant-60-min/" target="_blank" rel="noopener"
+            >Alta &lt;1 h</a
+          >
+        </p>
+      </div>
+    </section>
+    <section
+      id="owner-access"
+      class="card"
+    >
+      <h2 class="font-[family-name:var(--font-display)] text-lg">Acceso al panel del dueño</h2>
+      <p id="owner-loading" class="mt-2 text-sm text-[var(--color-ink-soft)]">Cargando…</p>
+      <form id="owner-form" class="mt-3 hidden" novalidate>
+        <label class="block text-sm" for="owner-email">Correo del dueño</label>
+        <div class="mt-1 flex flex-wrap items-center gap-3">
+          <input
+            id="owner-email"
+            type="email"
+            inputmode="email"
+            autocomplete="off"
+            maxlength="254"
+            class="min-h-11 w-full min-w-0 rounded-md border border-[var(--color-line)] px-3 sm:w-80"
+          />
+          <button
+            id="btn-owner-grant"
+            type="submit"
+            class="min-h-11 rounded-md bg-[var(--color-accent)] px-4 text-sm font-semibold text-[var(--color-on-accent)] disabled:opacity-50"
+          >
+            Dar acceso al panel
+          </button>
+        </div>
+      </form>
+      <div id="owner-have" class="mt-3 hidden space-y-3">
+        <p id="owner-sentence" class="break-words text-sm"></p>
+        <button
+          id="btn-owner-copy"
+          type="button"
+          class="min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]"
+        >
+          Copiar enlace
+        </button>
+        <button
+          id="btn-owner-change"
+          type="button"
+          class="min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]"
+        >
+          Cambiar correo
+        </button>
+      </div>
+      <form id="owner-change-form" class="mt-3 hidden" novalidate>
+        <label class="block text-sm" for="owner-new-email">Correo nuevo del dueño</label>
+        <div class="mt-1 flex flex-wrap items-center gap-3">
+          <input
+            id="owner-new-email"
+            type="email"
+            inputmode="email"
+            autocomplete="off"
+            maxlength="254"
+            class="min-h-11 w-full min-w-0 rounded-md border border-[var(--color-line)] px-3 sm:w-80"
+          />
+        </div>
+        <p class="mt-2 text-sm text-[var(--color-ink-soft)]">El correo anterior dejará de entrar al panel.</p>
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+          <button
+            id="btn-owner-change-save"
+            type="submit"
+            class="min-h-11 rounded-md bg-[var(--color-accent)] px-4 text-sm font-semibold text-[var(--color-on-accent)] disabled:opacity-50"
+          >
+            Guardar correo nuevo
+          </button>
+          <button
+            id="btn-owner-change-cancel"
+            type="button"
+            class="min-h-11 rounded-md border border-[var(--color-line)] px-4 text-sm font-semibold hover:border-[var(--color-accent)]"
+          >
+            Cancelar
+          </button>
+        </div>
+      </form>
+      <p id="owner-msg" class="mt-2 text-sm font-semibold text-[var(--color-danger)]" role="alert"></p>
+    </section>
+    <section id="danger-zone" class="card border-[var(--color-danger)]" aria-labelledby="danger-title">
+      <h2 id="danger-title" class="font-[family-name:var(--font-display)] text-lg text-[var(--color-danger)]">Zona de peligro</h2>
+      <p class="mt-2 text-sm text-[var(--color-ink-soft)]">
+        Borra el negocio con sus productos, fotos, pedidos y cobros, y su dirección. No se puede deshacer.
+      </p>
+      <button
+        id="btn-delete-tenant"
+        type="button"
+        class="mt-3 min-h-11 rounded-md border border-[var(--color-danger)] px-4 text-sm font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+      >
+        Borrar negocio
+      </button>
+      <p id="delete-tenant-hint" class="mt-2 text-sm text-[var(--color-ink-soft)]"></p>
+      <dialog
+        id="delete-tenant-dialog"
+        aria-labelledby="delete-tenant-title"
+        class="m-auto w-[min(92vw,30rem)] rounded-md border border-[var(--color-danger)] bg-[var(--color-paper)] p-5 text-[var(--color-ink)] backdrop:bg-black/40"
+      >
+        <h3 id="delete-tenant-title" class="font-[family-name:var(--font-display)] text-lg font-semibold">Borrar negocio</h3>
+        <p id="delete-tenant-summary" class="mt-2 text-sm"></p>
+        <p class="mt-2 text-sm text-[var(--color-ink-soft)]">No se puede deshacer.</p>
+        <label class="mt-3 block text-sm font-semibold" for="delete-tenant-confirm">
+          Para seguir, escribe el nombre exacto: <span id="delete-tenant-name" class="font-bold"></span>
+        </label>
+        <input
+          id="delete-tenant-confirm"
+          type="text"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          class="mt-1 block min-h-11 w-full rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+        />
+        <p id="delete-tenant-msg" class="mt-3 min-h-6 text-sm font-semibold" role="alert"></p>
+        <div class="mt-4 flex flex-wrap justify-end gap-2">
+          <button id="btn-delete-tenant-cancel" type="button" class="min-h-11 rounded-md border border-[var(--color-field-line)] px-4 text-sm font-semibold hover:border-[var(--color-ink)]">Cancelar</button>
+          <button
+            id="btn-delete-tenant-confirm"
+            type="button"
+            class="min-h-11 rounded-md border border-[var(--color-danger)] px-4 text-sm font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-soft)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+          >
+            Borrar para siempre
+          </button>
+        </div>
+      </dialog>
+    </section>
+      </div>
+      <div class="min-w-0 space-y-6">
+    <section id="detail-usage" class="card" aria-labelledby="usage-title">
+      <h2 id="usage-title" class="font-[family-name:var(--font-display)] text-lg">Peso</h2>
+      <p id="usage-line" class="mt-2 text-sm text-[var(--color-ink-soft)]">Cargando…</p>
+      <p id="media-line" class="mt-1 hidden text-sm text-[var(--color-ink-soft)]"></p>
+      <p id="photo-quota-text" class="mt-1 text-sm font-semibold"></p>
+      <form id="quota-form" class="mt-3 flex flex-wrap items-end gap-3" novalidate>
+        <label class="text-sm font-semibold" for="quota-input">
+          Tope de fotos
+          <input
+            id="quota-input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            maxlength="5"
+            class="mt-1 block min-h-11 w-32 rounded-md border border-[var(--color-field-line)] px-3 font-normal"
+          />
+        </label>
+        <button
+          id="btn-quota-save"
+          type="submit"
+          class="min-h-11 rounded-md bg-[var(--color-accent)] px-4 text-sm font-semibold text-[var(--color-on-accent)] disabled:opacity-50"
+        >
+          Guardar tope
+        </button>
+      </form>
+      <p id="quota-msg" class="mt-2 min-h-6 text-sm font-semibold" role="status"></p>
+    </section>
+    <section
+      id="publish"
+      class="card"
+    >
+      <h2 class="font-[family-name:var(--font-display)] text-lg">Publicar cambios de la web</h2>
+      <p id="publish-headline" class="mt-2 text-base font-semibold">Cargando…</p>
+      <p id="publish-detail" class="mt-1 hidden text-sm text-[var(--color-ink-soft)]"></p>
+      <p id="publish-times" class="mt-3 text-xs text-[var(--color-ink-soft)]"></p>
+      <p class="mt-1 text-xs">
+        <a
+          id="publish-run-link"
+          class="hidden underline text-[var(--color-accent)]"
+          target="_blank"
+          rel="noopener noreferrer"
+          href="#">Ver ejecución</a
+        >
+      </p>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <button
+          id="btn-publish"
+          type="button"
+          class="min-h-11 rounded-md bg-[var(--color-accent)] px-4 text-sm font-semibold text-[var(--color-on-accent)] disabled:opacity-50"
+        >
+          Publicar tienda
+        </button>
+        <p id="publish-block" class="self-center text-sm font-semibold text-[var(--color-danger)]"></p>
+      </div>
+      <p id="publish-msg" class="mt-3 text-sm text-[var(--color-ink-soft)]"></p>
+    </section>
+    <section
+      id="cobros"
+      class="card"
+    >
+      <h2 class="font-[family-name:var(--font-display)] text-lg">Cobros</h2>
+      <p id="cobros-summary" class="mt-2 text-sm font-semibold"></p>
+      <a
+        id="link-cobros"
+        href="/cobros/"
+        class="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--color-accent)] underline"
+      >
+        Ver los cobros de todos los negocios
+      </a>
+      <h3 class="mt-3 text-sm font-semibold">Registrar un cobro</h3>
+      <p class="mt-1 text-sm text-[var(--color-ink-soft)]">
+        Cuando te paguen, elige el plan y guarda. No escribas números de cuenta.
+      </p>
+      <form id="pay-form" class="mt-4 grid gap-3 sm:grid-cols-2">
+        <label class="text-sm sm:col-span-2">
+          Plan
+          <select id="pay-plan" class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-line)] px-3">
+          </select>
+        </label>
+        <label class="text-sm">
+          Fecha del pago (opcional)
+          <input
+            id="pay-at"
+            type="datetime-local"
+            class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-line)] px-3"
+          />
+        </label>
+        <label class="text-sm">
+          Nota / referencia
+          <input
+            id="pay-ref"
+            maxlength="200"
+            placeholder="Ej. transferencia marzo"
+            class="mt-1 min-h-11 w-full rounded-md border border-[var(--color-line)] px-3"
+          />
+        </label>
+        <div class="sm:col-span-2">
+          <button
+            type="submit"
+            class="min-h-11 rounded-md bg-[var(--color-accent)] px-4 text-sm font-semibold text-[var(--color-on-accent)] hover:brightness-110"
+          >
+            Guardar cobro
+          </button>
+          <p id="pay-msg" class="mt-2 text-sm text-[var(--color-ink-soft)]"></p>
+        </div>
+      </form>
+      <h3 class="mt-6 text-sm font-semibold">Historial de cobros</h3>
+      <div id="payments-list" class="mt-2"></div>
+    </section>
+    <section id="inventory-link" class="card">
+      <h2 class="font-[family-name:var(--font-display)] text-lg">Inventario</h2>
+      <p class="mt-2 text-sm text-[var(--color-ink-soft)]">
+        Carga un producto a la vez con la captura rápida, muchos de golpe con la carga masiva, o corrige en tabla.
+      </p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <a
+          id="link-inventory"
+          href="/inventario/"
+          class="inline-flex min-h-11 items-center rounded-md border border-[var(--color-field-line)] px-4 text-sm font-semibold hover:border-[var(--color-ink)]"
+        >
+          Captura rápida y lista
+        </a>
+        <a
+          id="link-bulk"
+          href="/carga/"
+          class="inline-flex min-h-11 items-center rounded-md border border-[var(--color-field-line)] px-4 text-sm font-semibold hover:border-[var(--color-ink)]"
+        >
+          Carga masiva
+        </a>
+        <a
+          id="link-table"
+          href="/inventario-tabla/"
+          class="inline-flex min-h-11 items-center rounded-md border border-[var(--color-field-line)] px-4 text-sm font-semibold hover:border-[var(--color-ink)]"
+        >
+          Corregir en tabla
+        </a>
+      </div>
+    </section>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { initDetailPage } from "../lib/detail-app";
+  void initDetailPage();
+</script>

@@ -1,0 +1,41 @@
+# Agency dashboard API (Fase D). Secrets via `wrangler secret` / Pages env — never commit values.
+name = "agency-api"
+main = "src/index.ts"
+compatibility_date = "2025-10-11"
+
+[vars]
+# Producción: solo con Cloudflare Access Service Token. El modo `origin-only` (la cabecera
+# Origin la puede escribir cualquier cliente) es solo para desarrollo local: se activa en
+# `.dev.vars` y nunca aquí. Secretos requeridos: CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET.
+AGENCY_API_AUTH_MODE = "service-token"
+# Workflow de publicación (.github/workflows/publish-store.yml).
+GITHUB_REPO = "acme/tiendas"
+GITHUB_PUBLISH_REF = "main"
+# Comma-separated browser Origins allowed to call this API (CORS).
+AGENCY_DASHBOARD_ORIGINS = "http://127.0.0.1:4322,http://localhost:4322,https://crm-agencia.pages.dev"
+# Bot de Telegram que avisa de los pedidos (el nombre es público; el token no vive aquí).
+TELEGRAM_BOT_USERNAME = "mi_bot_de_avisos"
+# Dirección del panel del dueño (pública): el CRM se la da al cliente al darle acceso.
+OWNER_PANEL_URL = "https://panel.mimbri.com"
+# Límites del plan Free de Supabase: base 500 MB y
+# almacenamiento de archivos 1 GB. El CRM avisa al llegar al 80 %. Si cambias de plan, cambia estos dos.
+SUPABASE_PLAN_DB_MB = "500"
+SUPABASE_PLAN_STORAGE_MB = "1024"
+# Fotos en Cloudflare R2 (paso 35): dirección pública del bucket y límite del plan gratis (10 GB).
+MEDIA_PUBLIC_BASE = "https://media.mimbri.com"
+MEDIA_PLAN_MB = "10240"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "mimbri-media"
+
+# Secrets ([server-only]) via wrangler secret / .dev.vars — never commit values:
+#   SUPABASE_URL
+#   SUPABASE_SERVICE_ROLE_KEY
+#   AGENCY_OPERATOR_USER_ID   (auth.users id for payments.recorded_by)
+#   CF_ACCESS_CLIENT_ID       (prod service-token mode)
+#   CF_ACCESS_CLIENT_SECRET   (prod service-token mode)
+#   TELEGRAM_WEBHOOK_SECRET   (cabecera secreta de POST /telegram/webhook; la registra ops/set-telegram-webhook.mjs)
+# Publicar tienda desde el CRM (secretos):
+#   GITHUB_PUBLISH_TOKEN             (fine-grained, solo este repo, Actions: read/write)
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY   (subida firmada a R2, paso 37; llave solo del bucket mimbri-media)

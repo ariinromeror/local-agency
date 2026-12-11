@@ -1,0 +1,64 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+import { nameLockedText } from "../lib/settings-view";
+
+---
+
+<PanelLayout title="Ajustes" nav="ajustes">
+  <StatusBands />
+  <p id="set-status" class="t-secondary">Cargando…</p>
+  <form id="set-form" hidden novalidate class="grid max-w-xl gap-4">
+    <p id="set-error" hidden role="alert" class="band band-danger font-semibold"></p>
+    <p id="set-publish-state" hidden role="status" class="band flex flex-wrap items-center gap-x-3 [--band-line:var(--color-ink)]"></p>
+    <p id="set-note" hidden role="status" class="band band-ok font-semibold"></p>
+
+    <section class="card grid gap-3" aria-labelledby="s-cover-title">
+      <h2 id="s-cover-title" class="label">Foto de portada</h2>
+      <img id="s-cover-img" alt="Tu foto de portada" class="w-full rounded aspect-video object-cover" hidden />
+      <p id="s-cover-sample" class="hint">Foto de muestra: tu tienda usa una foto del tema hasta que subas la tuya.</p>
+      <p id="s-cover-msg" hidden role="status" class="hint"></p>
+      <div class="flex flex-wrap gap-3">
+        <input id="s-cover-file" type="file" accept="image/*" hidden />
+        <button id="s-cover-change" type="button" class="btn">Cambiar foto</button>
+        <button id="s-cover-remove" type="button" class="btn" hidden>Quitar foto</button>
+      </div>
+    </section>
+
+    <div>
+      <label for="s-name" class="label">Nombre de la tienda</label>
+      <input id="s-name" class="field" maxlength="80" readonly aria-describedby="s-name-hint" />
+      <p id="s-name-hint" class="hint">{nameLockedText()}</p>
+    </div>
+    <div>
+      <label for="s-tagline" class="label">Lema</label>
+      <input id="s-tagline" class="field" maxlength="200" />
+      <p class="hint">Una frase corta que sale en el inicio de tu tienda.</p>
+    </div>
+    <div>
+      <label for="s-hours" class="label">Horario</label>
+      <textarea id="s-hours" rows="4" class="field" maxlength="500"></textarea>
+      <p class="hint">Un día o grupo de días por línea. Ejemplo: Lunes a viernes: 9:00 – 18:00</p>
+    </div>
+    <div><label for="s-address" class="label">Dirección</label><input id="s-address" class="field" maxlength="200" /></div>
+    <div>
+      <label for="s-whatsapp" class="label">WhatsApp de la tienda</label>
+      <input id="s-whatsapp" class="field" inputmode="tel" />
+      <p class="hint">Con código de país, solo números. Ejemplo: 593991234567</p>
+    </div>
+    <div>
+      <label for="s-payment" class="label">Cómo pagar</label>
+      <textarea id="s-payment" rows="3" class="field" maxlength="200"></textarea>
+      <p class="hint">Una frase para tus clientes. Ejemplo: Efectivo al recibir o transferencia antes de la entrega.</p>
+    </div>
+    <div>
+      <button id="s-save" type="submit" class="btn btn-primary w-full sm:w-auto">Guardar</button>
+    </div>
+    <p class="t-secondary">Los cambios se ven en tu tienda después de publicarlos en la sección Publicar.</p>
+  </form>
+</PanelLayout>
+
+<script>
+  import { initSettings } from "../lib/settings-app";
+  void initSettings();
+</script>

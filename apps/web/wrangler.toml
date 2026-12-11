@@ -1,0 +1,4 @@
+# Cloudflare Pages — piloto web Nicho A (telegram_ops). Separate from crm-agencia.
+name = "horno-del-barrio"
+compatibility_date = "2025-10-11"
+pages_build_output_dir = "dist"

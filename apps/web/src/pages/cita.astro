@@ -1,0 +1,52 @@
+---
+/**
+ * Citas (ADR-017): página de muestra para rubros con agenda; no es parte de la tienda piloto.
+ * Sigue sin indexar hasta que se conecte el calendario. No implementar reservas aquí.
+ */
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHead from "../components/PageHead.astro";
+import { STORE } from "../data/store-catalog";
+
+const services = [
+  { id: "corte", name: "Corte", duration: "30 min" },
+  { id: "corte-barba", name: "Corte y barba", duration: "45 min" },
+];
+---
+
+<BaseLayout
+  title="Reservar cita"
+  description={`Agenda en ${STORE.name}. Te confirmamos por WhatsApp.`}
+  robots="noindex,nofollow"
+>
+  <PageHead
+    eyebrow={`Citas · ${STORE.name}`}
+    title="Elige un servicio"
+    lede="El negocio te confirma el horario por WhatsApp. Pronto podrás reservar desde aquí."
+  />
+
+  <ul class="max-w-xl space-y-3">
+    {
+      services.map((s) => (
+        <li class="card p-4">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <span class="font-semibold text-[var(--color-ink)]">{s.name}</span>
+            <span class="text-sm text-[var(--color-ink-soft)]">{s.duration}</span>
+          </div>
+          <button
+            type="button"
+            class="btn-secondary mt-3 w-full px-5 text-sm sm:w-auto"
+            data-service={s.id}
+            disabled
+          >
+            Reservar (próximamente)
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+
+  <p class="mt-8 text-sm text-[var(--color-ink-soft)]">
+    ¿Prefieres pedir productos?
+    <a href="/catalogo" class="link font-semibold">Ir al catálogo</a>
+  </p>
+</BaseLayout>

@@ -1,0 +1,24 @@
+---
+/**
+ * Vista previa dentro del CRM: banda fina arriba y el aviso de «no se envía». El script que aplica
+ * la paleta, las letras y el acento (lib/store-preview-start.ts) no va aquí: un script de
+ * componente se empaqueta aunque el componente no se pinte, así que lo añade astro.config.mjs
+ * solo en ese build. BaseLayout la monta solo en el build con
+ * STORE_PREVIEW=1 (`pnpm build:preview`); nunca llega a una tienda publicada
+ * (ops/check-no-preview.mjs lo comprueba en el workflow). Sin <style> propio: solo clases de
+ * Tailwind. Tailwind lee todos los archivos, así que esas clases genéricas sí entran en el CSS de
+ * toda tienda (como cualquier otra utilidad), pero sin textos ni marcas de la vista previa.
+ */
+---
+
+<p
+  class="m-0 bg-[var(--color-dark)] px-4 py-1.5 text-center text-xs font-medium tracking-wide text-[var(--color-on-dark)]"
+>
+  Vista previa · así se verá la tienda
+</p>
+<p
+  id="store-preview-status"
+  role="status"
+  class="fixed inset-x-4 bottom-[calc(var(--bottom-ui)+0.75rem)] z-50 mx-auto max-w-md rounded-md bg-[var(--color-dark)] px-4 py-3 text-center text-sm text-[var(--color-on-dark)] shadow-lg empty:hidden"
+>
+</p>

@@ -1,0 +1,105 @@
+{
+  "id": "cosmetica",
+  "label": "Cosmética / belleza de producto",
+  "order_channel_default": "telegram_ops",
+  "theme": { "accent": "leaf", "mood": "trust" },
+  "store": {
+    "name": "Botica del Valle",
+    "tagline": "Cuidado de piel y maquillaje. Pedido fácil, retiro o envío.",
+    "hours": [
+      { "day": "Lunes a sábado", "hours": "10:00 – 19:00" },
+      { "day": "Domingo", "hours": "Cerrado" }
+    ],
+    "addressLine": "Calle Belleza 12 (demo)"
+  },
+  "products": [
+    {
+      "sku": "COS-CREMA-01",
+      "nombre": "Crema hidratante facial",
+      "descripcion": "Hidratación diaria para todo tipo de piel (demo).",
+      "precio": 18.0,
+      "moneda": "USD",
+      "categoria": "Cuidado facial",
+      "opciones": ["50 ml", "100 ml"],
+      "imagenSrc": "/images/demo-cocoa.svg",
+      "imagenAlt": "Crema hidratante facial"
+    },
+    {
+      "sku": "COS-LABIAL-01",
+      "nombre": "Labial mate",
+      "descripcion": "Acabado mate de larga duración (demo).",
+      "precio": 9.5,
+      "moneda": "USD",
+      "categoria": "Maquillaje",
+      "opciones": ["Nude", "Rosa"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Labial mate"
+    },
+    {
+      "sku": "COS-SERUM-01",
+      "nombre": "Sérum de vitamina C",
+      "descripcion": "Sérum antioxidante de 30 ml (demo).",
+      "precio": 22.0,
+      "moneda": "USD",
+      "categoria": "Cuidado facial",
+      "opciones": ["30 ml"],
+      "imagenSrc": "/images/demo-coffee.svg",
+      "imagenAlt": "Sérum de vitamina C"
+    },
+    {
+      "sku": "COS-LIMPI-01",
+      "nombre": "Gel limpiador suave",
+      "descripcion": "Limpieza facial sin resecar (demo).",
+      "precio": 12.0,
+      "moneda": "USD",
+      "categoria": "Limpieza",
+      "opciones": ["Recogida", "Envío zona 1"],
+      "imagenSrc": "/images/demo-bread.svg",
+      "imagenAlt": "Gel limpiador suave"
+    },
+    {
+      "sku": "COS-PROT-01",
+      "nombre": "Protector solar FPS 50",
+      "descripcion": "Protección solar de uso diario (demo).",
+      "precio": 16.5,
+      "moneda": "USD",
+      "categoria": "Protección",
+      "opciones": ["Rostro", "Rostro y cuerpo"],
+      "imagenSrc": "/images/demo-croissant.svg",
+      "imagenAlt": "Protector solar FPS 50"
+    },
+    {
+      "sku": "COS-MASC-01",
+      "nombre": "Mascarilla de arcilla",
+      "descripcion": "Mascarilla de uso semanal (demo).",
+      "precio": 8.0,
+      "moneda": "USD",
+      "categoria": "Cuidado facial",
+      "opciones": ["Sin caja regalo", "Con caja regalo"],
+      "imagenSrc": "/images/demo-baguette.svg",
+      "imagenAlt": "Mascarilla de arcilla"
+    },
+    {
+      "sku": "COS-TONIC-01",
+      "nombre": "Tónico facial",
+      "descripcion": "Tónico sin alcohol, 200 ml (demo).",
+      "precio": 11.0,
+      "moneda": "USD",
+      "categoria": "Limpieza",
+      "opciones": ["200 ml"],
+      "imagenSrc": "/images/demo-cocoa.svg",
+      "imagenAlt": "Tónico facial"
+    },
+    {
+      "sku": "COS-OJOS-01",
+      "nombre": "Contorno de ojos",
+      "descripcion": "Crema ligera para el contorno, 15 ml (demo).",
+      "precio": 19.0,
+      "moneda": "USD",
+      "categoria": "Cuidado facial",
+      "opciones": ["15 ml"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Contorno de ojos"
+    }
+  ]
+}

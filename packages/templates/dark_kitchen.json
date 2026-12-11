@@ -1,0 +1,39 @@
+{
+  "id": "dark_kitchen",
+  "label": "Cocina / comida para llevar",
+  "order_channel_default": "telegram_ops",
+  "booking_mode": "order",
+  "store": {
+    "name": "Cocina Local",
+    "tagline": "Menú del día; pide y retira o recibe.",
+    "hours": [
+      { "day": "Lunes a sábado", "hours": "11:00 – 21:00" },
+      { "day": "Domingo", "hours": "Cerrado" }
+    ],
+    "addressLine": "Local cocina (demo)"
+  },
+  "products": [
+    {
+      "sku": "DK-01",
+      "nombre": "Menú del día",
+      "descripcion": "Plato principal + acompañamiento.",
+      "precio": 6.5,
+      "moneda": "USD",
+      "categoria": "Menú",
+      "opciones": ["Recoger", "Entrega zona"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Menú"
+    },
+    {
+      "sku": "DK-02",
+      "nombre": "Extra bebida",
+      "descripcion": "Refresco o agua.",
+      "precio": 1.5,
+      "moneda": "USD",
+      "categoria": "Bebidas",
+      "opciones": ["Agua", "Refresco"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Bebida"
+    }
+  ]
+}

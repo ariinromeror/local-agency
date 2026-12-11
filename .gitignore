@@ -1,0 +1,13 @@
+# Claves: nunca subir
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+# Dependencias y generados
+node_modules/
+.astro/
+dist/
+.wrangler/
+*.tsbuildinfo

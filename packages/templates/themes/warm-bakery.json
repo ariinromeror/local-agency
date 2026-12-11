@@ -1,0 +1,34 @@
+{
+  "id": "warm-bakery",
+  "label": "Horno artesanal (negro madera, crema y luz ámbar)",
+  "scheme": "dark",
+  "hero": {
+    "video": "/video/portada",
+    "poster": "/video/portada-poster.webp",
+    "photo": "/images/muestra/historia.webp"
+  },
+  "fonts": {
+    "display": "\"Bricolage Grotesque\", \"Segoe UI\", sans-serif",
+    "body": "\"Instrument Sans\", \"Segoe UI\", sans-serif",
+    "google": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Instrument+Sans:wght@400..600&display=swap"
+  },
+  "colors": {
+    "ink": "#f3e9d8",
+    "inkSoft": "#b09d85",
+    "surface": "#1c1612",
+    "canvas": "#120e0b",
+    "line": "#382c22",
+    "accent": "#e2a64b",
+    "accentText": "#1a120c",
+    "dark": "#0b0907",
+    "onDark": "#f3e9d8",
+    "onDarkSoft": "rgba(243,233,216,0.7)",
+    "ok": "#8fd1a6",
+    "danger": "#f2968a"
+  },
+  "contrastRules": [
+    "dark scheme: ink is warm cream on black-wood canvas and surface",
+    "accent is amber lamp light: primary buttons with dark text; also allowed for small highlights (≥ 4.5 on canvas)",
+    "ok and danger are light tints so badges and errors read on dark"
+  ]
+}

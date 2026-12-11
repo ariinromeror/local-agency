@@ -1,0 +1,16 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import ShareCard from "../components/ShareCard.astro";
+---
+
+<PanelLayout title="Mi tienda" nav="mi-tienda">
+  <div class="flex max-w-3xl flex-col gap-4">
+    <p class="t-secondary">Envía el enlace o imprime el QR para que tus clientes lleguen a tu tienda.</p>
+    <ShareCard />
+  </div>
+</PanelLayout>
+
+<script>
+  import { initMiTienda } from "../lib/mi-tienda-app";
+  void initMiTienda();
+</script>

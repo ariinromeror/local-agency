@@ -1,0 +1,71 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+---
+
+<PanelLayout title="Pedidos" nav="pedidos">
+  <StatusBands />
+  <p class="t-secondary mb-5">Confirma cada pedido y escríbele al comprador por WhatsApp.</p>
+
+  <div id="orders-controls">
+    <!-- Buscador siempre visible. Estado y día, de un vistazo; el orden ocupa la última fila en el móvil. -->
+    <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1fr)_10rem_11rem_12rem]">
+      <div class="col-span-2 min-w-0 lg:col-span-1">
+        <label for="f-q" class="label">Buscar</label>
+        <input
+          id="f-q"
+          type="search"
+          maxlength="40"
+          autocomplete="off"
+          placeholder="Nombre o código"
+          class="field"
+        />
+      </div>
+      <div class="min-w-0">
+        <label for="f-status" class="label">Estado</label>
+        <select id="f-status" class="field">
+          <option value="all">Todos</option>
+          <option value="new">Nuevos</option>
+          <option value="confirmed">Confirmados</option>
+        </select>
+      </div>
+      <div class="min-w-0">
+        <label for="f-day" class="label">Día</label>
+        <select id="f-day" class="field">
+          <option value="all">Todos los días</option>
+          <option value="today">Hoy</option>
+          <option value="yesterday">Ayer</option>
+          <option value="pick">Elegir día</option>
+        </select>
+        <div id="f-day-pick-wrap" hidden class="mt-2">
+          <label for="f-day-pick" class="label">Fecha</label>
+          <input id="f-day-pick" type="date" class="field" />
+        </div>
+      </div>
+      <div class="col-span-2 min-w-0 lg:col-span-1">
+        <label for="f-sort" class="label">Orden</label>
+        <select id="f-sort" class="field">
+          <option value="newest">Más nuevos primero</option>
+          <option value="oldest">Más antiguos primero</option>
+        </select>
+      </div>
+    </div>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <p id="orders-count" aria-live="polite" class="font-semibold"></p>
+      <div class="flex flex-wrap gap-2">
+        <button id="orders-clear" type="button" hidden class="btn">Quitar filtros</button>
+        <button id="orders-refresh" type="button" class="btn">Actualizar</button>
+      </div>
+    </div>
+    <p id="orders-more" hidden class="t-secondary mb-4"></p>
+  </div>
+
+  <p id="orders-note" hidden role="status" class="band band-warn mb-4"></p>
+  <p id="orders-status" class="card t-body text-[var(--color-ink-soft)]">Cargando…</p>
+  <div id="orders-list" tabindex="-1" hidden class="flex flex-col gap-6"></div>
+</PanelLayout>
+
+<script>
+  import { initOrders } from "../lib/orders-app";
+  void initOrders();
+</script>

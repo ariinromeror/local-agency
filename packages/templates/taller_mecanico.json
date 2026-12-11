@@ -1,0 +1,54 @@
+{
+  "id": "taller_mecanico",
+  "label": "Taller mecánico",
+  "order_channel_default": "telegram_ops",
+  "booking_mode": "async_request",
+  "theme": { "accent": "crust", "mood": "trust" },
+  "notes": "Solicitud async: el cliente pide franja; el dueño confirma por Telegram. Sin expediente legal complejo.",
+  "store": {
+    "name": "Taller del Barrio",
+    "tagline": "Pide diagnóstico o cita; te confirmamos por WhatsApp.",
+    "hours": [
+      { "day": "Lunes a viernes", "hours": "08:00 – 18:00" },
+      { "day": "Sábado", "hours": "08:00 – 13:00" }
+    ],
+    "addressLine": "Calle Taller 1 (demo)",
+    "maps_url": "https://maps.google.com/?q=Taller+del+Barrio",
+    "responseSlaHours": 4
+  },
+  "products": [
+    {
+      "sku": "MEC-01",
+      "nombre": "Diagnóstico / revisión",
+      "descripcion": "Revisión orientativa. El taller confirma horario.",
+      "precio": 25.0,
+      "moneda": "USD",
+      "categoria": "Servicios",
+      "opciones": ["Mañana", "Tarde"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Diagnóstico"
+    },
+    {
+      "sku": "MEC-02",
+      "nombre": "Cambio de aceite",
+      "descripcion": "Servicio estándar (precio orientativo).",
+      "precio": 40.0,
+      "moneda": "USD",
+      "categoria": "Servicios",
+      "opciones": ["Hoy", "Esta semana"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Aceite"
+    },
+    {
+      "sku": "MEC-03",
+      "nombre": "Frenos (cotización)",
+      "descripcion": "Solicitud de cotización; no es compromiso de precio final.",
+      "precio": 0,
+      "moneda": "USD",
+      "categoria": "Cotización",
+      "opciones": ["Delanteros", "Traseros", "Ambos"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Frenos"
+    }
+  ]
+}

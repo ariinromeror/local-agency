@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: read # gitleaks-action lista los commits del PR
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.34.7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Test
+        run: pnpm test
+
+      - name: Check migrations
+        run: pnpm check:migrations
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+
+      - name: Dead code (knip)
+        run: pnpm knip
+
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Migraciones y pruebas SQL (RLS, permisos, cobros, retención, pedidos...) sobre un PostgreSQL
+  # vacío que ops/run-sql-tests.mjs --bootstrap deja con la forma de Supabase (roles, auth, pg_cron
+  # simulado). Detecta regresiones de seguridad y de lógica SQL en cada PR, por ejemplo una tabla
+  # nueva sin RLS (supabase/tests/rls_guard.sql). No sustituye a las pruebas en el proyecto real.
+  db-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.34.7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: SQL tests
+        run: node ops/run-sql-tests.mjs --bootstrap
+        env:
+          SUPABASE_DB_URL: postgres://postgres:postgres@localhost:5432/postgres

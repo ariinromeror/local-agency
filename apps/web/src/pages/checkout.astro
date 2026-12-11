@@ -1,0 +1,300 @@
+---
+/**
+ * Nicho A checkout (ADR-011): phone + name + fulfillment; address only for delivery.
+ * Buyer PII in page memory only. No fetch / n8n in this phase.
+ */
+import {
+  CHECKOUT_DIAL_OPTIONS,
+  resolveFulfillmentMethods,
+  resolveOrderChannel,
+} from "@local-saas-engine/core/order";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import CheckoutChannelNotice from "../components/CheckoutChannelNotice.astro";
+import CheckoutEmpty from "../components/CheckoutEmpty.astro";
+import CheckoutSuccess from "../components/CheckoutSuccess.astro";
+import CheckoutSubmit from "../components/CheckoutSubmit.astro";
+import { STORE, STORE_PRODUCTS, unitPrice } from "../data/store-catalog";
+
+const storeClosedToday = STORE.closedToday === true;
+
+const resolved = resolveOrderChannel(import.meta.env.PUBLIC_ORDER_CHANNEL);
+if (resolved.warning) {
+  console.warn(`[astro build] ${resolved.warning}`);
+}
+const orderChannel = resolved.channel;
+const isNichoA = orderChannel === "telegram_ops";
+const turnstileSiteKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
+
+const fulfillment = resolveFulfillmentMethods(
+  import.meta.env.PUBLIC_FULFILLMENT_METHODS,
+);
+if (fulfillment.warning) {
+  console.warn(`[astro build] ${fulfillment.warning}`);
+}
+
+const priceMap = Object.fromEntries(
+  STORE_PRODUCTS.map((p) => [p.sku, unitPrice(p)] as const),
+);
+const nameMap = Object.fromEntries(
+  STORE_PRODUCTS.map((p) => [p.sku, p.nombre] as const),
+);
+
+const showMethodPicker = fulfillment.choices.length > 1;
+const defaultMethod = fulfillment.choices[0] ?? "pickup";
+---
+
+<BaseLayout
+  title="Enviar pedido"
+  description="Revisa tu pedido, deja tus datos y envíalo. El negocio te confirma por WhatsApp."
+>
+  {
+    !isNichoA ? (
+      <CheckoutChannelNotice />
+    ) : (
+      <section
+        id="checkout-root"
+        class="mx-auto max-w-xl space-y-8"
+        data-prices={JSON.stringify(priceMap)}
+        data-names={JSON.stringify(nameMap)}
+        data-fulfillment-choices={JSON.stringify(fulfillment.choices)}
+        data-default-method={defaultMethod}
+      >
+        <header id="checkout-intro" class="space-y-2">
+          <h1 class="font-[family-name:var(--font-display)] text-3xl text-[var(--color-ink)] sm:text-4xl">
+            Enviar pedido
+          </h1>
+          <p class="text-[var(--color-ink-soft)]">
+            Revisa el resumen y deja tus datos. El negocio te contactará por WhatsApp.
+          </p>
+        </header>
+
+        <CheckoutEmpty />
+
+        <CheckoutSuccess />
+
+        <div id="checkout-filled" class="hidden space-y-8">
+          <section
+            class="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6"
+            aria-labelledby="checkout-summary-title"
+          >
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+              <h2
+                id="checkout-summary-title"
+                class="font-[family-name:var(--font-display)] text-xl text-[var(--color-ink)]"
+              >
+                <span class="step-num">1</span> Tu pedido
+              </h2>
+              <a
+                href="/carrito"
+                class="text-sm font-semibold text-[var(--color-ink)] underline underline-offset-2"
+              >
+                Editar carrito
+              </a>
+            </div>
+            <ul id="checkout-lines" class="mt-4 divide-y divide-[var(--color-line)] text-sm"></ul>
+            <dl class="mt-4 space-y-1 border-t border-[var(--color-line)] pt-4 text-sm">
+              <div class="flex justify-between gap-4">
+                <dt class="text-[var(--color-ink-soft)]">Total orientativo</dt>
+                <dd id="checkout-total" class="font-semibold text-[var(--color-ink)]">—</dd>
+              </div>
+            </dl>
+            <p class="mt-2 text-xs text-[var(--color-ink-soft)]">
+              El total final lo confirma el negocio.
+            </p>
+            {
+              STORE.textoPago?.trim() && (
+                <p
+                  id="checkout-payment"
+                  class="mt-3 rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm text-[var(--color-ink)]"
+                >
+                  <span class="font-semibold">Cómo pagar:</span> {STORE.textoPago.trim()}
+                </p>
+              )
+            }
+          </section>
+
+          <section
+            class="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 sm:p-6"
+            aria-labelledby="checkout-contact-title"
+          >
+            <h2
+              id="checkout-contact-title"
+              class="font-[family-name:var(--font-display)] text-xl text-[var(--color-ink)]"
+            >
+              <span class="step-num">2</span> Tus datos
+            </h2>
+            <p class="mt-1 text-sm text-[var(--color-ink-soft)]">
+              Datos solo para preparar, confirmar y entregar este pedido. No se guardan en el carrito.
+            </p>
+
+            <div class="mt-4">
+              <label class="block text-sm font-medium">
+                Nombre
+                <input
+                  id="checkout-name"
+                  type="text"
+                  autocomplete="name"
+                  maxlength="60"
+                  placeholder="Tu nombre"
+                  class="field mt-1"
+                />
+              </label>
+              <p
+                id="checkout-name-empty"
+                class="field-error hidden"
+                role="alert"
+              >
+                Falta tu nombre
+              </p>
+            </div>
+
+            <fieldset id="checkout-method-fieldset" class:list={["mt-4", !showMethodPicker && "hidden"]}>
+              <legend class="text-sm font-medium">Método de entrega</legend>
+              <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:gap-4">
+                <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="checkout-method"
+                    value="pickup"
+                    class="checkout-method size-4"
+                    checked={defaultMethod === "pickup"}
+                  />
+                  Recogida
+                </label>
+                <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="checkout-method"
+                    value="delivery"
+                    class="checkout-method size-4"
+                    checked={defaultMethod === "delivery"}
+                  />
+                  Domicilio
+                </label>
+              </div>
+            </fieldset>
+            <p
+              id="checkout-method-fixed"
+              class:list={["mt-4 text-sm text-[var(--color-ink-soft)]", showMethodPicker && "hidden"]}
+            >
+              Entrega:{" "}
+              <span id="checkout-method-fixed-label" class="font-semibold text-[var(--color-ink)]">
+                {defaultMethod === "delivery" ? "Domicilio" : "Recogida"}
+              </span>
+            </p>
+
+            <div id="checkout-address-wrap" class="mt-4 hidden">
+              <label class="block text-sm font-medium">
+                Dirección
+                <input
+                  id="checkout-address"
+                  type="text"
+                  autocomplete="street-address"
+                  maxlength="200"
+                  placeholder="Calle y número"
+                  class="field mt-1"
+                />
+              </label>
+              <p
+                id="checkout-address-empty"
+                class="field-error hidden"
+                role="alert"
+              >
+                Falta la dirección
+              </p>
+            </div>
+
+            <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
+              <label class="block text-sm font-medium sm:w-36">
+                País
+                <select
+                  id="checkout-dial"
+                  class="field mt-1"
+                >
+                  {
+                    CHECKOUT_DIAL_OPTIONS.map((opt) => (
+                      <option value={opt.dial} selected={opt.dial === "593"}>
+                        {opt.label}
+                      </option>
+                    ))
+                  }
+                </select>
+              </label>
+              <div class="block flex-1">
+                <label class="block text-sm font-medium">
+                  WhatsApp
+                  <input
+                    id="checkout-local"
+                    type="tel"
+                    inputmode="numeric"
+                    autocomplete="tel-national"
+                    placeholder="991234567"
+                    class="field mt-1"
+                  />
+                </label>
+                <p
+                  id="checkout-phone-empty"
+                  class="field-error hidden"
+                role="alert"
+                >
+                  Falta tu teléfono
+                </p>
+              </div>
+            </div>
+
+            <label class="mt-6 flex min-h-11 cursor-pointer items-start gap-3 text-sm text-[var(--color-ink)]">
+              <input
+                id="checkout-consent"
+                type="checkbox"
+                class="mt-1 size-4 rounded border-[var(--color-line)]"
+              />
+              <span>
+                Acepto el contacto por WhatsApp y el uso de mis datos solo para este pedido.{" "}
+                <a href="/privacidad" class="font-semibold text-[var(--color-ink)] underline">
+                  Política de privacidad
+                </a>
+                {" · "}
+                <a href="/aviso-legal" class="font-semibold text-[var(--color-ink)] underline">
+                  Aviso legal
+                </a>
+              </span>
+            </label>
+
+            {
+              storeClosedToday ? (
+                <p
+                  class="mt-6 rounded-md border border-[var(--color-line)] bg-[var(--color-canvas)] px-4 py-3 text-sm text-[var(--color-ink)]"
+                  role="status"
+                >
+                  La tienda está cerrada hoy. Vuelve mañana o escríbenos por WhatsApp.
+                </p>
+              ) : null
+            }
+            {
+              turnstileSiteKey ? (
+                <div
+                  id="turnstile-box"
+                  class="mt-6"
+                  data-sitekey={turnstileSiteKey}
+                />
+              ) : null
+            }
+            <h2 class="mt-8 font-[family-name:var(--font-display)] text-xl text-[var(--color-ink)]">
+              <span class="step-num">3</span> Enviar
+            </h2>
+            <p id="checkout-form-error" class="field-error hidden" role="alert"></p>
+            <CheckoutSubmit storeClosed={storeClosedToday} />
+          </section>
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>
+
+{
+  isNichoA && (
+    <script>
+      import "../lib/checkout-page";
+    </script>
+  )
+}

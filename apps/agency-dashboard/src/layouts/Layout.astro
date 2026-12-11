@@ -1,0 +1,110 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  /** Sección activa del menú CRM */
+  nav?: "negocios" | "nuevo" | "cobros" | "control";
+}
+
+const { title, nav = "negocios" } = Astro.props;
+const fullTitle = `${title} · Agencia`;
+
+// Enlace activo: barra de 2 px en tinta (el amarillo es solo para lo que pide atención).
+const linkClass = (key: string) =>
+  nav === key
+    ? "border-l-2 border-[var(--color-ink)] bg-[var(--color-accent-soft)] font-semibold text-[var(--color-ink)]"
+    : "border-l-2 border-transparent text-[var(--color-ink-soft)] hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-ink)]";
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Panel CRM de la agencia: negocios y cobros." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{fullTitle}</title>
+  </head>
+  <body class="min-h-screen antialiased">
+    <div class="min-h-screen">
+      <!-- Sidebar CRM -->
+      <aside
+        class="hidden w-60 flex-col border-r border-[var(--color-line)] bg-[var(--color-panel)] lg:fixed lg:inset-y-0 lg:left-0 lg:flex"
+      >
+        <div class="border-b border-[var(--color-line)] px-4 py-5">
+          <p class="t-meta font-semibold uppercase tracking-[0.12em]">Tu agencia</p>
+          <p class="t-heading mt-1">CRM</p>
+        </div>
+        <nav class="flex flex-1 flex-col gap-1 p-3 text-sm" aria-label="Menú principal">
+          <a href="/" class={`flex min-h-11 items-center rounded-md px-3 ${linkClass("negocios")}`}>Negocios</a>
+          <a href="/control" class={`flex min-h-11 items-center rounded-md px-3 ${linkClass("control")}`}>Centro de control</a>
+          <a href="/nuevo" class={`flex min-h-11 items-center rounded-md px-3 ${linkClass("nuevo")}`}>Nuevo negocio</a>
+          <a href="/cobros" class={`flex min-h-11 items-center rounded-md px-3 ${linkClass("cobros")}`}>Cobros</a>
+        </nav>
+        <div class="border-t border-[var(--color-line)] px-4 py-3">
+          <p id="health-line" class="t-meta font-semibold" role="status">
+            Conectando…
+          </p>
+        </div>
+      </aside>
+
+      <!-- Móvil: barra superior -->
+      <div class="flex min-w-0 flex-col lg:pl-60">
+        <header
+          class="flex items-center justify-between gap-3 border-b border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3 lg:hidden"
+        >
+          <p class="t-heading">CRM agencia</p>
+          <p id="health-line-mobile" class="t-meta font-semibold">…</p>
+        </header>
+        <nav
+          class="flex gap-1 overflow-x-auto border-b border-[var(--color-line)] bg-[var(--color-panel)] px-2 py-2 text-sm lg:hidden"
+          aria-label="Menú móvil"
+        >
+          <a href="/" class={`flex min-h-11 items-center whitespace-nowrap rounded-md px-3 ${linkClass("negocios")}`}>Negocios</a>
+          <a href="/control" class={`flex min-h-11 items-center whitespace-nowrap rounded-md px-3 ${linkClass("control")}`}>Control</a>
+          <a href="/nuevo" class={`flex min-h-11 items-center whitespace-nowrap rounded-md px-3 ${linkClass("nuevo")}`}>Nuevo</a>
+          <a href="/cobros" class={`flex min-h-11 items-center whitespace-nowrap rounded-md px-3 ${linkClass("cobros")}`}>Cobros</a>
+        </nav>
+
+        <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <h1 class="t-title mb-1">
+            {title}
+          </h1>
+          <slot name="subtitle" />
+          <div class="mt-5">
+            <slot />
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      import { fetchHealth } from "../lib/api";
+
+      async function ping(): Promise<void> {
+        const nodes = [
+          document.getElementById("health-line"),
+          document.getElementById("health-line-mobile"),
+        ].filter(Boolean) as HTMLElement[];
+        try {
+          const h = await fetchHealth();
+          const ok = h.ok === true;
+          for (const n of nodes) {
+            n.textContent = ok ? "API conectada" : "API caída";
+            n.className = ok
+              ? "t-meta font-semibold !text-[var(--color-ok)]"
+              : "t-meta font-semibold !text-[var(--color-danger)]";
+          }
+        } catch {
+          for (const n of nodes) {
+            n.textContent = "Sin API (:8787)";
+            n.className = "t-meta font-semibold !text-[var(--color-danger)]";
+          }
+        }
+      }
+      void ping();
+    </script>
+  </body>
+</html>

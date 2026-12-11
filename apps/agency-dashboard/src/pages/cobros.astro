@@ -1,0 +1,17 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Cobros" nav="cobros">
+  <p slot="subtitle" class="text-sm text-[var(--color-ink-soft)]">
+    Elige un negocio para ver su historial o registrar un pago.
+  </p>
+  <div id="cobros-list">
+    <p class="text-sm text-[var(--color-ink-soft)]">Cargando…</p>
+  </div>
+</Layout>
+
+<script>
+  import { initCobrosPage } from "../lib/cobros-app";
+  void initCobrosPage();
+</script>

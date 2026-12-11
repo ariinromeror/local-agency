@@ -1,0 +1,58 @@
+---
+import { STORE } from "../data/store-catalog";
+import { whatsappHref } from "../lib/store-info";
+
+const waHref = whatsappHref(STORE.whatsapp);
+---
+
+<div
+  id="checkout-success"
+  class="hidden rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6 text-center sm:p-8"
+  role="status"
+  aria-live="polite"
+>
+  <h2 class="font-[family-name:var(--font-display)] text-2xl text-[var(--color-ink)] sm:text-3xl">
+    ¡Pedido recibido!
+  </h2>
+  <p class="mt-4 text-sm text-[var(--color-ink-soft)]">Tu código de pedido</p>
+  <p
+    id="checkout-success-code"
+    class="mt-1 select-all font-mono text-3xl font-semibold tracking-wide text-[var(--color-ink)] sm:text-4xl"
+  ></p>
+  <button
+    id="checkout-success-copy"
+    type="button"
+    class="btn-secondary mt-3 inline-flex min-h-11 items-center justify-center px-5 text-sm"
+  >
+    Copiar código
+  </button>
+  <p id="checkout-success-thanks" class="mt-4 text-[var(--color-ink)]"></p>
+  <p class="mt-2 text-[var(--color-ink-soft)]">
+    El negocio te contactará por WhatsApp para confirmar el pago y la entrega.
+  </p>
+  {
+    STORE.textoPago && (
+      <p class="mt-2 text-sm text-[var(--color-ink-soft)]">{STORE.textoPago}</p>
+    )
+  }
+  <div class="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+    {
+      waHref && (
+        <a
+          href={waHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn-secondary inline-flex min-h-11 items-center justify-center px-5 text-sm"
+        >
+          Escribir al negocio
+        </a>
+      )
+    }
+    <a
+      href="/catalogo"
+      class="inline-flex min-h-11 items-center justify-center btn-primary px-5 text-sm"
+    >
+      Volver a la tienda
+    </a>
+  </div>
+</div>

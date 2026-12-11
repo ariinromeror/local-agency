@@ -1,0 +1,37 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+---
+
+<PanelLayout title="Publicar" nav="publicar">
+  <StatusBands />
+  <div class="flex max-w-3xl flex-col gap-4">
+    <section class="card flex flex-col gap-4" aria-labelledby="pub-title">
+      <div id="pub-status" role="status" aria-live="polite" class="flex flex-col gap-2">
+        <h2 id="pub-title" class="text-xl font-semibold leading-snug">Cargando…</h2>
+        <p id="pub-detail" class="t-body text-[var(--color-ink-soft)]"></p>
+        <p id="pub-sent" hidden class="t-secondary font-medium"></p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="pub-action" type="button" hidden class="btn min-h-12"></button>
+        <a id="pub-view-store" href="#" hidden target="_blank" rel="noopener" class="link inline-flex min-h-11 items-center">Ver mi tienda</a>
+      </div>
+      <p id="pub-error" hidden role="alert" class="band band-danger"></p>
+    </section>
+
+    <section class="card" aria-labelledby="pub-how-title">
+      <h2 id="pub-how-title" class="t-heading">Cómo funciona</h2>
+      <ol class="t-secondary mt-2 list-decimal space-y-1 pl-5">
+        <li>Cambia tus productos en Catálogo y los datos de tu negocio en Ajustes.</li>
+        <li>Cuando haya algo sin publicar, verás un punto amarillo junto a «Publicar» en el menú.</li>
+        <li>Pulsa «Publicar cambios»: tu tienda se vuelve a generar y suele tardar 2 o 3 minutos.</li>
+        <li>Mira tu tienda con «Ver mi tienda». Si no ves el cambio, vuelve a publicar.</li>
+      </ol>
+    </section>
+  </div>
+</PanelLayout>
+
+<script>
+  import { initPublicar } from "../lib/publicar-app";
+  void initPublicar();
+</script>

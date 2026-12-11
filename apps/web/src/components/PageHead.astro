@@ -1,0 +1,15 @@
+---
+/** Encabezado común de las páginas de texto: etiqueta pequeña, título y frase. */
+interface Props {
+  eyebrow?: string;
+  title: string;
+  lede?: string;
+}
+const { eyebrow, title, lede } = Astro.props;
+---
+
+<header class="page-head">
+  {eyebrow ? <p class="page-eyebrow">{eyebrow}</p> : null}
+  <h1 class="page-title">{title}</h1>
+  {lede ? <p class="page-lede">{lede}</p> : null}
+</header>

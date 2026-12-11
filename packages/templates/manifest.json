@@ -1,0 +1,291 @@
+{
+  "version": 3,
+  "defaultThemeId": "apple-light",
+  "bookingModes": ["order", "appointment", "hybrid", "async_request"],
+  "niches": [
+    {
+      "id": "food",
+      "label": "Comida / bebida",
+      "verticalIds": ["panaderia", "cafe", "dark_kitchen", "heladeria"]
+    },
+    {
+      "id": "retail",
+      "label": "Tienda / productos",
+      "verticalIds": [
+        "tienda_online",
+        "boutique_ropa",
+        "floristeria",
+        "ferreteria"
+      ]
+    },
+    {
+      "id": "beauty",
+      "label": "Belleza / bienestar",
+      "verticalIds": ["peluqueria", "barberia", "nails", "spa_lite"]
+    },
+    {
+      "id": "cosmetics_retail",
+      "label": "Cosmética (producto)",
+      "verticalIds": ["cosmetica"]
+    },
+    {
+      "id": "services",
+      "label": "Servicios / taller",
+      "verticalIds": ["servicios_locales", "taller_mecanico", "lavadero"]
+    }
+  ],
+  "verticals": [
+    {
+      "id": "panaderia",
+      "label": "Panadería / pastelería / café con horno",
+      "templateFile": "panaderia.json",
+      "bookingMode": "order",
+      "suggestedThemes": ["warm-bakery", "apple-light"],
+      "flags": {
+        "needs_address": true,
+        "needs_slot": false,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["Horno del barrio", "panadería de barrio"]
+    },
+    {
+      "id": "tienda_online",
+      "label": "Tienda de productos / e‑commerce ligero",
+      "templateFile": "tienda_online.json",
+      "bookingMode": "order",
+      "suggestedThemes": ["apple-light", "urban-minimal"],
+      "flags": {
+        "needs_address": true,
+        "needs_slot": false,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["vende por internet", "despensa", "regalos"]
+    },
+    {
+      "id": "cafe",
+      "label": "Café / cafetería",
+      "templateFile": "cafe.json",
+      "bookingMode": "hybrid",
+      "suggestedThemes": ["warm-bakery", "apple-light"],
+      "flags": {
+        "needs_address": false,
+        "needs_slot": true,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["coffee shop", "mesa + takeaway"]
+    },
+    {
+      "id": "boutique_ropa",
+      "label": "Ropa / boutique",
+      "templateFile": "boutique_ropa.json",
+      "bookingMode": "order",
+      "suggestedThemes": ["apple-light", "urban-minimal"],
+      "flags": {
+        "needs_address": true,
+        "needs_slot": false,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["tienda de ropa", "moda"]
+    },
+    {
+      "id": "servicios_locales",
+      "label": "Servicios con cita (sin datos de salud)",
+      "templateFile": "servicios_locales.json",
+      "bookingMode": "appointment",
+      "suggestedThemes": ["apple-light"],
+      "flags": {
+        "needs_address": false,
+        "needs_slot": true,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": [
+        "peluquería",
+        "barbería",
+        "nails",
+        "consultorio dental (solo agenda, sin historia clínica)",
+        "estudio / coaching"
+      ],
+      "forbidden": [
+        "historial clínico",
+        "diagnósticos",
+        "datos de salud en el Sheet"
+      ]
+    },
+    {
+      "id": "peluqueria",
+      "label": "Peluquería / barbería",
+      "templateFile": "peluqueria.json",
+      "bookingMode": "appointment",
+      "suggestedThemes": ["soft-beauty", "apple-light"],
+      "flags": {
+        "needs_address": false,
+        "needs_slot": true,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["corte", "barba", "color"]
+    },
+    {
+      "id": "barberia",
+      "label": "Barbería",
+      "templateFile": "barberia.json",
+      "bookingMode": "appointment",
+      "suggestedThemes": ["urban-minimal", "apple-light"],
+      "flags": {
+        "needs_address": false,
+        "needs_slot": true,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["fade", "barba"]
+    },
+    {
+      "id": "nails",
+      "label": "Nails / uñas",
+      "templateFile": "nails.json",
+      "bookingMode": "appointment",
+      "suggestedThemes": ["soft-beauty", "apple-light"],
+      "flags": {
+        "needs_address": false,
+        "needs_slot": true,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["manicure", "gel"]
+    },
+    {
+      "id": "floristeria",
+      "label": "Floristería / regalos",
+      "templateFile": "floristeria.json",
+      "bookingMode": "order",
+      "suggestedThemes": ["apple-light", "warm-bakery"],
+      "flags": {
+        "needs_address": true,
+        "needs_slot": false,
+        "needs_date": true,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["ramos", "globos"]
+    },
+    {
+      "id": "taller_mecanico",
+      "label": "Taller mecánico (solicitud async)",
+      "templateFile": "taller_mecanico.json",
+      "bookingMode": "async_request",
+      "suggestedThemes": ["night-service", "urban-minimal"],
+      "flags": {
+        "needs_address": true,
+        "needs_slot": true,
+        "needs_date": true,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["diagnóstico", "aceite", "frenos cotización"]
+    },
+    {
+      "id": "dark_kitchen",
+      "label": "Cocina / comida para llevar",
+      "templateFile": "dark_kitchen.json",
+      "bookingMode": "order",
+      "suggestedThemes": ["warm-bakery", "apple-light"],
+      "flags": {
+        "needs_address": true,
+        "needs_slot": false,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["menú del día", "dark kitchen"]
+    },
+    {
+      "id": "lavadero",
+      "label": "Lavadero de autos",
+      "templateFile": "lavadero.json",
+      "bookingMode": "appointment",
+      "suggestedThemes": ["night-service", "apple-light"],
+      "flags": {
+        "needs_address": true,
+        "needs_slot": true,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["lavado", "aspirado"]
+    },
+    {
+      "id": "heladeria",
+      "label": "Heladería",
+      "templateFile": "heladeria.json",
+      "bookingMode": "order",
+      "suggestedThemes": ["apple-light", "warm-bakery"],
+      "flags": {
+        "needs_address": false,
+        "needs_slot": false,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["helados", "vaso", "kilo"]
+    },
+    {
+      "id": "spa_lite",
+      "label": "Spa / bienestar (sin ficha médica)",
+      "templateFile": "spa_lite.json",
+      "bookingMode": "appointment",
+      "suggestedThemes": ["soft-beauty", "apple-light"],
+      "flags": {
+        "needs_address": false,
+        "needs_slot": true,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["masaje", "facial"],
+      "forbidden": ["historial clínico", "diagnósticos"]
+    },
+    {
+      "id": "ferreteria",
+      "label": "Ferretería / materiales",
+      "templateFile": "ferreteria.json",
+      "bookingMode": "order",
+      "suggestedThemes": ["urban-minimal", "night-service"],
+      "flags": {
+        "needs_address": true,
+        "needs_slot": false,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["tornillos", "cotización materiales"]
+    },
+    {
+      "id": "cosmetica",
+      "label": "Cosmética / belleza de producto",
+      "templateFile": "cosmetica.json",
+      "bookingMode": "order",
+      "suggestedThemes": ["soft-beauty", "apple-light"],
+      "flags": {
+        "needs_address": true,
+        "needs_slot": false,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["cremas", "maquillaje", "skincare"]
+    }
+  ]
+}

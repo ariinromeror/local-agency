@@ -1,0 +1,12 @@
+# Copy to .dev.vars for `pnpm --filter @local-saas-engine/agency-api dev`
+# Never commit .dev.vars
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<TU_SERVICE_ROLE>
+AGENCY_OPERATOR_USER_ID=<uuid>
+# The default (wrangler.toml) is service-token. For local dev without Cloudflare Access,
+# opt in to origin-only here. Origin is forgeable: NEVER set this on a deployed Worker.
+AGENCY_API_AUTH_MODE=origin-only
+# For local proxy-parity tests, use service-token instead and set:
+# AGENCY_API_AUTH_MODE=service-token
+# CF_ACCESS_CLIENT_ID=<service token id>
+# CF_ACCESS_CLIENT_SECRET=<service token secret>

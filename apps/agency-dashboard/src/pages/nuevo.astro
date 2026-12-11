@@ -1,0 +1,131 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Nuevo negocio" nav="nuevo">
+  <div slot="subtitle">
+    <p class="text-sm text-[var(--color-ink-soft)]">
+      Elige qué vende el negocio, ponle nombre y se crea con su lista de pasos
+      pendientes (catálogo, web, avisos).
+    </p>
+    <p class="mt-2 text-sm text-[var(--color-ink-soft)]">
+      Para empezar: Tienda, Comida y Cosmética. Citas e inmobiliaria: próximamente.
+    </p>
+  </div>
+
+  <form
+    id="create-form"
+    class="card grid max-w-2xl gap-3 sm:grid-cols-2"
+  >
+    <fieldset class="rounded-lg border border-[var(--color-line)] p-3 sm:col-span-2">
+      <legend class="px-1 text-sm font-semibold">Recomendadas para vender ahora</legend>
+      <div
+        id="create-sell-path"
+        class="mt-2 flex flex-wrap gap-2"
+        role="group"
+        aria-label="Recomendadas para vender ahora"
+      >
+      </div>
+    </fieldset>
+
+    <details class="rounded-lg border border-[var(--color-line)] p-3 sm:col-span-2">
+      <summary class="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+        Otras plantillas (después)
+      </summary>
+
+      <fieldset class="mt-3 rounded-lg border border-[var(--color-line)] p-3">
+        <legend class="px-1 text-sm font-semibold">1. Nicho</legend>
+        <div id="create-niche" class="mt-2 flex flex-wrap gap-2" role="group" aria-label="Nicho">
+        </div>
+      </fieldset>
+
+      <label class="mt-3 block text-sm">
+        2. Plantilla (qué vende)
+        <select id="create-template" class="field mt-1">
+        </select>
+        <span id="create-booking-hint" class="mt-1 block text-xs text-[var(--color-ink-soft)]">
+          Pedidos = catálogo. Citas = agenda. Async = solicitud que el dueño confirma.
+        </span>
+      </label>
+    </details>
+
+    <label class="text-sm sm:col-span-2">
+      3. Tema visual
+      <select id="create-theme" class="field mt-1">
+      </select>
+    </label>
+
+    <div id="create-look" class="sm:col-span-2" hidden></div>
+
+    <label class="text-sm">
+      Código corto
+      <input
+        id="create-slug"
+        required
+        pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+        placeholder="atelier-barrio"
+        class="field mt-1"
+      />
+    </label>
+    <label class="text-sm">
+      Nombre
+      <input
+        id="create-name"
+        required
+        minlength="2"
+        placeholder="Atelier Barrio"
+        class="field mt-1"
+      />
+    </label>
+    <label class="text-sm">
+      País
+      <select id="create-country" class="field mt-1">
+      </select>
+    </label>
+    <label class="text-sm">
+      Días de prueba
+      <input
+        id="create-trial"
+        type="number"
+        min="1"
+        value="14"
+        class="field mt-1"
+      />
+    </label>
+    <label class="text-sm">
+      Tipo de servicio
+      <select id="create-channel" class="field mt-1">
+        <option value="telegram_ops">Telegram + WhatsApp (link)</option>
+        <option value="whatsapp_cloud">WhatsApp Cloud (Meta)</option>
+      </select>
+    </label>
+    <label class="text-sm">
+      Entrega
+      <select id="create-fulfillment" class="field mt-1">
+        <option value="both">Recogida y entrega</option>
+        <option value="pickup">Solo recogida</option>
+        <option value="delivery">Solo entrega</option>
+      </select>
+    </label>
+    <div class="sm:col-span-2 flex flex-wrap gap-3">
+      <button
+        type="submit"
+        class="btn btn-primary"
+      >
+        Crear negocio
+      </button>
+      <a
+        href="/"
+        class="btn"
+      >
+        Cancelar
+      </a>
+    </div>
+    <p id="create-msg" class="sm:col-span-2 text-sm text-[var(--color-ink-soft)]"></p>
+  </form>
+</Layout>
+
+<script>
+  import { initCreatePage } from "../lib/create-app";
+  void initCreatePage();
+</script>

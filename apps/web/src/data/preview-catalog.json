@@ -1,0 +1,115 @@
+{
+  "fetchedAt": "2026-11-20T00:00:00.000Z",
+  "source": "preview",
+  "store": {
+    "name": "Tienda de ejemplo",
+    "tagline": "Ropa elegida con cariño, lista para pedir.",
+    "hours": [
+      {
+        "day": "Lunes a sábado",
+        "hours": "10:00 – 19:00"
+      }
+    ],
+    "addressLine": "Tu ciudad"
+  },
+  "products": [
+    {
+      "sku": "ROPA-VES-01",
+      "nombre": "Vestido midi de lino",
+      "descripcion": "Vestido fresco de lino, con cinturón a juego.",
+      "precio": 48.0,
+      "precioOferta": 39.0,
+      "moneda": "USD",
+      "categoria": "Vestidos",
+      "opciones": ["S", "M", "L"],
+      "imagenSrc": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 500%22%3E%3Crect width=%22400%22 height=%22500%22 fill=%22%23ece3d8%22/%3E%3Cpath d=%22M170 90h60l8 50 42 50-30 20 70 200H80l70-200-30-20 42-50z%22 fill=%22%23b98f7d%22/%3E%3Cpath d=%22M170 90q30 25 60 0%22 fill=%22none%22 stroke=%22%239c7565%22 stroke-width=%226%22/%3E%3Cpath d=%22M152 210h96%22 stroke=%22%239c7565%22 stroke-width=%228%22/%3E%3C/svg%3E",
+      "imagenes": [],
+      "opcionesAgotadas": [],
+      "colores": [],
+      "tallas": ["S", "M", "L"],
+      "fotosPorColor": {},
+      "imagenAlt": "Vestido midi de lino"
+    },
+    {
+      "sku": "ROPA-CAM-01",
+      "nombre": "Camisa blanca de algodón",
+      "descripcion": "Camisa clásica de algodón suave, corte recto.",
+      "precio": 29.9,
+      "moneda": "USD",
+      "categoria": "Blusas y camisas",
+      "opciones": ["S", "M", "L"],
+      "imagenSrc": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 500%22%3E%3Crect width=%22400%22 height=%22500%22 fill=%22%23efe8de%22/%3E%3Cpath d=%22M150 100l50 20 50-20 80 45-25 70-35-15v200H130V200l-35 15-25-70z%22 fill=%22%23f7f3ed%22 stroke=%22%23c9b8a6%22 stroke-width=%225%22/%3E%3Cpath d=%22M200 120v280%22 stroke=%22%23c9b8a6%22 stroke-width=%224%22/%3E%3Ccircle cx=%22200%22 cy=%22170%22 r=%225%22 fill=%22%23a89380%22/%3E%3Ccircle cx=%22200%22 cy=%22230%22 r=%225%22 fill=%22%23a89380%22/%3E%3Ccircle cx=%22200%22 cy=%22290%22 r=%225%22 fill=%22%23a89380%22/%3E%3Ccircle cx=%22200%22 cy=%22350%22 r=%225%22 fill=%22%23a89380%22/%3E%3Cpath d=%22M175 105l25 30 25-30%22 fill=%22none%22 stroke=%22%23c9b8a6%22 stroke-width=%225%22/%3E%3C/svg%3E",
+      "imagenes": [],
+      "opcionesAgotadas": [],
+      "colores": [],
+      "tallas": ["S", "M", "L"],
+      "fotosPorColor": {},
+      "imagenAlt": "Camisa blanca de algodón"
+    },
+    {
+      "sku": "ROPA-JEA-01",
+      "nombre": "Jean recto azul",
+      "descripcion": "Jean de tiro alto, tela firme y cómoda.",
+      "precio": 42.0,
+      "moneda": "USD",
+      "categoria": "Pantalones",
+      "opciones": ["S", "M", "L"],
+      "imagenSrc": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 500%22%3E%3Crect width=%22400%22 height=%22500%22 fill=%22%23e9e4dc%22/%3E%3Cpath d=%22M130 80h140l25 340h-75l-20-230-20 230h-75z%22 fill=%22%236f7f95%22/%3E%3Cpath d=%22M130 110h140%22 stroke=%22%2356657a%22 stroke-width=%226%22/%3E%3Cpath d=%22M200 110v80%22 stroke=%22%2356657a%22 stroke-width=%224%22/%3E%3Cpath d=%22M150 130q20 25 40 0M210 130q20 25 40 0%22 fill=%22none%22 stroke=%22%2356657a%22 stroke-width=%224%22/%3E%3C/svg%3E",
+      "imagenes": [],
+      "opcionesAgotadas": [],
+      "colores": [],
+      "tallas": ["S", "M", "L"],
+      "fotosPorColor": {},
+      "imagenAlt": "Jean recto azul"
+    },
+    {
+      "sku": "ROPA-BOL-01",
+      "nombre": "Bolso de cuero",
+      "descripcion": "Bolso mediano de cuero, con cierre y asa corta.",
+      "precio": 55.0,
+      "precioOferta": 44.0,
+      "moneda": "USD",
+      "categoria": "Accesorios",
+      "opciones": ["S", "M", "L"],
+      "imagenSrc": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 500%22%3E%3Crect width=%22400%22 height=%22500%22 fill=%22%23efe6da%22/%3E%3Cpath d=%22M150 190q0-90 50-90t50 90%22 fill=%22none%22 stroke=%22%237a5a48%22 stroke-width=%2212%22/%3E%3Crect x=%22100%22 y=%22180%22 width=%22200%22 height=%22200%22 rx=%2222%22 fill=%22%239a7058%22/%3E%3Cpath d=%22M100 240h200%22 stroke=%22%237a5a48%22 stroke-width=%226%22/%3E%3Crect x=%22185%22 y=%22228%22 width=%2230%22 height=%2224%22 rx=%224%22 fill=%22%23d8bf8f%22/%3E%3C/svg%3E",
+      "imagenes": [],
+      "opcionesAgotadas": [],
+      "colores": [],
+      "tallas": ["S", "M", "L"],
+      "fotosPorColor": {},
+      "imagenAlt": "Bolso de cuero"
+    },
+    {
+      "sku": "ROPA-CHA-01",
+      "nombre": "Chaqueta ligera",
+      "descripcion": "Chaqueta de entretiempo con bolsillos.",
+      "precio": 64.5,
+      "moneda": "USD",
+      "categoria": "Abrigos",
+      "opciones": ["S", "M", "L"],
+      "imagenSrc": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 500%22%3E%3Crect width=%22400%22 height=%22500%22 fill=%22%23e8e1d6%22/%3E%3Cpath d=%22M145 90l55 30 55-30 85 50-20 270h-50V220l-10 200H170l-10-200v190h-50L90 140z%22 fill=%22%23a39274%22/%3E%3Cpath d=%22M200 120v300%22 stroke=%22%2386775d%22 stroke-width=%225%22/%3E%3Cpath d=%22M145 90l55 80 55-80%22 fill=%22none%22 stroke=%22%2386775d%22 stroke-width=%226%22/%3E%3Crect x=%22225%22 y=%22290%22 width=%2240%22 height=%228%22 fill=%22%2386775d%22/%3E%3Crect x=%22135%22 y=%22290%22 width=%2240%22 height=%228%22 fill=%22%2386775d%22/%3E%3C/svg%3E",
+      "imagenes": [],
+      "opcionesAgotadas": [],
+      "colores": [],
+      "tallas": ["S", "M", "L"],
+      "fotosPorColor": {},
+      "imagenAlt": "Chaqueta ligera"
+    },
+    {
+      "sku": "ROPA-FAL-01",
+      "nombre": "Falda plisada",
+      "descripcion": "Falda midi plisada, cintura elástica.",
+      "precio": 34.0,
+      "moneda": "USD",
+      "categoria": "Faldas",
+      "opciones": ["S", "M", "L"],
+      "imagenSrc": "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 500%22%3E%3Crect width=%22400%22 height=%22500%22 fill=%22%23f0e7e0%22/%3E%3Cpath d=%22M145 130h110l70 270H75z%22 fill=%22%23c7a19a%22/%3E%3Crect x=%22140%22 y=%22110%22 width=%22120%22 height=%2228%22 rx=%226%22 fill=%22%23a8817a%22/%3E%3Cpath d=%22M165 140l-35 260M200 140v260M235 140l35 260%22 stroke=%22%23b08a83%22 stroke-width=%224%22/%3E%3C/svg%3E",
+      "imagenes": [],
+      "opcionesAgotadas": [],
+      "colores": [],
+      "tallas": ["S", "M", "L"],
+      "fotosPorColor": {},
+      "imagenAlt": "Falda plisada"
+    }
+  ]
+}

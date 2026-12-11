@@ -1,0 +1,196 @@
+---
+import "../styles/global.css";
+import SiteHeader from "../components/SiteHeader.astro";
+import MobileNav from "../components/MobileNav.astro";
+import CookieBanner from "../components/CookieBanner.astro";
+import BusinessInfo from "../components/BusinessInfo.astro";
+import StorePreview from "../components/StorePreview.astro";
+import { isPreviewBuild } from "../data/preview-build";
+import { STORE, STORE_PRODUCTS } from "../data/store-catalog";
+import { shareMeta } from "../lib/share-meta";
+import {
+  applyLook,
+  googleFontsUrl,
+  loadTheme,
+  lookIdsFromEnv,
+  themeCssVariables,
+} from "../lib/theme";
+
+interface Props {
+  title: string;
+  description?: string;
+  fullBleed?: boolean;
+  /** Portada con video: la cabecera flota encima y el aviso de cerrado va dentro de la portada. */
+  overlayHeader?: boolean;
+  /** La portada ya muestra dirección, horario y WhatsApp: el pie no los repite. */
+  hideFooterInfo?: boolean;
+  robots?: string;
+}
+
+const {
+  title,
+  description = `${STORE.name} — pedidos online.`,
+  fullBleed = false,
+  overlayHeader = false,
+  hideFooterInfo = false,
+  robots,
+} = Astro.props;
+const fullTitle = `${title} · ${STORE.name}`;
+const share = shareMeta({
+  siteUrl: import.meta.env.PUBLIC_SITE_URL,
+  pathname: Astro.url.pathname,
+  title: fullTitle,
+  description,
+  products: STORE_PRODUCTS,
+});
+const theme = applyLook(loadTheme(), lookIdsFromEnv());
+const themeVars = themeCssVariables(theme);
+const googleFonts = googleFontsUrl(theme);
+// Build de vista previa del CRM (STORE_PREVIEW=1): marca, noindex y la banda; nunca en una tienda real.
+const preview = isPreviewBuild();
+const robotsContent = robots ?? (preview ? "noindex" : undefined);
+---
+
+<!doctype html>
+<html
+  lang="es"
+  data-theme={theme.id}
+  data-store-preview={preview ? "" : undefined}
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={STORE.name} />
+    <meta property="og:title" content={share.title} />
+    <meta property="og:description" content={share.description} />
+    {share.url ? <meta property="og:url" content={share.url} /> : null}
+    {share.image ? <meta property="og:image" content={share.image} /> : null}
+    <meta name="twitter:card" content={share.card} />
+    <meta name="twitter:title" content={share.title} />
+    <meta name="twitter:description" content={share.description} />
+    {share.image ? <meta name="twitter:image" content={share.image} /> : null}
+    {robotsContent ? <meta name="robots" content={robotsContent} /> : null}
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content={theme.colors.canvas} />
+    <meta name="color-scheme" content={theme.scheme === "dark" ? "dark" : "light"} />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    {
+      googleFonts ? (
+        <>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link href={googleFonts} rel="stylesheet" />
+        </>
+      ) : (
+        <link
+          rel="preload"
+          href={theme.fonts.preload ?? "/fonts/boutique/jost.woff2"}
+          as="font"
+          type="font/woff2"
+          crossorigin
+        />
+      )
+    }
+    <style is:inline set:html={`:root {\n  ${themeVars}\n}`} />
+    <title>{fullTitle}</title>
+  </head>
+  <body class="min-h-screen antialiased">
+    {preview ? <StorePreview /> : null}
+    <SiteHeader overlay={overlayHeader} />
+    {
+      STORE.closedToday && !overlayHeader ? (
+        <div
+          class="border-b border-[var(--color-line)] bg-[var(--color-surface)]"
+          role="status"
+        >
+          <p class="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-[15px] text-[var(--color-ink)] sm:px-6">
+            <span class="badge" data-tone="danger">
+              Cerrado hoy
+            </span>
+            <span>
+              Hoy estamos cerrados. Puedes ver el catálogo; los pedidos nuevos
+              están pausados.
+            </span>
+          </p>
+        </div>
+      ) : null
+    }
+    <main
+      id="contenido"
+      class:list={[
+        "w-full min-w-0",
+        fullBleed ? "pb-20" : "mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6",
+      ]}
+    >
+      <slot />
+    </main>
+    <footer class="surface-dark border-t border-[var(--color-line)]">
+      <div
+        class:list={[
+          "mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 pb-6 sm:px-6",
+          hideFooterInfo ? "pt-4" : "pt-12",
+        ]}
+      >
+        {hideFooterInfo ? null : <BusinessInfo variant="compact" />}
+        <nav
+          aria-label="Más información"
+          class:list={["pt-3", !hideFooterInfo && "border-t border-white/15"]}
+        >
+          <ul class="-mx-2 flex flex-wrap text-sm">
+            <li>
+              <a
+                href="/nosotros"
+                class="muted inline-flex min-h-[var(--tap-min)] items-center px-2 underline decoration-white/30 underline-offset-4 hover:decoration-white"
+              >
+                Nosotros
+              </a>
+            </li>
+            <li>
+              <a
+                href="/preguntas"
+                class="muted inline-flex min-h-[var(--tap-min)] items-center px-2 underline decoration-white/30 underline-offset-4 hover:decoration-white"
+              >
+                Preguntas
+              </a>
+            </li>
+            <li>
+              <a
+                href="/aviso-legal"
+                class="muted inline-flex min-h-[var(--tap-min)] items-center px-2 underline decoration-white/30 underline-offset-4 hover:decoration-white"
+              >
+                Aviso legal
+              </a>
+            </li>
+            <li>
+              <a
+                href="/privacidad"
+                class="muted inline-flex min-h-[var(--tap-min)] items-center px-2 underline decoration-white/30 underline-offset-4 hover:decoration-white"
+              >
+                Privacidad
+              </a>
+            </li>
+            <li>
+              <a
+                href="/cookies"
+                class="muted inline-flex min-h-[var(--tap-min)] items-center px-2 underline decoration-white/30 underline-offset-4 hover:decoration-white"
+              >
+                Cookies
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+    <MobileNav />
+    <CookieBanner />
+    <script>
+      import { watchCartBadges } from "../lib/cart-badge";
+
+      watchCartBadges();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "id": "heladeria",
+  "label": "Heladería",
+  "order_channel_default": "telegram_ops",
+  "booking_mode": "order",
+  "store": {
+    "name": "Helados del Parque",
+    "tagline": "Pide tu vaso o kilo para llevar.",
+    "hours": [{ "day": "Todos los días", "hours": "12:00 – 21:00" }],
+    "addressLine": "Parque Central (demo)"
+  },
+  "products": [
+    {
+      "sku": "HEL-01",
+      "nombre": "Vaso 2 sabores",
+      "descripcion": "Elige sabores al confirmar por WhatsApp.",
+      "precio": 3.0,
+      "moneda": "USD",
+      "categoria": "Helados",
+      "opciones": ["Recoger", "Entrega cerca"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Vaso"
+    },
+    {
+      "sku": "HEL-02",
+      "nombre": "Kilo para llevar",
+      "descripcion": "Ideal para casa.",
+      "precio": 9.0,
+      "moneda": "USD",
+      "categoria": "Helados",
+      "opciones": ["1 sabor", "2 sabores"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Kilo"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+# Owner API: el panel del dueño (PWA) entra aquí con su sesión de Supabase Auth y ve SOLO su negocio.
+# Secretos vía `wrangler secret put` / `.dev.vars` — nunca commitear valores.
+name = "owner-api"
+main = "src/index.ts"
+compatibility_date = "2025-10-11"
+
+[vars]
+# Webs del panel que pueden leer las respuestas (CORS), separadas por coma.
+OWNER_PANEL_ORIGINS = "http://127.0.0.1:4323,http://localhost:4323,https://panel.mimbri.com,https://panel-negocios.pages.dev"
+# Peticiones máximas por IP por minuto (por isolate).
+RATE_MAX = "120"
+# «Publicar cambios»: el workflow que reconstruye la tienda (mismos valores que agency-api).
+GITHUB_REPO = "acme/tiendas"
+GITHUB_PUBLISH_REF = "main"
+# Fotos en Cloudflare R2 (paso 35): dirección pública del bucket y límite del plan gratis (10 GB).
+MEDIA_PUBLIC_BASE = "https://media.mimbri.com"
+MEDIA_PLAN_MB = "10240"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "mimbri-media"
+
+# Secretos ([server-only], con `wrangler secret put`):
+#   SUPABASE_URL                  (dirección del proyecto de Supabase)
+#   SUPABASE_SERVICE_ROLE_KEY     (solo este Worker y los demás Workers de la plataforma; nunca en la web)
+#   GITHUB_PUBLISH_TOKEN          (fine-grained, solo este repo, Actions: read/write; sin él «Publicar cambios» da 503)
+#   VAPID_PUBLIC_KEY              (B6, avisos al celular; es pública, pero se pone con `wrangler secret put` para no re-desplegar. La genera `node ops/vapid-keys.mjs`. Sin ella `/push/config` da 503 y el panel dice que los avisos no están listos)
+# !! Sin SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY el Worker responde 503 service_unavailable:
+# !! defínelos ANTES de desplegar.
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY   (subida firmada a R2, paso 37; llave solo del bucket mimbri-media)

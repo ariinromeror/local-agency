@@ -1,0 +1,61 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHead from "../components/PageHead.astro";
+import BusinessInfo from "../components/BusinessInfo.astro";
+import { STORE } from "../data/store-catalog";
+import { loadTheme } from "../lib/theme";
+
+// La foto es de muestra del tema con portada; los demás rubros no la muestran.
+const hasPhoto = Boolean(loadTheme().hero);
+---
+
+<BaseLayout
+  title="Nosotros"
+  description={`Conoce ${STORE.name}: quiénes somos y dónde encontrarnos.`}
+  hideFooterInfo
+>
+  <PageHead eyebrow="Nosotros" title={STORE.name} lede={STORE.tagline} />
+
+  {
+    hasPhoto ? (
+      <img
+        class="nosotros-photo"
+        src="/images/muestra/horno.webp"
+        alt="Un panadero da forma a la masa junto al horno de leña"
+        width="1600"
+        height="1066"
+        loading="eager"
+        decoding="async"
+      />
+    ) : null
+  }
+
+  <section class="mt-12" aria-labelledby="visit-heading">
+    <h2 id="visit-heading" class="section-title-page">Dónde encontrarnos</h2>
+    <BusinessInfo variant="full" />
+  </section>
+
+  <div class="mt-12 flex flex-col gap-3 sm:flex-row">
+    <a href="/catalogo" class="btn-primary px-5 text-sm">Ver el catálogo</a>
+    <a href="/preguntas" class="btn-secondary px-5 text-sm">Preguntas frecuentes</a>
+  </div>
+</BaseLayout>
+
+<style>
+  .nosotros-photo {
+    width: 100%;
+    max-height: 32rem;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+  }
+
+  .section-title-page {
+    margin-bottom: var(--space-6);
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    line-height: var(--text-2xl--line-height);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--color-ink);
+  }
+</style>

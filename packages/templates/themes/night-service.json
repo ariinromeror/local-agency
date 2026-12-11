@@ -1,0 +1,26 @@
+{
+  "id": "night-service",
+  "label": "Servicio serio (talleres / urgencias)",
+  "fonts": {
+    "display": "\"Bricolage Grotesque\", \"Segoe UI\", sans-serif",
+    "body": "\"Instrument Sans\", \"Segoe UI\", sans-serif",
+    "google": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Instrument+Sans:wght@400..600&display=swap"
+  },
+  "colors": {
+    "ink": "#1a1a1a",
+    "inkSoft": "#5c5c5c",
+    "surface": "#ffffff",
+    "canvas": "#f0f2f5",
+    "line": "#cfd4dc",
+    "accent": "#be5925",
+    "accentText": "#ffffff",
+    "dark": "#1a1a1a",
+    "onDark": "#f5f5f7",
+    "onDarkSoft": "rgba(245,245,247,0.72)"
+  },
+  "contrastRules": [
+    "ink on canvas/surface",
+    "onDark on dark",
+    "accentText on accent"
+  ]
+}

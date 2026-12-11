@@ -1,0 +1,16 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": [
+          "https://crm-agencia.pages.dev",
+          "https://panel.mimbri.com",
+          "https://panel-negocios.pages.dev"
+        ],
+        "methods": ["PUT", "GET", "HEAD"],
+        "headers": ["content-type", "cache-control"]
+      },
+      "maxAgeSeconds": 3600
+    }
+  ]
+}

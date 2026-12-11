@@ -1,0 +1,265 @@
+---
+/**
+ * Inicio de tarjeta (tema Boutique): marca partida arriba, subtítulo, línea fina y una tarjeta
+ * suave con etiqueta, titular y «Ver catálogo». La foto de la clienta (Ajustes) va dentro de la
+ * tarjeta con un velo para que el texto siempre se lea; sin foto, la tarjeta es de color sólido.
+ * Solo usa variables del tema: colores y letras cambian sin tocar este archivo.
+ */
+import { STORE } from "../data/store-catalog";
+import { splitBrand } from "../lib/hero-copy";
+import { homeCardCopy } from "../lib/home-card";
+import { imgAttrs } from "../lib/photo-attrs";
+
+const brand = splitBrand(STORE.name);
+const copy = homeCardCopy(STORE);
+const photo = STORE.coverPhoto;
+const open = !STORE.closedToday;
+---
+
+<section class="home-card-page mx-auto w-full" aria-labelledby="home-brand">
+  <div class="home-head anim-rise">
+    <h1 id="home-brand" class="home-brand" aria-label={STORE.name}>
+      <span class="home-brand-first" data-solo={brand.rest ? undefined : ""} aria-hidden="true">{brand.first}</span>
+      {
+        brand.rest ? (
+          <span class="home-brand-rest" data-long={brand.rest.length > 8 ? "" : undefined} aria-hidden="true">
+            {brand.rest}
+          </span>
+        ) : null
+      }
+    </h1>
+    {copy.subtitle ? <p class="home-subtitle">{copy.subtitle}</p> : null}
+    <span class="home-rule" aria-hidden="true"></span>
+  </div>
+
+  <div class="home-card anim-rise-delay" data-has-photo={photo ? "" : undefined}>
+    {
+      photo ? (
+        <>
+          <img
+            class="home-card-photo"
+            {...imgAttrs(photo, { sizes: "(min-width: 1152px) 1120px, 100vw", priority: true, width: 1120, height: 800 })}
+            alt=""
+          />
+          <div class="home-card-veil" aria-hidden="true" />
+        </>
+      ) : null
+    }
+    <div class="home-card-body">
+      <p class="home-card-label">
+        <span class="home-card-dot" data-open={open ? "" : undefined} aria-hidden="true"></span>
+        {copy.label}
+      </p>
+      <h2 class="home-card-title">{copy.title}</h2>
+      <a href="/catalogo" class="btn-primary home-card-cta">
+        Ver catálogo
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14M13 6l6 6-6 6"></path>
+        </svg>
+      </a>
+      {
+        open ? null : (
+          <p class="home-card-closed" role="status">
+            Hoy no tomamos pedidos nuevos. Puedes ver el catálogo.
+          </p>
+        )
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .home-card-page {
+    max-width: 1120px;
+    padding: max(var(--space-6), env(safe-area-inset-top, 0px)) var(--space-3) var(--space-6);
+  }
+
+  @media (min-width: 768px) {
+    .home-card-page {
+      padding: var(--space-8) var(--space-6);
+    }
+  }
+
+  /* ---------- Marca, subtítulo y línea fina ---------- */
+  .home-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: var(--space-6);
+    text-align: center;
+    color: var(--color-ink);
+  }
+
+  .home-brand {
+    display: grid;
+    justify-items: center;
+    font-weight: 400;
+  }
+
+  .home-brand-first {
+    padding-left: 0.42em;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 300;
+    letter-spacing: 0.42em;
+    text-transform: uppercase;
+  }
+
+  .home-brand-rest,
+  .home-brand-first[data-solo] {
+    font-family: var(--font-display);
+    font-size: clamp(3.75rem, 19vw, 6.5rem);
+    font-style: italic;
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .home-brand-first[data-solo] {
+    padding-left: 0;
+    text-transform: none;
+  }
+
+  /* Nombres largos: la marca baja de tamaño para no ocupar toda la pantalla. */
+  .home-brand-rest[data-long] {
+    font-size: clamp(2.75rem, 12vw, 4.75rem);
+  }
+
+  .home-subtitle {
+    margin-top: var(--space-2);
+    font-size: var(--text-sm);
+    letter-spacing: 0.08em;
+    color: var(--color-ink-soft);
+  }
+
+  .home-rule {
+    width: 4rem;
+    margin-top: var(--space-5);
+    border-top: 1px solid var(--color-line);
+  }
+
+  /* ---------- Tarjeta ---------- */
+  .home-card {
+    position: relative;
+    display: flex;
+    min-height: 18rem;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--boutique-radius-xl, var(--radius-lg));
+    background: var(--color-surface);
+    box-shadow: var(--boutique-shadow, none);
+    color: var(--color-ink);
+  }
+
+  .home-card[data-has-photo] {
+    min-height: 22rem;
+    justify-content: flex-end;
+    background: var(--color-dark);
+    color: var(--color-on-dark);
+  }
+
+  @media (min-width: 768px) {
+    .home-card[data-has-photo] {
+      min-height: 26rem;
+    }
+  }
+
+  .home-card-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 25%;
+  }
+
+  /* Velo fijo: oscurece abajo, donde va el texto, para que cualquier foto se lea. */
+  .home-card-veil {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-dark) 82%, transparent) 0%,
+      color-mix(in srgb, var(--color-dark) 55%, transparent) 45%,
+      color-mix(in srgb, var(--color-dark) 20%, transparent) 100%
+    );
+  }
+
+  .home-card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-7) var(--space-6);
+  }
+
+  @media (min-width: 768px) {
+    .home-card-body {
+      padding: var(--space-8) 3.5rem;
+    }
+  }
+
+  .home-card-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .home-card-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-danger);
+  }
+
+  .home-card-dot[data-open] {
+    background: var(--color-ok);
+  }
+
+  .home-card-title {
+    max-width: 16ch;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 7vw, 3.25rem);
+    font-weight: 400;
+    line-height: 1.05;
+    text-wrap: pretty;
+  }
+
+  .home-card-cta {
+    min-height: 3.25rem;
+    margin-top: var(--space-2);
+    padding-inline: var(--space-6);
+  }
+
+  .home-card[data-has-photo] .home-card-cta {
+    border-color: color-mix(in srgb, var(--color-on-dark) 28%, transparent);
+  }
+
+  .home-card[data-has-photo] :focus-visible {
+    outline-color: var(--color-on-dark);
+  }
+
+  .home-card-cta svg {
+    transition: transform 300ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .home-card-cta:hover svg {
+      transform: translateX(3px);
+    }
+  }
+
+  .home-card-closed {
+    font-size: var(--text-sm);
+    opacity: 0.85;
+  }
+</style>

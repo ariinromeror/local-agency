@@ -1,0 +1,48 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHead from "../components/PageHead.astro";
+import { STORE } from "../data/store-catalog";
+---
+
+<BaseLayout title="Cookies" description={`Política de cookies de ${STORE.name}.`}>
+  <PageHead eyebrow="Legal" title="Cookies y medición" />
+  <article class="legal">
+    <h2>Las necesarias</h2>
+    <p>
+      Guardamos tu carrito y tu elección sobre las cookies en este dispositivo. Sin esto la tienda no
+      funciona bien.
+    </p>
+    <h2>Medir visitas (opcional)</h2>
+    <p>
+      Solo si aceptas, contamos las visitas de forma agregada: sin tu nombre, sin tu teléfono y sin
+      lo que hay en tu carrito. Sirve para saber si la web tiene visitas. Puedes rechazar y seguir
+      comprando igual.
+    </p>
+    <h2>Cambiar tu elección</h2>
+    <p>Puedes cambiarla cuando quieras con estos botones.</p>
+    <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+      <button type="button" id="cookie-accept-page" class="btn-primary px-5 text-sm">
+        Aceptar medición
+      </button>
+      <button type="button" id="cookie-reject-page" class="btn-secondary px-5 text-sm">
+        Solo lo necesario
+      </button>
+    </div>
+    <p id="cookie-saved" class="mt-3 hidden text-sm" role="status">Listo, guardamos tu elección.</p>
+  </article>
+</BaseLayout>
+
+<script>
+  const KEY = "hb_cookie_consent";
+  function set(v: "accepted" | "rejected") {
+    try {
+      localStorage.setItem(KEY, v);
+    } catch {
+      /* ignore */
+    }
+    document.dispatchEvent(new CustomEvent("hb:cookie-consent", { detail: v }));
+    document.getElementById("cookie-saved")?.classList.remove("hidden");
+  }
+  document.getElementById("cookie-accept-page")?.addEventListener("click", () => set("accepted"));
+  document.getElementById("cookie-reject-page")?.addEventListener("click", () => set("rejected"));
+</script>

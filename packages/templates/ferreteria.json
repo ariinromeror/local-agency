@@ -1,0 +1,47 @@
+{
+  "id": "ferreteria",
+  "label": "Ferretería / materiales",
+  "order_channel_default": "telegram_ops",
+  "booking_mode": "order",
+  "store": {
+    "name": "Ferretería del Pueblo",
+    "tagline": "Pide materiales; te avisamos para recoger.",
+    "hours": [{ "day": "Lunes a sábado", "hours": "08:00 – 18:00" }],
+    "addressLine": "Calle Comercio 12 (demo)"
+  },
+  "products": [
+    {
+      "sku": "FER-01",
+      "nombre": "Kit tornillería surtida",
+      "descripcion": "Paquete básico para casa.",
+      "precio": 5.0,
+      "moneda": "USD",
+      "categoria": "Fijación",
+      "opciones": ["Recoger", "Entrega zona"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Tornillos"
+    },
+    {
+      "sku": "FER-02",
+      "nombre": "Cinta aislante",
+      "descripcion": "Rollo estándar.",
+      "precio": 1.5,
+      "moneda": "USD",
+      "categoria": "Eléctrico",
+      "opciones": ["Negra", "Color"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Cinta"
+    },
+    {
+      "sku": "FER-03",
+      "nombre": "Cotización especial",
+      "descripcion": "Describe lo que necesitas; te respondemos precio.",
+      "precio": 0,
+      "moneda": "USD",
+      "categoria": "Cotización",
+      "opciones": ["Hoy", "Esta semana"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Cotización"
+    }
+  ]
+}

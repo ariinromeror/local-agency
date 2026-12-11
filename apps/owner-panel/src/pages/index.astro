@@ -1,0 +1,91 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+---
+
+<PanelLayout title="Inicio" nav="inicio">
+  <StatusBands />
+  <p id="home-hello" class="t-body mb-4 break-words text-[var(--color-ink-soft)]"></p>
+  <p id="home-status" class="t-secondary">Cargando…</p>
+
+  <div id="home-content" hidden class="grid gap-4 lg:grid-cols-3 lg:items-start">
+    <!-- Resumen del día: una franja, no una tarjeta grande. -->
+    <section
+      aria-labelledby="home-today-title"
+      class="card flex flex-wrap items-center justify-between gap-x-4 gap-y-1 lg:col-start-3 lg:row-start-1"
+    >
+      <div class="min-w-0">
+        <h2 id="home-today-title" class="t-secondary">Hoy</h2>
+        <p id="home-today" class="num text-xl font-semibold leading-snug"></p>
+      </div>
+      <a id="home-see-sales" href="/ventas" class="link inline-flex min-h-11 items-center">
+        Ver ventas
+      </a>
+    </section>
+
+    <!-- Poco stock: borde rojo (no amarillo), solo si hay productos bajos. -->
+    <section
+      id="home-low"
+      hidden
+      aria-labelledby="home-low-title"
+      class="card border-[var(--color-danger)] lg:col-span-2 lg:col-start-1"
+    >
+      <h2 id="home-low-title" class="sr-only">Poco stock</h2>
+      <p id="home-low-text" class="t-body font-semibold break-words"></p>
+      <a href="/catalogo" class="link mt-2 inline-flex min-h-11 items-center">Ver en Catálogo</a>
+    </section>
+
+    <!-- Pedidos nuevos: lo que espera una acción. El número se resalta solo si hay pedidos. -->
+    <section
+      aria-labelledby="home-new-title"
+      class="list-frame lg:col-span-2 lg:col-start-1 lg:row-span-2 lg:row-start-1"
+    >
+      <div class="flex items-center justify-between gap-3 p-4">
+        <h2 id="home-new-title" class="t-heading">Pedidos nuevos</h2>
+        <p id="home-new-count" class="mark num text-xl font-semibold leading-none"></p>
+      </div>
+      <p id="home-new-empty" hidden class="t-secondary p-4">
+        No hay pedidos nuevos. Cuando llegue uno, aparece aquí.
+      </p>
+      <ul id="home-new-list" class="divide-y divide-[var(--color-line)] empty:hidden"></ul>
+      <a
+        id="home-see-all"
+        href="/pedidos"
+        hidden
+        class="link flex min-h-12 items-center px-4 focus-visible:bg-[var(--color-accent-soft)] focus-visible:outline-offset-[-3px]"
+      >
+        Ver todos
+      </a>
+    </section>
+
+    <section
+      id="push-card"
+      aria-labelledby="push-title"
+      class="card lg:col-start-3"
+    >
+      <h2 id="push-title" class="t-heading">Recibe avisos de tus pedidos</h2>
+      <p id="push-text" class="t-secondary mt-2"></p>
+      <ol id="push-steps" hidden class="t-secondary mt-3 list-decimal space-y-1 pl-6"></ol>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button id="push-install" type="button" hidden class="btn">Instalar</button>
+        <button id="push-enable" type="button" hidden class="btn btn-primary">Activar avisos</button>
+        <button id="push-test" type="button" hidden class="btn">Probar aviso</button>
+        <button id="push-disable" type="button" hidden class="btn">Desactivar avisos</button>
+      </div>
+      <p id="push-status" aria-live="polite" class="t-secondary mt-3 min-h-6"></p>
+      <div id="push-help" hidden class="t-secondary mt-3 space-y-1 border-t pt-3"></div>
+    </section>
+  </div>
+</PanelLayout>
+
+<style>
+  /* Sin pedidos nuevos no hay nada que resaltar: el amarillo es solo para lo que espera acción. */
+  section:has(#home-new-empty:not([hidden])) #home-new-count {
+    background: none;
+  }
+</style>
+
+<script>
+  import { initHome } from "../lib/home-app";
+  void initHome();
+</script>

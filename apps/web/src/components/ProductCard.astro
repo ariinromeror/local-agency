@@ -1,0 +1,1023 @@
+---
+/**
+ * Tarjeta compacta del catálogo (2 columnas en móvil).
+ * Toda la tarjeta abre una ficha centrada con la descripción, las opciones y
+ * «Añadir al carrito». La ficha vive dentro de la tarjeta para que los scripts
+ * que buscan `.add-to-cart`, `.product-option-select` y los `data-*` sigan
+ * funcionando sin cambios.
+ */
+import {
+  STORE,
+  formatPrice,
+  unitPrice,
+  type StoreProduct,
+} from "../data/store-catalog";
+import { photosForColor } from "../lib/gallery";
+import {
+  firstAvailableOption,
+  isColorSoldOut,
+  isSoldOut,
+} from "../lib/option-chips";
+import { imgAttrs } from "../lib/photo-attrs";
+import { galleryImages } from "../lib/product-image";
+import { whatsappHref } from "../lib/store-info";
+
+interface Props {
+  product: StoreProduct;
+  /** Las primeras tarjetas se cargan de inmediato; el resto, al acercarse. */
+  priority?: boolean;
+}
+
+const { product, priority = false } = Astro.props;
+const photos = galleryImages(product);
+const image = photos[0] ?? "";
+const CARD_SIZES = "(min-width: 1024px) 25vw, 50vw";
+const SHEET_SIZES = "(min-width: 768px) 480px, 100vw";
+const cardImg = imgAttrs(image, {
+  sizes: CARD_SIZES,
+  priority,
+  width: 800,
+  height: 800,
+});
+const price = formatPrice(unitPrice(product), product.moneda);
+const wasPrice =
+  product.precioOferta !== undefined && product.precioOferta < product.precio
+    ? formatPrice(product.precio, product.moneda)
+    : null;
+const priceLabel = wasPrice ? `Antes ${wasPrice}, ahora ${price}` : undefined;
+const optionsJson = JSON.stringify(product.opciones);
+const optionLabelId = `opt-label-${product.sku}`;
+const optionInputId = `opt-value-${product.sku}`;
+const sheetId = `sheet-${product.sku}`;
+const sheetTitleId = `sheet-title-${product.sku}`;
+const soldOut = product.opcionesAgotadas ?? [];
+const defaultOption = firstAvailableOption(product.opciones, soldOut);
+// Productos con colores: dos filas (Color y Talla). Sin colores, la fila única de siempre.
+const colores = product.colores ?? [];
+const tallas = product.tallas ?? [];
+const hasColors = colores.length > 0;
+const fotosPorColor = product.fotosPorColor ?? {};
+const firstColor =
+  colores.find((c) => !isColorSoldOut(soldOut, c, tallas)) ?? colores[0] ?? "";
+const defaultSize = hasColors
+  ? firstAvailableOption(
+      tallas,
+      tallas.filter((t) => isSoldOut(soldOut, firstColor, t)),
+    )
+  : "";
+const shownPhotos = new Set(
+  hasColors
+    ? photosForColor({ imagenes: photos, fotosPorColor }, firstColor)
+    : photos,
+);
+const photoColor = (src: string) =>
+  Object.entries(fotosPorColor).find(([, list]) => list.includes(src))?.[0] ??
+  "";
+const wa = whatsappHref(STORE.whatsapp);
+// Solo se atenúa el precio del snapshot cuando hay un catálogo en vivo al que
+// esperar; si no, no hay nada que esperar y el precio debe verse nítido.
+const livePending = Boolean(import.meta.env.PUBLIC_CATALOG_URL) ? "1" : undefined;
+---
+
+<article
+  class="product-card card"
+  data-category={product.categoria}
+  data-sku={product.sku}
+  data-price={String(unitPrice(product))}
+  data-regular={String(product.precio)}
+  data-name={product.nombre}
+  data-options={optionsJson}
+  data-colors={hasColors ? "1" : undefined}
+  data-sold-out={hasColors ? JSON.stringify(soldOut) : undefined}
+  data-live-pending={livePending}
+>
+  <button
+    type="button"
+    class="product-open"
+    aria-haspopup="dialog"
+    aria-controls={sheetId}
+  >
+    <span class="product-photo">
+      <img {...cardImg} alt="" />
+      <span class="badge product-soldout" data-tone="muted" data-badge-soldout hidden>
+        Agotado
+      </span>
+    </span>
+    <span class="product-meta">
+      <span class="product-card__title">{product.nombre}</span>
+      <span class="product-row">
+        <span class="price-box" role={priceLabel ? "img" : undefined} aria-label={priceLabel}>
+          {wasPrice ? <s class="price-was" data-was aria-hidden="true">{wasPrice}</s> : null}
+          <span class="product-card__price price" aria-hidden={wasPrice ? "true" : undefined}>{price}</span>
+        </span>
+        <span class="product-plus" aria-hidden="true" data-plus>
+          <svg class="icon-plus" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          <svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m5 12.5 4.5 4.5L19 7.5"></path>
+          </svg>
+        </span>
+      </span>
+    </span>
+  </button>
+
+  <span class="sr-only" role="status" aria-live="polite" data-card-status></span>
+
+  <dialog id={sheetId} class="product-sheet" aria-labelledby={sheetTitleId}>
+    <div class="sheet-panel">
+      <button type="button" class="sheet-close" aria-label="Cerrar" data-close-sheet>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+      <div class="sheet-scroll">
+        {
+          photos.length === 1 ? (
+            <img
+              class="sheet-photo"
+              {...imgAttrs(image, { sizes: SHEET_SIZES, priority: false, width: 800, height: 600 })}
+              alt={product.imagenAlt}
+            />
+          ) : (
+            <div class="sheet-gallery" data-gallery>
+              <div
+                class="sheet-gallery__track"
+                role="group"
+                aria-label={`Fotos de ${product.nombre}`}
+                tabindex="0"
+                data-gallery-track
+              >
+                {photos.map((src, i) => (
+                  <img
+                    class="sheet-gallery__slide"
+                    {...imgAttrs(src, { sizes: SHEET_SIZES, priority: false, width: 800, height: 600 })}
+                    data-gallery-slide
+                    data-photo-src={src}
+                    data-photo-color={photoColor(src)}
+                    data-alt={product.imagenAlt}
+                    hidden={!shownPhotos.has(src)}
+                    alt={`${product.imagenAlt} (foto ${i + 1} de ${photos.length})`}
+                  />
+                ))}
+              </div>
+              <div class="sheet-gallery__dots">
+                {photos.map((_, i) => (
+                  <button
+                    type="button"
+                    class="sheet-gallery__dot"
+                    hidden={i >= shownPhotos.size}
+                    aria-label={`Foto ${i + 1} de ${photos.length}`}
+                    aria-current={i === 0 ? "true" : undefined}
+                    data-gallery-dot={i}
+                  />
+                ))}
+              </div>
+            </div>
+          )
+        }
+        <div class="sheet-body">
+          <div class="sheet-head">
+            <h2 id={sheetTitleId} class="sheet-title">{product.nombre}</h2>
+            <p class="price-box sheet-price-box" role={priceLabel ? "img" : undefined} aria-label={priceLabel}>
+              {wasPrice ? <s class="price-was" data-was aria-hidden="true">{wasPrice}</s> : null}
+              <span class="product-card__price price sheet-price" aria-hidden={wasPrice ? "true" : undefined}>{price}</span>
+            </p>
+          </div>
+          {product.descripcion ? <p class="sheet-desc">{product.descripcion}</p> : null}
+          {
+            hasColors && (
+              <div class="product-card__option">
+                <p id={`color-label-${product.sku}`} class="sheet-label">
+                  Color
+                </p>
+                <input type="hidden" class="product-color-input" value={firstColor} />
+                <div
+                  class="product-option-chips"
+                  role="radiogroup"
+                  aria-labelledby={`color-label-${product.sku}`}
+                >
+                  {colores.map((c) => {
+                    const out = isColorSoldOut(soldOut, c, tallas);
+                    const on = c === firstColor;
+                    return (
+                      <button
+                        type="button"
+                        class:list={["product-option-chip", "product-color-chip", on ? "is-selected" : ""]}
+                        role="radio"
+                        aria-checked={on ? "true" : "false"}
+                        data-value={c}
+                      >
+                        {c}
+                        {out ? <span class="product-option-out"> agotado</span> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )
+          }
+          {
+            hasColors && tallas.length > 0 && (
+              <div class="product-card__option">
+                <p id={`size-label-${product.sku}`} class="sheet-label">
+                  Talla
+                </p>
+                <input type="hidden" class="product-size-input" value={defaultSize} />
+                <div
+                  class="product-option-chips"
+                  role="radiogroup"
+                  aria-labelledby={`size-label-${product.sku}`}
+                >
+                  {tallas.map((t) => {
+                    const out = isSoldOut(soldOut, firstColor, t);
+                    const on = t === defaultSize;
+                    return (
+                      <button
+                        type="button"
+                        class:list={["product-option-chip", "product-size-chip", on ? "is-selected" : ""]}
+                        role="radio"
+                        aria-checked={on ? "true" : "false"}
+                        aria-disabled={out ? "true" : undefined}
+                        disabled={out}
+                        data-value={t}
+                      >
+                        {t}
+                        {out ? <span class="product-option-out"> agotada</span> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )
+          }
+          {
+            !hasColors && product.opciones.length > 0 && (
+              <div class="product-card__option">
+                <p id={optionLabelId} class="sheet-label">
+                  Elige una opción
+                </p>
+                <input
+                  type="hidden"
+                  id={optionInputId}
+                  class="product-option-select"
+                  data-sku={product.sku}
+                  value={defaultOption}
+                  aria-labelledby={optionLabelId}
+                />
+                <div
+                  class="product-option-chips"
+                  role="radiogroup"
+                  aria-labelledby={optionLabelId}
+                >
+                  {product.opciones.map((opt) => {
+                    const out = soldOut.includes(opt);
+                    const on = opt === defaultOption;
+                    return (
+                      <button
+                        type="button"
+                        class:list={["product-option-chip", on ? "is-selected" : ""]}
+                        role="radio"
+                        aria-checked={on ? "true" : "false"}
+                        aria-disabled={out ? "true" : undefined}
+                        disabled={out}
+                        data-value={opt}
+                        data-sku={product.sku}
+                      >
+                        {opt}
+                        {out ? <span class="product-option-out"> agotada</span> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )
+          }
+          <p class="sheet-soldout" role="note" data-soldout-note hidden>
+            Hoy se agotó.{" "}
+            {
+              wa ? (
+                <a href={wa} target="_blank" rel="noopener noreferrer" class="link">
+                  Escríbenos por WhatsApp
+                </a>
+              ) : (
+                "Vuelve mañana."
+              )
+            }
+          </p>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button
+          type="button"
+          class="add-to-cart btn-primary sheet-add"
+          data-sku={product.sku}
+        >
+          Añadir al carrito
+        </button>
+      </div>
+    </div>
+  </dialog>
+</article>
+
+<style>
+  /* ---------- Tarjeta ---------- */
+  .product-card {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    flex-direction: column;
+    overflow: hidden;
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) ease;
+  }
+
+  .product-open {
+    display: flex;
+    flex: 1;
+    width: 100%;
+    flex-direction: column;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .product-photo {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: var(--color-line);
+  }
+
+  .product-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition:
+      transform 400ms var(--ease-out),
+      opacity var(--dur-fast) ease;
+  }
+
+  .product-soldout {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+  }
+
+  .product-meta {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3) var(--space-4);
+  }
+
+  .product-card__title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
+
+  .product-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-top: auto;
+  }
+
+  .price-box {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+  }
+
+  .price-was {
+    font-size: var(--text-sm);
+    color: var(--color-ink-soft);
+    text-decoration: line-through;
+  }
+
+  .product-row .product-card__price {
+    font-size: var(--text-base);
+    color: var(--color-ink);
+  }
+
+  .product-plus {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--color-field-line);
+    border-radius: var(--radius-pill);
+    color: var(--color-ink);
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease;
+  }
+
+  .product-plus .icon-check,
+  .product-plus.is-added .icon-plus {
+    display: none;
+  }
+
+  .product-plus.is-added .icon-check {
+    display: block;
+  }
+
+  .product-plus.is-added {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-surface);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .product-card:hover {
+      border-color: var(--color-ink-soft);
+    }
+    .product-open:hover .product-photo img {
+      transform: scale(1.03);
+    }
+    .product-open:hover .product-plus {
+      border-color: var(--color-ink);
+      background: var(--color-ink);
+      color: var(--color-surface);
+    }
+  }
+
+  .product-card:has(.product-open:active) {
+    transform: scale(0.985);
+  }
+
+  .product-open:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .product-card[data-unavailable="1"] .product-photo img {
+    opacity: 0.5;
+  }
+
+  .product-card[data-unavailable="1"] .product-plus {
+    display: none;
+  }
+
+  /* Atenúa el precio del snapshot mientras llega el catálogo en vivo, para que
+     un número viejo nunca parpadee antes del real. Solo opacidad, sin desenfoque. */
+  .product-card[data-live-pending="1"] .product-card__price {
+    opacity: 0.35;
+    transition: opacity 0.15s ease;
+  }
+
+  /* ---------- Ficha: tarjeta centrada en todas las pantallas ----------
+     Foto y texto se desplazan por dentro; «Añadir» queda siempre a la vista. */
+  .product-sheet {
+    --sheet-max-h: min(calc(100dvh - 2rem), 46rem);
+    position: fixed;
+    inset: 0;
+    width: min(28rem, calc(100% - 2rem));
+    max-width: none;
+    height: fit-content;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+    /* Al cerrar es más rápida que al abrir. */
+    transition:
+      transform 160ms var(--ease-out),
+      opacity 140ms ease,
+      overlay 160ms allow-discrete,
+      display 160ms allow-discrete;
+  }
+
+  .product-sheet[open] {
+    opacity: 1;
+    transform: none;
+    transition:
+      transform 280ms var(--ease-out),
+      opacity 200ms ease,
+      overlay 280ms allow-discrete,
+      display 280ms allow-discrete;
+  }
+
+  @starting-style {
+    .product-sheet[open] {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+
+  .product-sheet::backdrop {
+    background: color-mix(in srgb, var(--color-dark) 72%, transparent);
+    opacity: 0;
+    transition:
+      opacity 180ms ease,
+      overlay 180ms allow-discrete,
+      display 180ms allow-discrete;
+  }
+
+  .product-sheet[open]::backdrop {
+    opacity: 1;
+    transition-duration: 260ms;
+  }
+
+  @starting-style {
+    .product-sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .sheet-panel {
+    position: relative;
+    display: flex;
+    max-height: var(--sheet-max-h);
+    flex-direction: column;
+  }
+
+  .sheet-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sheet-photo {
+    width: 100%;
+    max-height: 36dvh;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background: var(--color-line);
+  }
+
+  /* Galería: la misma caja que una foto sola, que se desliza hacia los lados y se ajusta a cada foto. */
+  .sheet-gallery {
+    position: relative;
+  }
+
+  .sheet-gallery__track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    aspect-ratio: 4 / 3;
+    max-height: 36dvh;
+    width: 100%;
+    background: var(--color-line);
+  }
+
+  .sheet-gallery__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sheet-gallery__slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    scroll-snap-align: start;
+  }
+
+  .sheet-gallery__slide[hidden],
+  .sheet-gallery__dot[hidden] {
+    display: none;
+  }
+
+  .sheet-gallery__dots {
+    position: absolute;
+    inset-inline: 0;
+    bottom: var(--space-2);
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  /* Zona táctil de 24 px; el punto que se ve es más chico. */
+  .sheet-gallery__dot {
+    position: relative;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .sheet-gallery__dot::after {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.55);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+  }
+
+  .sheet-gallery__dot[aria-current="true"]::after {
+    background: #fff;
+  }
+
+  .sheet-actions {
+    flex: none;
+    padding: var(--space-4) var(--space-5) var(--space-5);
+    border-top: 1px solid var(--color-line);
+    background: var(--color-surface);
+  }
+
+  /* Agotado: no hay botón que mostrar, la barra de abajo sobra. */
+  .sheet-actions:has(.add-to-cart[hidden]) {
+    display: none;
+  }
+
+  .sheet-close {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .sheet-close:active {
+    transform: scale(0.95);
+  }
+
+  .sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-5);
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .sheet-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+    font-weight: 700;
+  }
+
+  .sheet-price {
+    flex: none;
+    font-size: var(--text-xl);
+  }
+
+  .sheet-desc {
+    max-width: 65ch;
+    color: var(--color-ink-soft);
+  }
+
+  .sheet-label {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .product-option-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .product-option-chip {
+    min-height: var(--tap-min);
+    max-width: 100%;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease,
+      color var(--dur-fast) ease,
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .product-option-chip:disabled {
+    border-style: dashed;
+    color: var(--color-ink-soft);
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .product-option-chip:disabled:active {
+    transform: none;
+  }
+
+  .product-option-out {
+    font-weight: 500;
+  }
+
+  .product-option-chip:active {
+    transform: scale(0.97);
+  }
+
+  .product-option-chip.is-selected {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-surface);
+  }
+
+  .product-option-chip:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .sheet-soldout {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-canvas);
+    font-weight: 500;
+  }
+
+  .sheet-add {
+    width: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .product-sheet,
+    .product-sheet[open] {
+      transform: none;
+    }
+    .product-open:hover .product-photo img,
+    .product-card:has(.product-open:active) {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  import { applyOverlay, subscribeLiveCatalog } from "../lib/live-catalog";
+  import { purchaseControl } from "../lib/product-availability";
+  import { PRICE_LOCALE } from "../lib/price-locale";
+  import { dotIndex, photosForColor } from "../lib/gallery";
+  import { firstAvailableOption, isSoldOut } from "../lib/option-chips";
+
+  const moneyFmt = new Intl.NumberFormat(PRICE_LOCALE, {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+  });
+
+  // Galería de fotos de la ficha: el punto activo sigue lo que se desliza y tocar un punto va a esa foto.
+  for (const gallery of document.querySelectorAll<HTMLElement>("[data-gallery]")) {
+    const track = gallery.querySelector<HTMLElement>("[data-gallery-track]");
+    const dots = [...gallery.querySelectorAll<HTMLButtonElement>("[data-gallery-dot]")];
+    if (!track || dots.length === 0) continue;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    track.addEventListener(
+      "scroll",
+      () => {
+        const now = dotIndex(track.scrollLeft, track.clientWidth, dots.length);
+        dots.forEach((dot, i) => {
+          if (i === now) dot.setAttribute("aria-current", "true");
+          else dot.removeAttribute("aria-current");
+        });
+      },
+      { passive: true },
+    );
+    dots.forEach((dot, i) =>
+      dot.addEventListener("click", () =>
+        track.scrollTo({
+          left: i * track.clientWidth,
+          behavior: reduced.matches ? "auto" : "smooth",
+        }),
+      ),
+    );
+  }
+
+  function clearPending(cards: HTMLElement[]) {
+    for (const card of cards) delete card.dataset.livePending;
+  }
+
+  const pendingCards = [
+    ...document.querySelectorAll<HTMLElement>('.product-card[data-live-pending="1"]'),
+  ];
+  // Red de seguridad: nunca dejar el precio atenuado para siempre si el
+  // catálogo en vivo falla o no responde (subscribeLiveCatalog no avisa de
+  // errores; el tiempo límite de fetchLiveCatalog es de 3000 ms).
+  if (pendingCards.length > 0) {
+    setTimeout(() => clearPending(pendingCards), 3500);
+  }
+
+  subscribeLiveCatalog((live) => {
+    const cards = [...document.querySelectorAll<HTMLElement>(".product-card[data-sku]")];
+    const base = cards.map((c) => ({
+      sku: c.dataset.sku ?? "",
+      precio: Number(c.dataset.price),
+    }));
+    const bySku = new Map(applyOverlay(base, live).map((p) => [p.sku, p]));
+    for (const card of cards) {
+      const item = bySku.get(card.dataset.sku ?? "");
+      if (!item) continue;
+      card.dataset.price = String(item.precio);
+      // Sin oferta vigente en vivo, se quita el precio tachado.
+      if (item.precio >= Number(card.dataset.regular ?? item.precio)) {
+        for (const was of card.querySelectorAll("[data-was]")) was.remove();
+      }
+      for (const priceEl of card.querySelectorAll(".product-card__price")) {
+        priceEl.textContent = moneyFmt.format(item.precio);
+      }
+      const control = purchaseControl(item.disponible);
+      const btn = card.querySelector<HTMLButtonElement>(".add-to-cart");
+      const badge = card.querySelector<HTMLElement>("[data-badge-soldout]");
+      const note = card.querySelector<HTMLElement>("[data-soldout-note]");
+      if (btn) btn.hidden = !control.showBuyButton;
+      if (badge) badge.hidden = control.badge === null;
+      if (note) note.hidden = control.badge === null;
+      if (control.badge) card.dataset.unavailable = "1";
+      else delete card.dataset.unavailable;
+    }
+    clearPending(cards);
+  });
+
+  function wireOptionChips(root: ParentNode = document) {
+    for (const group of root.querySelectorAll(".product-option-chips")) {
+      const card = group.closest(".product-card");
+      // Los productos con colores tienen su propio cableado (wireColorChips).
+      if (!card || card.hasAttribute("data-colors")) continue;
+      const input = card.querySelector<HTMLInputElement>("input.product-option-select");
+      const chips = group.querySelectorAll<HTMLButtonElement>(".product-option-chip");
+      for (const chip of chips) {
+        chip.addEventListener("click", () => {
+          const value = chip.dataset.value ?? "";
+          if (input) input.value = value;
+          for (const other of chips) {
+            const on = other === chip;
+            other.classList.toggle("is-selected", on);
+            other.setAttribute("aria-checked", on ? "true" : "false");
+          }
+        });
+      }
+    }
+  }
+  wireOptionChips();
+  document.addEventListener("astro:page-load", () => wireOptionChips());
+
+  /**
+   * Productos con colores: elegir un color cambia las fotos que se ven y marca agotadas las tallas de
+   * ese color; si la talla elegida se agotó, pasa a la primera que quede.
+   */
+  function wireColorChips() {
+    for (const card of document.querySelectorAll<HTMLElement>(".product-card[data-colors]")) {
+      const soldOut: string[] = JSON.parse(card.dataset.soldOut ?? "[]");
+      const colorInput = card.querySelector<HTMLInputElement>("input.product-color-input");
+      const sizeInput = card.querySelector<HTMLInputElement>("input.product-size-input");
+      const colorChips = [...card.querySelectorAll<HTMLButtonElement>(".product-color-chip")];
+      const sizeChips = [...card.querySelectorAll<HTMLButtonElement>(".product-size-chip")];
+      const tallas = sizeChips.map((c) => c.dataset.value ?? "");
+      const slides = [...card.querySelectorAll<HTMLImageElement>("[data-gallery-slide]")];
+      const dots = [...card.querySelectorAll<HTMLButtonElement>("[data-gallery-dot]")];
+      const track = card.querySelector<HTMLElement>("[data-gallery-track]");
+      const fotosPorColor: Record<string, string[]> = {};
+      for (const slide of slides) {
+        const c = slide.dataset.photoColor ?? "";
+        if (c) (fotosPorColor[c] ??= []).push(slide.dataset.photoSrc ?? "");
+      }
+
+      function select(chips: HTMLButtonElement[], value: string) {
+        for (const chip of chips) {
+          const on = chip.dataset.value === value;
+          chip.classList.toggle("is-selected", on);
+          chip.setAttribute("aria-checked", on ? "true" : "false");
+        }
+      }
+
+      function showColor(color: string) {
+        if (colorInput) colorInput.value = color;
+        select(colorChips, color);
+        // Tallas: las agotadas de este color se apagan; si la elegida se apagó, la primera que quede.
+        for (const chip of sizeChips) {
+          const out = isSoldOut(soldOut, color, chip.dataset.value ?? "");
+          chip.disabled = out;
+          if (out) chip.setAttribute("aria-disabled", "true");
+          else chip.removeAttribute("aria-disabled");
+          chip.querySelector(".product-option-out")?.remove();
+          if (out) {
+            const tag = document.createElement("span");
+            tag.className = "product-option-out";
+            tag.textContent = " agotada";
+            chip.append(tag);
+          }
+        }
+        if (sizeInput) {
+          const current = sizeInput.value;
+          const stillOk = current !== "" && !isSoldOut(soldOut, color, current);
+          const next = stillOk
+            ? current
+            : firstAvailableOption(
+                tallas,
+                tallas.filter((t) => isSoldOut(soldOut, color, t)),
+              );
+          sizeInput.value = next;
+          select(sizeChips, next);
+        }
+        // Fotos: las de este color y las de «Todos».
+        if (slides.length > 1) {
+          const shown = new Set(
+            photosForColor(
+              { imagenes: slides.map((s) => s.dataset.photoSrc ?? ""), fotosPorColor },
+              color,
+            ),
+          );
+          let n = 0;
+          const total = shown.size;
+          for (const slide of slides) {
+            const on = shown.has(slide.dataset.photoSrc ?? "");
+            slide.hidden = !on;
+            if (on) {
+              n += 1;
+              slide.alt = `${slide.dataset.alt ?? ""} (foto ${n} de ${total})`;
+            }
+          }
+          dots.forEach((dot, i) => {
+            dot.hidden = i >= total;
+            dot.setAttribute("aria-label", `Foto ${i + 1} de ${total}`);
+            if (i === 0) dot.setAttribute("aria-current", "true");
+            else dot.removeAttribute("aria-current");
+          });
+          if (track) track.scrollLeft = 0;
+        }
+      }
+
+      for (const chip of colorChips) {
+        chip.addEventListener("click", () => showColor(chip.dataset.value ?? ""));
+      }
+      for (const chip of sizeChips) {
+        chip.addEventListener("click", () => {
+          const value = chip.dataset.value ?? "";
+          if (sizeInput) sizeInput.value = value;
+          select(sizeChips, value);
+        });
+      }
+    }
+  }
+  wireColorChips();
+
+  /** Abre y cierra la hoja de cada tarjeta. Esc y el foco los maneja el <dialog>. */
+  function wireDialogs() {
+    for (const card of document.querySelectorAll<HTMLElement>(".product-card")) {
+      const dialog = card.querySelector<HTMLDialogElement>("dialog.product-sheet");
+      const opener = card.querySelector<HTMLButtonElement>(".product-open");
+      if (!dialog || !opener) continue;
+      opener.addEventListener("click", () => {
+        if (!dialog.open) dialog.showModal();
+      });
+      // Un toque en el fondo oscuro cierra (el fondo reporta al <dialog>).
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+      for (const close of dialog.querySelectorAll("[data-close-sheet]")) {
+        close.addEventListener("click", () => dialog.close());
+      }
+    }
+  }
+  wireDialogs();
+</script>

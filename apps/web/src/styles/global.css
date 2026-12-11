@@ -1,0 +1,539 @@
+@import "tailwindcss";
+@import "./theme-boutique.css";
+@import "./fonts-looks.css";
+
+/**
+ * Design tokens de la tienda — ver apps/web/DESIGN.md.
+ * REGLA DE CONTRASTE (no negociable):
+ * - --color-ink / ink-soft → SOLO sobre canvas o surface claros.
+ * - Sobre --color-dark → SOLO --color-on-dark / on-dark-soft.
+ * - Botón accent → texto --color-accent-text (nunca ink sobre accent oscuro).
+ * - El acento solo en botones primarios; los enlaces van en tinta (.link).
+ * Los colores del rubro llegan desde el tema (lib/theme.ts); el resto es común.
+ */
+
+@theme {
+  --font-display: "Bricolage Grotesque", "Segoe UI", sans-serif;
+  --font-body: "Instrument Sans", "Segoe UI", sans-serif;
+
+  --color-ink: #1d1d1f;
+  --color-ink-soft: #6e6e73;
+  --color-canvas: #f5f5f7;
+  --color-surface: #ffffff;
+  --color-line: #d2d2d7;
+  --color-accent: #0071e3;
+  --color-accent-text: #ffffff;
+  --color-dark: #1d1d1f;
+  --color-on-dark: #f5f5f7;
+  --color-on-dark-soft: rgb(245 245 247 / 0.72);
+  /* comunes a todos los rubros */
+  --color-ok: #067647;
+  --color-danger: #b42318;
+  --color-field-line: color-mix(
+    in srgb,
+    var(--color-ink) 52%,
+    var(--color-surface)
+  );
+
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: clamp(1.625rem, 1.3rem + 1.4vw, 2rem);
+  --text-2xl--line-height: 1.15;
+  --text-3xl: clamp(2rem, 1.4rem + 3vw, 3.25rem);
+  --text-3xl--line-height: 1.05;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --tap-min: 2.75rem;
+  --dur-fast: 160ms;
+  --header-h: 4.25rem;
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Barra inferior del celular (MobileNav). `--bottom-ui` es lo que ocupa abajo:
+     cero desde 640px. Lo fijo abajo (cookies, avisos) se apoya encima. */
+  --tab-bar-h: 3.75rem;
+  --bottom-ui: 0px;
+}
+
+@media (max-width: 639.98px) {
+  :root {
+    --bottom-ui: calc(var(--tab-bar-h) + env(safe-area-inset-bottom));
+  }
+}
+
+/* Reglas base en capa: los componentes y las utilidades pueden afinarlas. */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scrollbar-color: color-mix(in srgb, var(--color-ink) 28%, transparent)
+      var(--color-canvas);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    /* El final de la página no queda debajo de la barra inferior del celular. */
+    padding-bottom: var(--bottom-ui);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    color: var(--color-ink);
+    background: var(--color-canvas);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 32%, transparent);
+    color: var(--color-ink);
+  }
+
+  input,
+  select,
+  textarea {
+    caret-color: var(--color-accent);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .surface-dark :focus-visible {
+    outline-color: var(--color-on-dark);
+  }
+
+  /* Bandas oscuras: forzar texto claro en hijos tipográficos habituales */
+  .surface-dark {
+    background: var(--color-dark);
+    color: var(--color-on-dark);
+  }
+
+  .surface-dark a,
+  .surface-dark p,
+  .surface-dark h1,
+  .surface-dark h2,
+  .surface-dark h3,
+  .surface-dark span,
+  .surface-dark li {
+    color: inherit;
+  }
+
+  .surface-dark .muted {
+    color: var(--color-on-dark-soft);
+  }
+
+  /* Con una hoja o diálogo abierto, la página de atrás no se desplaza. */
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-rise {
+  animation: rise-in 0.8s var(--ease-out) 0.1s both;
+}
+
+.anim-rise-delay {
+  animation: rise-in 0.8s var(--ease-out) 0.22s both;
+}
+
+.anim-rise-delay-2 {
+  animation: rise-in 0.8s var(--ease-out) 0.34s both;
+}
+
+/*
+ * Paso suave entre páginas (View Transitions entre documentos). La página que se va
+ * se difumina y se apaga; la que llega sube un poco. La cabecera queda quieta.
+ * Navegadores sin soporte navegan normal.
+ */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: page-out 380ms var(--ease-out) both;
+}
+
+::view-transition-new(root) {
+  animation: page-in 560ms var(--ease-out) 80ms both;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(tab-bar) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-out);
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    filter: blur(12px);
+    transform: scale(1.02);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@layer components {
+  /* ---------- Botones ---------- */
+
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--tap-min);
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-md);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease,
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .btn-primary {
+    border: 1px solid transparent;
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--color-field-line);
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--color-accent) 88%, #000);
+    }
+    .btn-secondary:hover {
+      border-color: var(--color-ink);
+    }
+  }
+
+  .btn-primary:active,
+  .btn-secondary:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary:disabled,
+  .btn-primary[aria-disabled="true"],
+  .btn-secondary:disabled,
+  .btn-secondary[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ---------- Superficies y texto ---------- */
+
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+  }
+
+  .link {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    transition: text-decoration-color var(--dur-fast) ease;
+  }
+
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .price {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  /* ---------- Formularios ---------- */
+
+  .field {
+    display: block;
+    width: 100%;
+    min-height: var(--tap-min);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-field-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    line-height: 1.4;
+    transition: border-color var(--dur-fast) ease;
+  }
+
+  .field::placeholder {
+    color: var(--color-ink-soft);
+  }
+
+  .field:focus-visible {
+    border-color: var(--color-ink);
+  }
+
+  .field[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-right: var(--space-2);
+    border-radius: 9999px;
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  .field-error {
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    font-weight: 500;
+    color: var(--color-danger);
+  }
+
+  /* ---------- Páginas de texto (nosotros, preguntas, legales, cita) ---------- */
+
+  .page-head {
+    max-width: 40rem;
+    margin-bottom: var(--space-8);
+  }
+
+  .page-eyebrow {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+
+  .page-title {
+    margin-top: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--text-3xl);
+    line-height: var(--text-3xl--line-height);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--color-ink);
+  }
+
+  .page-lede {
+    margin-top: var(--space-3);
+    color: var(--color-ink-soft);
+  }
+
+  .legal {
+    max-width: 40rem;
+    color: var(--color-ink-soft);
+  }
+
+  .legal h2 {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .legal p + p,
+  .legal ul {
+    margin-top: var(--space-3);
+  }
+
+  .legal ul {
+    list-style: disc;
+    padding-left: var(--space-5);
+  }
+
+  .legal li + li {
+    margin-top: var(--space-2);
+  }
+
+  .legal a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .legal strong {
+    color: var(--color-ink);
+  }
+
+  /* ---------- Insignias y chips ---------- */
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.125rem var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .badge[data-tone="ok"] {
+    background: color-mix(in srgb, var(--color-ok) 12%, var(--color-surface));
+    color: var(--color-ok);
+  }
+
+  .badge[data-tone="danger"] {
+    background: color-mix(
+      in srgb,
+      var(--color-danger) 10%,
+      var(--color-surface)
+    );
+    color: var(--color-danger);
+  }
+
+  .badge[data-tone="muted"] {
+    background: var(--color-ink);
+    color: var(--color-surface);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease,
+      color var(--dur-fast) ease;
+  }
+
+  .chip.is-active,
+  .chip[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-surface);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .chip:hover {
+      border-color: var(--color-ink);
+    }
+  }
+
+  .chip:active {
+    transform: scale(0.97);
+  }
+
+  /* Fila que se desliza de lado dentro de su contenedor, sin mover la página. */
+  .scroll-row {
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .scroll-row::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary:active,
+  .btn-secondary:active {
+    transform: none;
+  }
+  .anim-rise,
+  .anim-rise-delay,
+  .anim-rise-delay-2 {
+    animation: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(site-header),
+  ::view-transition-group(tab-bar) {
+    animation: none;
+  }
+}

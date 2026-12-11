@@ -1,0 +1,86 @@
+{
+  "nota": "Fotos de muestra para la demostración de la tienda. El negocio las reemplaza subiendo las suyas en la columna de imagen del Sheet.",
+  "licencia": "Licencia de Pexels (uso libre, también comercial, sin atribución obligatoria). La de past-04 viene de Pixabay, publicada en Pexels con la misma licencia.",
+  "fotos": [
+    {
+      "archivo": "pan-01.webp",
+      "autor": "Jytte Elfferich",
+      "origen": "https://www.pexels.com/photo/4881596/"
+    },
+    {
+      "archivo": "pan-02.webp",
+      "autor": "Ivan J. Long",
+      "origen": "https://www.pexels.com/photo/1387070/"
+    },
+    {
+      "archivo": "pan-03.webp",
+      "autor": "Marta Dzedyshko",
+      "origen": "https://www.pexels.com/photo/7693958/"
+    },
+    {
+      "archivo": "pan-04.webp",
+      "autor": "Giovanna Kamimura",
+      "origen": "https://www.pexels.com/photo/37778433/"
+    },
+    {
+      "archivo": "pan-05.webp",
+      "autor": "Daniel Torobekov",
+      "origen": "https://www.pexels.com/photo/13689920/"
+    },
+    {
+      "archivo": "past-01.webp",
+      "autor": "Tuyền Nguyễn",
+      "origen": "https://www.pexels.com/photo/15737808/"
+    },
+    {
+      "archivo": "past-02.webp",
+      "autor": "Daniel & Hannah Snipes",
+      "origen": "https://www.pexels.com/photo/29961484/"
+    },
+    {
+      "archivo": "past-03.webp",
+      "autor": "Jhon Marquez",
+      "origen": "https://www.pexels.com/photo/2373520/"
+    },
+    {
+      "archivo": "past-04.webp",
+      "autor": "Pixabay",
+      "origen": "https://www.pexels.com/photo/221068/"
+    },
+    {
+      "archivo": "past-05.webp",
+      "autor": "Andrea G. Glasche",
+      "origen": "https://www.pexels.com/photo/5436476/"
+    },
+    {
+      "archivo": "beb-01.webp",
+      "autor": "Karola G (kaboompics.com)",
+      "origen": "https://www.pexels.com/photo/6660543/"
+    },
+    {
+      "archivo": "beb-02.webp",
+      "autor": "Ecrin",
+      "origen": "https://www.pexels.com/photo/7994278/"
+    },
+    {
+      "archivo": "beb-03.webp",
+      "autor": "Tymur Khakimov",
+      "origen": "https://www.pexels.com/photo/6412586/"
+    },
+    {
+      "archivo": "portada.webp",
+      "autor": "Geraud pfeiffer",
+      "origen": "https://www.pexels.com/photo/6605211/"
+    },
+    {
+      "archivo": "historia.webp",
+      "autor": "Skyler Ewing",
+      "origen": "https://www.pexels.com/photo/10009354/"
+    },
+    {
+      "archivo": "horno.webp",
+      "autor": "Yasin Onuş",
+      "origen": "https://www.pexels.com/photo/36445212/"
+    }
+  ]
+}

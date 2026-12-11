@@ -1,0 +1,26 @@
+{
+  "id": "urban-minimal",
+  "label": "Urbano minimal",
+  "fonts": {
+    "display": "\"Bricolage Grotesque\", \"Segoe UI\", sans-serif",
+    "body": "\"Instrument Sans\", \"Segoe UI\", sans-serif",
+    "google": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Instrument+Sans:wght@400..600&display=swap"
+  },
+  "colors": {
+    "ink": "#111111",
+    "inkSoft": "#666666",
+    "surface": "#ffffff",
+    "canvas": "#f6f6f6",
+    "line": "#dddddd",
+    "accent": "#111111",
+    "accentText": "#ffffff",
+    "dark": "#111111",
+    "onDark": "#f6f6f6",
+    "onDarkSoft": "rgba(246,246,246,0.7)"
+  },
+  "contrastRules": [
+    "ink on canvas/surface",
+    "onDark on dark",
+    "accentText on accent"
+  ]
+}

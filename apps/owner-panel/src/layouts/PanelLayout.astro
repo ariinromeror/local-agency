@@ -1,0 +1,134 @@
+---
+import "../styles/global.css";
+import NavMenu from "../components/NavMenu.astro";
+import type { NavKey } from "../lib/nav-items";
+
+interface Props {
+  title: string;
+  /** Sección activa del menú. */
+  nav: NavKey;
+}
+
+const { title, nav } = Astro.props;
+
+const signOut =
+  "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[var(--color-ink-soft)] hover:bg-[var(--color-paper)] hover:text-[var(--color-ink)]";
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f7f7f5" />
+    <link rel="preload" href="/fonts/figtree/figtree-latin-wght.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Mi panel" />
+    <title>{title} · Mi panel</title>
+  </head>
+  <body class="antialiased">
+    <a
+      id="skip-link"
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-[var(--color-ink)] focus:px-4 focus:py-3 focus:text-white"
+    >
+      Saltar al contenido
+    </a>
+
+    <div class="lg:flex lg:min-h-screen">
+      <!-- Desde 1024 px: menú fijo -->
+      <aside
+        class="hidden w-60 shrink-0 flex-col border-r border-[var(--color-line)] bg-[var(--color-panel)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start"
+      >
+        <div class="border-b border-[var(--color-line)] px-5 py-5">
+          <p class="t-meta">Tu negocio</p>
+          <p data-store-name class="mt-0.5 break-words text-xl font-semibold leading-tight">…</p>
+        </div>
+        <nav class="flex-1 overflow-y-auto p-3" aria-label="Menú principal">
+          <NavMenu nav={nav} />
+        </nav>
+        <div class="border-t border-[var(--color-line)] p-3">
+          <button type="button" data-signout class={signOut}>Salir</button>
+        </div>
+      </aside>
+
+      <div class="flex min-w-0 flex-1 flex-col">
+        <!-- Menos de 1024 px: cabecera con el botón del menú y el nombre del negocio -->
+        <header
+          class="sticky top-0 z-10 flex items-center gap-1 border-b border-[var(--color-line)] bg-[var(--color-panel)] py-1 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.25rem,env(safe-area-inset-top))] lg:hidden"
+        >
+          <button
+            id="nav-open"
+            type="button"
+            aria-label="Abrir menú"
+            aria-controls="nav-drawer"
+            aria-expanded="false"
+            class="relative inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-[var(--color-ink)] hover:bg-[var(--color-paper)]"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            <span data-publish-dot hidden class="absolute right-1.5 top-1.5">
+              <span aria-hidden="true" class="block size-2.5 rounded-full border border-[var(--color-ink)] bg-[var(--color-mark)]"></span>
+            </span>
+          </button>
+          <p data-store-name class="min-w-0 flex-1 break-words text-xl font-semibold leading-tight">…</p>
+        </header>
+
+        <main id="main-content" tabindex="-1" class="flex-1 px-4 py-6 focus-visible:outline-none md:px-8 lg:pb-8">
+          <p
+            id="shell-error"
+            hidden
+            role="alert"
+            class="band band-danger mb-4"
+          >
+          </p>
+          <h1 class="mb-4 text-2xl font-semibold">{title}</h1>
+          <slot />
+        </main>
+      </div>
+    </div>
+
+    <!-- Menos de 1024 px: cajón del menú (el mismo listado que el menú fijo) -->
+    <dialog
+      id="nav-drawer"
+      aria-label="Menú principal"
+      class="m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-black/40"
+    >
+      <div
+        class="nav-panel flex h-full w-[min(20rem,85vw)] flex-col bg-[var(--color-panel)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]"
+      >
+        <div class="flex items-start justify-between gap-2 border-b border-[var(--color-line)] py-3 pl-5 pr-2">
+          <div class="min-w-0">
+            <p class="t-meta">Tu negocio</p>
+            <p data-store-name class="mt-0.5 break-words text-xl font-semibold leading-tight">…</p>
+          </div>
+          <button
+            id="nav-close"
+            type="button"
+            aria-label="Cerrar menú"
+            class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-[var(--color-ink)] hover:bg-[var(--color-paper)]"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <nav class="flex-1 overflow-y-auto p-3" aria-label="Menú principal">
+          <NavMenu nav={nav} />
+        </nav>
+        <div class="border-t border-[var(--color-line)] p-3">
+          <button type="button" data-signout class={signOut}>Salir</button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>
+
+<script>
+  import { initNavDrawer } from "../lib/nav-drawer";
+  import { initPublishDot } from "../lib/publish-dot";
+  import { initShell } from "../lib/shell";
+  initNavDrawer();
+  void initShell();
+  void initPublishDot();
+</script>

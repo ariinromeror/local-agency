@@ -1,0 +1,94 @@
+{
+  "fetchedAt": "2026-11-05T23:13:56.076Z",
+  "source": "sheet",
+  "store": {
+    "name": "Horno del Barrio 3",
+    "tagline": "Pan y pasteles del día, listos para pedir.",
+    "hours": [
+      {
+        "day": "Lunes a viernes",
+        "hours": "07:00 – 19:00"
+      },
+      {
+        "day": "Sábado",
+        "hours": "08:00 – 15:00"
+      },
+      {
+        "day": "Domingo",
+        "hours": "Cerrado"
+      }
+    ],
+    "addressLine": "Calle Ejemplo 123 (pilotos no)",
+    "mapsUrl": "https://maps.google.com/?q=Calle+Ejemplo+123",
+    "whatsapp": "34600000000",
+    "textoPago": "Pago en efectivo o acuerdo previo por WhatsApp. El total final lo confirma el negocio."
+  },
+  "products": [
+    {
+      "sku": "PAN-01",
+      "nombre": "Pan de masa madre",
+      "descripcion": "Hogaza de 500 g, corteza crujiente.",
+      "precio": 21.8,
+      "moneda": "USD",
+      "categoria": "Panadería",
+      "opciones": ["Sin semillas", "Con semillas"],
+      "imagenSrc": "https://horno-del-barrio.pages.dev/images/demo-bread.svg",
+      "imagenAlt": "Pan de masa madre"
+    },
+    {
+      "sku": "PAN-02",
+      "nombre": "Baguette",
+      "descripcion": "Larga y crujiente, ideal para el día.",
+      "precio": 8.78,
+      "moneda": "USD",
+      "categoria": "Panadería",
+      "opciones": ["Entera", "Cortada"],
+      "imagenSrc": "https://horno-del-barrio.pages.dev/images/demo-baguette.svg",
+      "imagenAlt": "Baguette"
+    },
+    {
+      "sku": "PAST-01",
+      "nombre": "Croissant de mantequilla",
+      "descripcion": "Hojaldre laminado, por unidad.",
+      "precio": 1.4,
+      "moneda": "USD",
+      "categoria": "Pastelería",
+      "opciones": ["Natural", "Con almendras"],
+      "imagenSrc": "https://horno-del-barrio.pages.dev/images/demo-croissant.svg",
+      "imagenAlt": "Croissant de mantequilla"
+    },
+    {
+      "sku": "PAST-02",
+      "nombre": "Tarta de limón",
+      "descripcion": "Porción individual con merengue.",
+      "precio": 4.25,
+      "moneda": "USD",
+      "categoria": "Pastelería",
+      "opciones": ["Sin merengue", "Con merengue"],
+      "imagenSrc": "https://horno-del-barrio.pages.dev/images/demo-tart.svg",
+      "imagenAlt": "Tarta de limón"
+    },
+    {
+      "sku": "BEB-01",
+      "nombre": "Café de filtro",
+      "descripcion": "Taza 250 ml, tueste medio.",
+      "precio": 2,
+      "moneda": "USD",
+      "categoria": "Bebidas",
+      "opciones": ["Solo", "Con leche"],
+      "imagenSrc": "https://horno-del-barrio.pages.dev/images/demo-coffee.svg",
+      "imagenAlt": "Café de filtro"
+    },
+    {
+      "sku": "BEB-02",
+      "nombre": "Chocolate caliente",
+      "descripcion": "Cacao artesanal, vaso 300 ml.",
+      "precio": 2.5,
+      "moneda": "USD",
+      "categoria": "Bebidas",
+      "opciones": ["Sin espuma", "Con espuma"],
+      "imagenSrc": "https://horno-del-barrio.pages.dev/images/demo-cocoa.svg",
+      "imagenAlt": "Chocolate caliente"
+    }
+  ]
+}

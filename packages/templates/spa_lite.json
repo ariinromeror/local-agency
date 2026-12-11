@@ -1,0 +1,39 @@
+{
+  "id": "spa_lite",
+  "label": "Spa / bienestar (sin ficha médica)",
+  "order_channel_default": "telegram_ops",
+  "booking_mode": "appointment",
+  "notes": "Solo agenda estética/bienestar. Sin historial clínico.",
+  "store": {
+    "name": "Spa Local",
+    "tagline": "Reserva masaje o facial; te confirmamos.",
+    "hours": [{ "day": "Martes a sábado", "hours": "10:00 – 19:00" }],
+    "addressLine": "Suite 2 (demo)"
+  },
+  "products": [
+    {
+      "sku": "SPA-01",
+      "nombre": "Masaje 40 min",
+      "descripcion": "Sesión de bienestar (sin datos de salud en el sistema).",
+      "precio": 30.0,
+      "moneda": "USD",
+      "categoria": "Masajes",
+      "opciones": ["Mañana", "Tarde"],
+      "durationMinutes": 40,
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Masaje"
+    },
+    {
+      "sku": "SPA-02",
+      "nombre": "Facial express 30 min",
+      "descripcion": "Servicio estético.",
+      "precio": 28.0,
+      "moneda": "USD",
+      "categoria": "Facial",
+      "opciones": ["Presencial"],
+      "durationMinutes": 30,
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Facial"
+    }
+  ]
+}

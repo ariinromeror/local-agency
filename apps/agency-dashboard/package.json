@@ -1,0 +1,25 @@
+{
+  "name": "@local-saas-engine/agency-dashboard",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1 --port 4322",
+    "build": "astro build",
+    "preview": "astro preview --host 127.0.0.1 --port 4322",
+    "typecheck": "astro check",
+    "deploy:pages": "astro build && node ../../ops/check-agency-dashboard-bundle.mjs && wrangler pages deploy dist --project-name=crm-agencia --branch=main"
+  },
+  "dependencies": {
+    "@local-saas-engine/core": "workspace:*",
+    "read-excel-file": "9.3.17"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@tailwindcss/postcss": "4.1.14",
+    "astro": "5.18.2",
+    "tailwindcss": "4.1.14",
+    "typescript": "5.9.3",
+    "wrangler": "4.158.0"
+  }
+}

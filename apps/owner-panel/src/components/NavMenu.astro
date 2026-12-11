@@ -1,0 +1,56 @@
+---
+import { NAV_GROUPS, type NavKey } from "../lib/nav-items";
+
+interface Props {
+  /** Sección activa. */
+  nav: NavKey;
+}
+
+const { nav } = Astro.props;
+
+const link = (key: NavKey) =>
+  nav === key
+    ? "relative bg-[var(--color-accent-soft)] font-semibold text-[var(--color-ink)] before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-[var(--color-ink)]"
+    : "text-[var(--color-ink-soft)] hover:bg-[var(--color-paper)] hover:text-[var(--color-ink)]";
+---
+
+<div class="flex flex-col gap-5">
+  {
+    NAV_GROUPS.map((group) => (
+      <div>
+        <p class="t-meta px-3 pb-1">{group.title}</p>
+        <ul class="flex flex-col gap-1" aria-label={group.title}>
+          {group.items.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={nav === item.key ? "page" : undefined}
+                class={`flex min-h-11 items-center gap-3 rounded-lg px-3 ${link(item.key)}`}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  set:html={item.icon}
+                />
+                {item.label}
+                {item.key === "publicar" && (
+                  <span data-publish-dot hidden class="ml-auto inline-flex items-center">
+                    <span aria-hidden="true" class="block size-2.5 rounded-full border border-[var(--color-ink)] bg-[var(--color-mark)]" />
+                    <span class="sr-only">(hay cambios sin publicar)</span>
+                  </span>
+                )}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</div>

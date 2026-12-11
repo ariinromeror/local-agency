@@ -1,0 +1,197 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ProductCard from "../components/ProductCard.astro";
+import {
+  STORE,
+  STORE_PRODUCTS,
+  listCategories,
+} from "../data/store-catalog";
+import { whatsappHref } from "../lib/store-info";
+
+const categories = listCategories(STORE_PRODUCTS);
+const wa = whatsappHref(STORE.whatsapp);
+const hasProducts = STORE_PRODUCTS.length > 0;
+---
+
+<BaseLayout
+  title="Catálogo"
+  description="Pan, pasteles y bebidas con precio y opciones. Haz tu pedido y te escribimos por WhatsApp."
+>
+  <header class="mb-6 max-w-2xl">
+    <h1
+      class="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[var(--color-ink)] sm:text-4xl"
+    >
+      Catálogo
+    </h1>
+    <p class="mt-2 text-[var(--color-ink-soft)]">
+      Elige lo que quieras y confirma tu pedido; te escribimos por WhatsApp.
+    </p>
+  </header>
+
+  {
+    hasProducts ? (
+      <>
+        {categories.length > 1 ? (
+          <div
+            class="catalog-filters sticky top-[var(--header-h)] z-30 -mx-4 border-b border-[var(--color-line)] bg-[var(--color-canvas)] px-4 sm:-mx-6 sm:px-6"
+            role="group"
+            aria-label="Filtrar por categoría"
+          >
+            <div class="scroll-row py-2" id="category-filters">
+              <button
+                type="button"
+                class="filter-btn chip is-active"
+                data-category="all"
+                aria-pressed="true"
+              >
+                Todas
+              </button>
+              {categories.map((cat) => (
+                <button
+                  type="button"
+                  class="filter-btn chip"
+                  data-category={cat}
+                  aria-pressed="false"
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <p
+          id="filter-status"
+          class="py-4 text-sm text-[var(--color-ink-soft)]"
+          aria-live="polite"
+        >
+          Mostrando {STORE_PRODUCTS.length}{" "}
+          {STORE_PRODUCTS.length === 1 ? "producto" : "productos"}
+        </p>
+
+        <div
+          id="product-grid"
+          class="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
+        >
+          {STORE_PRODUCTS.map((product, index) => (
+            <ProductCard product={product} priority={index < 4} />
+          ))}
+        </div>
+      </>
+    ) : (
+      <section class="card flex max-w-xl flex-col gap-4 p-6" aria-labelledby="empty-title">
+        <h2
+          id="empty-title"
+          class="font-[family-name:var(--font-display)] text-xl font-bold"
+        >
+          Todavía no hay productos publicados
+        </h2>
+        <p class="text-[var(--color-ink-soft)]">
+          Estamos preparando el catálogo. Mientras tanto, cuéntanos qué
+          necesitas y te respondemos.
+        </p>
+        <div class="flex flex-col gap-3 sm:flex-row">
+          {wa ? (
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-primary"
+            >
+              Escribir por WhatsApp
+            </a>
+          ) : null}
+          <a href="/" class="btn-secondary">
+            Volver al inicio
+          </a>
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>
+
+<script>
+  import { addToCart } from "../lib/cart";
+  import { buildCartOptions } from "../lib/option-chips";
+
+  const buttons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(".filter-btn"),
+  );
+  const cards = Array.from(
+    document.querySelectorAll<HTMLElement>(".product-card"),
+  );
+  const status = document.getElementById("filter-status");
+
+  function applyFilter(category: string) {
+    let visible = 0;
+    for (const card of cards) {
+      const match = category === "all" || card.dataset.category === category;
+      card.hidden = !match;
+      if (match) visible += 1;
+    }
+    for (const btn of buttons) {
+      const active = btn.dataset.category === category;
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.classList.toggle("is-active", active);
+    }
+    if (status) {
+      status.textContent =
+        visible === 1
+          ? "Mostrando 1 producto"
+          : `Mostrando ${visible} productos`;
+    }
+  }
+
+  for (const btn of buttons) {
+    btn.addEventListener("click", () => {
+      applyFilter(btn.dataset.category || "all");
+      // El chip elegido queda a la vista dentro de la fila deslizable.
+      btn.scrollIntoView({ inline: "nearest", block: "nearest" });
+    });
+  }
+
+  function selectedOptionValue(card: HTMLElement): string | undefined {
+    const select = card.querySelector<HTMLSelectElement | HTMLInputElement>(
+      "select.product-option-select, input.product-option-select",
+    );
+    const value = select?.value?.trim();
+    return value || undefined;
+  }
+
+  for (const card of cards) {
+    const addBtn = card.querySelector<HTMLButtonElement>(".add-to-cart");
+    if (!addBtn) continue;
+    const dialog = card.querySelector<HTMLDialogElement>("dialog.product-sheet");
+    const plus = card.querySelector<HTMLElement>("[data-plus]");
+    const cardStatus = card.querySelector<HTMLElement>("[data-card-status]");
+    const idleLabel = addBtn.textContent?.trim() || "Añadir al carrito";
+
+    addBtn.addEventListener("click", () => {
+      const sku = card.dataset.sku;
+      // Un producto agotado no se puede añadir, aunque el botón siguiera a mano.
+      if (!sku || card.dataset.unavailable === "1" || addBtn.disabled) return;
+      const color =
+        card.querySelector<HTMLInputElement>("input.product-color-input")?.value.trim() ?? "";
+      const talla =
+        card.querySelector<HTMLInputElement>("input.product-size-input")?.value.trim() ?? "";
+      // Con colores y tallas, hace falta una talla que no esté agotada.
+      if (card.querySelector(".product-size-chip") && !talla) return;
+      const options = buildCartOptions(color, talla, selectedOptionValue(card) ?? "");
+      addToCart(sku, 1, options);
+
+      addBtn.disabled = true;
+      addBtn.textContent = "Añadido";
+      if (cardStatus) {
+        cardStatus.textContent = `${card.dataset.name ?? "Producto"} añadido al carrito`;
+      }
+      // Se ve el «Añadido», se cierra la hoja y el contador del encabezado ya subió.
+      window.setTimeout(() => {
+        dialog?.close();
+        addBtn.disabled = false;
+        addBtn.textContent = idleLabel;
+        plus?.classList.add("is-added");
+        window.setTimeout(() => plus?.classList.remove("is-added"), 1600);
+      }, 650);
+    });
+  }
+</script>

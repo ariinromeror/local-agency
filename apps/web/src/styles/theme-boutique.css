@@ -1,0 +1,361 @@
+/*
+ * Tema «Boutique» (id interno `soft-beauty`): apariencia del prototipo aprobado de Boutique Aurora.
+ * Solo estilo. Todo cuelga de html[data-theme="soft-beauty"], así los demás temas no lo ven.
+ * Los colores salen de variables, para que la paleta elegida por la tienda (lib/theme.ts,
+ * packages/core/src/store-looks.ts) los cambie: --color-ink/canvas/accent y los tonos de adorno
+ * --look-decor (rosa), --look-photo (fondo de foto), --look-sale (oferta). Los valores de
+ * respaldo son los de Marfil y café (soft-beauty.json), o sea la tienda sin elección guardada.
+ * Rosa nunca en texto pequeño.
+ */
+
+@font-face {
+  font-family: "Jost";
+  src: url("/fonts/boutique/jost.woff2") format("woff2");
+  font-weight: 300 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/boutique/instrument-serif.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/fonts/boutique/instrument-serif-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+html[data-theme="soft-beauty"] {
+  --boutique-rosa: var(--look-decor, #a77f76);
+  --radius-sm: 14px;
+  --radius-md: 22px;
+  --radius-lg: 28px;
+  --boutique-radius-xl: 34px;
+  --boutique-shadow:
+    0 1px 2px color-mix(in srgb, var(--color-ink) 6%, transparent),
+    0 8px 24px color-mix(in srgb, var(--color-ink) 7%, transparent);
+  --boutique-line-strong: color-mix(in srgb, var(--color-ink) 34%, transparent);
+  --color-line: color-mix(in srgb, var(--color-ink) 14%, transparent);
+}
+
+/* Títulos: serif fina, sin el apriete de tracking de los otros temas. */
+html[data-theme="soft-beauty"] h1,
+html[data-theme="soft-beauty"] h2,
+html[data-theme="soft-beauty"] h3 {
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+html[data-theme="soft-beauty"] body {
+  font-weight: 400;
+  text-rendering: optimizeLegibility;
+}
+
+html[data-theme="soft-beauty"] ::selection {
+  background: color-mix(in srgb, var(--boutique-rosa) 32%, transparent);
+}
+
+/* Botones: píldora café con sombra suave. */
+html[data-theme="soft-beauty"] .btn-primary {
+  border-radius: 999px;
+  min-height: 52px;
+  padding-inline: 30px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--color-ink) 12%, transparent),
+    0 8px 20px color-mix(in srgb, var(--color-accent) 28%, transparent);
+}
+html[data-theme="soft-beauty"] .btn-primary:disabled,
+html[data-theme="soft-beauty"] .btn-primary[aria-disabled="true"] {
+  box-shadow: none;
+}
+html[data-theme="soft-beauty"] .btn-secondary {
+  border-radius: 999px;
+  min-height: 52px;
+  background: transparent;
+  border-color: var(--boutique-line-strong);
+  font-weight: 500;
+}
+
+/* ───────────── Cabecera ───────────── */
+
+/* Los demás temas muestran el nombre tal cual; Boutique lo parte en dos voces. */
+html[data-theme="soft-beauty"] [data-brand-split] {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55em;
+  white-space: nowrap;
+}
+html[data-theme="soft-beauty"] [data-brand-plain] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+html[data-theme="soft-beauty"] .brand-first {
+  margin-right: -0.34em;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 300;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+}
+html[data-theme="soft-beauty"] .brand-rest {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+html[data-theme="soft-beauty"] .site-header {
+  border-bottom-color: transparent;
+}
+/* Nombre de una sola palabra en la cabecera: entero en serif, como en el Inicio. */
+html[data-theme="soft-beauty"] .brand-first:only-child {
+  margin-right: 0;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+html[data-theme="soft-beauty"] .nav-link,
+html[data-theme="soft-beauty"] .cart-link {
+  font-weight: 400;
+}
+html[data-theme="soft-beauty"] .cart-link {
+  border-radius: 999px;
+}
+
+@media (max-width: 639.98px) {
+  /* En el celular el Inicio ya lleva la marca arriba: la cabecera sobra ahí. */
+  html[data-theme="soft-beauty"] body:has(.home-card-page) .site-header {
+    display: none;
+  }
+  html[data-theme="soft-beauty"] .site-header .mx-auto {
+    justify-content: center;
+  }
+
+  /* ───────────── Barra inferior: cápsula flotante ───────────── */
+  html[data-theme="soft-beauty"] {
+    --tab-bar-h: 56px;
+    --bottom-ui: calc(68px + 12px + env(safe-area-inset-bottom, 0px) + 20px);
+  }
+  html[data-theme="soft-beauty"] .tab-bar {
+    display: flex;
+    justify-content: center;
+    inset: auto 0 calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 0 max(12px, env(safe-area-inset-left, 0px));
+    border-top: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+  html[data-theme="soft-beauty"] .tab-list {
+    display: flex;
+    height: auto;
+    padding: 6px;
+    border: 1px solid rgb(255 255 255 / 0.62);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-canvas) 80%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    backdrop-filter: blur(22px) saturate(1.6);
+    box-shadow:
+      0 14px 34px color-mix(in srgb, var(--color-ink) 20%, transparent),
+      0 2px 6px color-mix(in srgb, var(--color-ink) 10%, transparent);
+    pointer-events: auto;
+  }
+  html[data-theme="soft-beauty"] .tab-link {
+    width: 82px;
+    height: 56px;
+    justify-content: flex-start;
+    gap: 3px;
+    padding-top: 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  html[data-theme="soft-beauty"] .tab-link[aria-current="page"] {
+    font-weight: 500;
+  }
+  /* Indicador de la pestaña activa: un punto rosa bajo la etiqueta. */
+  html[data-theme="soft-beauty"] .tab-link[aria-current="page"]::before {
+    top: auto;
+    bottom: 5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--boutique-rosa);
+  }
+  html[data-theme="soft-beauty"] .tab-count {
+    font-size: 0.6875rem;
+    font-weight: 500;
+  }
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  html[data-theme="soft-beauty"] .tab-list {
+    background: color-mix(in srgb, var(--color-canvas) 97%, transparent);
+  }
+}
+
+/* ───────────── Catálogo ───────────── */
+
+html[data-theme="soft-beauty"] .section-title {
+  font-size: clamp(1.9rem, 6vw, 2.5rem);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+html[data-theme="soft-beauty"] main h1 {
+  font-size: clamp(2.5rem, 9vw, 3.5rem);
+  line-height: 1;
+}
+
+html[data-theme="soft-beauty"] .chip {
+  border-color: var(--boutique-line-strong);
+  background: transparent;
+  font-weight: 400;
+}
+html[data-theme="soft-beauty"] .chip.is-active,
+html[data-theme="soft-beauty"] .chip[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  font-weight: 500;
+}
+
+/* Tarjeta de producto: la foto sola sobre arena, sin marco; nombre en serif y precio debajo. */
+html[data-theme="soft-beauty"] .product-card {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-theme="soft-beauty"] .product-photo {
+  border-radius: var(--radius-md);
+  background: var(--look-photo, #e6dbcf);
+}
+/* Contraste unificado: el blanco de los fondos de estudio se funde con el arena de la tarjeta, y las
+   fotos con fondo de color se ven como parte de la misma paleta cálida. */
+html[data-theme="soft-beauty"] .product-photo img {
+  mix-blend-mode: multiply;
+}
+/* Oferta: el precio rebajado en terracota para que destaque sobre el marfil (el normal sigue en tinta). */
+html[data-theme="soft-beauty"]
+  .product-row
+  .product-card__price[aria-hidden="true"] {
+  color: var(--look-sale, #8f4a3b);
+}
+html[data-theme="soft-beauty"] .product-meta {
+  gap: 4px;
+  padding: 12px 2px 0;
+}
+html[data-theme="soft-beauty"] .product-card__title {
+  font-size: 1.1875rem;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+html[data-theme="soft-beauty"] .product-row .product-card__price {
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────────── Ficha de producto (hoja inferior) ───────────── */
+
+html[data-theme="soft-beauty"] .product-sheet {
+  border-radius: var(--boutique-radius-xl) var(--boutique-radius-xl) 0 0;
+}
+html[data-theme="soft-beauty"] .sheet-title {
+  font-size: 1.875rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+html[data-theme="soft-beauty"] .sheet-price {
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="soft-beauty"] .sheet-label {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+html[data-theme="soft-beauty"] .product-option-chip {
+  border-color: var(--boutique-line-strong);
+  background: transparent;
+  font-weight: 400;
+}
+html[data-theme="soft-beauty"] .product-option-chip.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  font-weight: 500;
+}
+html[data-theme="soft-beauty"] .product-option-chip:disabled {
+  text-decoration: line-through;
+}
+
+/* ───────────── Carrito y checkout ───────────── */
+
+html[data-theme="soft-beauty"] .cart-item.card {
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-theme="soft-beauty"] .cart-thumb {
+  border-radius: var(--radius-sm);
+}
+html[data-theme="soft-beauty"] .cart-name,
+html[data-theme="soft-beauty"] .cart-empty-title,
+html[data-theme="soft-beauty"] .cart-total-label {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+html[data-theme="soft-beauty"] .cart-name {
+  font-size: 1.25rem;
+  line-height: 1.15;
+}
+html[data-theme="soft-beauty"] .cart-empty-title {
+  font-size: 1.75rem;
+}
+html[data-theme="soft-beauty"] .cart-total-label {
+  font-size: 1.375rem;
+}
+html[data-theme="soft-beauty"] .cart-total,
+html[data-theme="soft-beauty"] .cart-line,
+html[data-theme="soft-beauty"] .cart-unit {
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="soft-beauty"] .field {
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+  font-weight: 400;
+}
+html[data-theme="soft-beauty"] label {
+  font-weight: 500;
+}
+
+html[data-theme="soft-beauty"] input[type="radio"],
+html[data-theme="soft-beauty"] input[type="checkbox"] {
+  accent-color: var(--color-accent);
+}

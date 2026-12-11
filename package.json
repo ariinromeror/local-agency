@@ -1,0 +1,46 @@
+{
+  "name": "local-saas-engine",
+  "private": true,
+  "packageManager": "pnpm@10.34.7",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "lint": "eslint .",
+    "knip": "knip",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "security:smoke": "node ops/security-smoke.mjs",
+    "check:migrations": "node ops/check-migrations.mjs",
+    "prepare": "simple-git-hooks"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "node ops/pre-commit.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.2",
+    "eslint": "10.14.0",
+    "eslint-config-prettier": "10.1.8",
+    "globals": "17.14.0",
+    "knip": "6.44.1",
+    "pg": "8.23.1",
+    "prettier": "3.9.10",
+    "sharp": "0.35.5",
+    "simple-git-hooks": "2.14.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.1",
+    "vite": "8.3.6",
+    "vitest": "5.1.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "minimatch": ">=11.0.1",
+      "qs": ">=6.16.1",
+      "glob": ">=14.0.2"
+    }
+  }
+}

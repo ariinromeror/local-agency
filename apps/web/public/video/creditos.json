@@ -1,0 +1,15 @@
+{
+  "nota": "Video de la portada de warm-bakery. Recortado a 14 s (ida y vuelta para que el bucle no salte), con tono cálido y oscuro, sin audio.",
+  "licencia": "Licencia de Pexels (uso libre, también comercial, sin atribución obligatoria).",
+  "videos": [
+    {
+      "archivos": [
+        "portada-720.mp4",
+        "portada-1080.mp4",
+        "portada-poster.webp"
+      ],
+      "autor": "RODNAE Productions",
+      "origen": "https://www.pexels.com/video/8964173/"
+    }
+  ]
+}

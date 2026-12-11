@@ -1,0 +1,22 @@
+# Order worker (BUG-025): recibe pedidos telegram_ops de la tienda y avisa por Telegram.
+# Secretos vía `wrangler secret put` / `.dev.vars` — nunca commitear valores.
+name = "order-worker"
+main = "src/index.ts"
+compatibility_date = "2025-10-11"
+
+[vars]
+# Pedidos máximos por IP por minuto (por isolate).
+ORDER_RATE_MAX = "30"
+# Contacto VAPID de los avisos al celular (B6): una dirección pública, nunca un correo personal.
+VAPID_SUBJECT = "https://panel.mimbri.com"
+
+# Un solo Worker atiende a todas las tiendas (ADR-022): reconoce cada una por su web (Origin) y
+# lee su negocio, moneda y chat de Telegram de Supabase.
+# Secretos ([server-only], con `wrangler secret put`):
+#   TELEGRAM_BOT_TOKEN
+#   TURNSTILE_SECRET_KEY                    (antirrobot compartido: si existe, todo pedido exige token válido emitido para el dominio de su tienda)
+#   SUPABASE_URL                            (ADR 021: el pedido se guarda en Supabase ANTES de avisar)
+#   SUPABASE_SERVICE_ROLE_KEY               (solo este Worker y n8n; nunca en la web)
+#   VAPID_PRIVATE_KEY                       (B6, avisos al celular: JWK en base64 que genera `node ops/vapid-keys.mjs`; sin él no se envía ningún aviso y los pedidos siguen igual)
+# !! Sin SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY el Worker no reconoce ninguna tienda
+# !! (503 store_unavailable): defínelos ANTES de desplegar esta versión.

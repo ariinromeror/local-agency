@@ -1,0 +1,117 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHead from "../components/PageHead.astro";
+import { STORE } from "../data/store-catalog";
+import { whatsappHref } from "../lib/store-info";
+
+const wa = whatsappHref(STORE.whatsapp);
+
+// Solo respuestas que valen para cualquier negocio de la plataforma.
+const faqs = [
+  {
+    q: "¿Cómo hago un pedido?",
+    a: "Elige lo que quieras en el catálogo, ve al carrito, deja tu nombre y tu WhatsApp y envía el pedido. Te llega un código que empieza con PED-.",
+  },
+  {
+    q: "¿Cómo pago?",
+    a:
+      STORE.textoPago?.trim() ||
+      "El pago se acuerda con el negocio por WhatsApp cuando confirma tu pedido. En la web no se paga nada.",
+  },
+  {
+    q: "¿El precio que veo es el final?",
+    a: "Es el precio de la lista. El negocio te confirma el total final por WhatsApp antes de preparar tu pedido.",
+  },
+  {
+    q: "¿Puedo recoger o piden a domicilio?",
+    a: "Depende del negocio: al enviar el pedido ves las opciones de entrega disponibles. Si eliges domicilio, te pediremos la dirección.",
+  },
+  {
+    q: "¿Y si un producto se agota?",
+    a: "Los productos agotados aparecen sin botón de compra. Si se agota mientras armas tu pedido, te avisamos para que lo revises.",
+  },
+  {
+    q: "¿Qué hago con mi código PED-?",
+    a: "Guárdalo: sirve para que el negocio encuentre tu pedido si escribes por WhatsApp.",
+  },
+  {
+    q: "¿Qué hacen con mis datos?",
+    a: "Solo los usan para atender tu pedido. Más detalle en la política de privacidad.",
+  },
+];
+---
+
+<BaseLayout
+  title="Preguntas frecuentes"
+  description={`Preguntas frecuentes sobre los pedidos en ${STORE.name}.`}
+>
+  <PageHead eyebrow={STORE.name} title="Preguntas frecuentes" lede="Lo que más nos preguntan antes de pedir." />
+
+  <div class="faq max-w-2xl">
+    {
+      faqs.map((item) => (
+        <details class="faq-item">
+          <summary class="faq-q">{item.q}</summary>
+          <p class="faq-a">{item.a}</p>
+        </details>
+      ))
+    }
+  </div>
+
+  <p class="mt-8 max-w-2xl text-[var(--color-ink-soft)]">
+    ¿Otra duda?
+    {
+      wa ? (
+        <a href={wa} target="_blank" rel="noopener noreferrer" class="link font-semibold">
+          Escríbenos por WhatsApp
+        </a>
+      ) : (
+        <a href="/#visita" class="link font-semibold">Mira cómo contactarnos</a>
+      )
+    }
+  </p>
+</BaseLayout>
+
+<style>
+  .faq-item {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .faq-item:first-child {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .faq-q {
+    display: flex;
+    min-height: var(--tap-min);
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+    font-weight: 600;
+    color: var(--color-ink);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .faq-q::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-q::after {
+    content: "+";
+    flex-shrink: 0;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--color-accent);
+  }
+
+  .faq-item[open] .faq-q::after {
+    content: "–";
+  }
+
+  .faq-a {
+    padding-bottom: var(--space-4);
+    color: var(--color-ink-soft);
+  }
+</style>

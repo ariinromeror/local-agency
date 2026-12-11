@@ -1,0 +1,39 @@
+{
+  "id": "tienda_online",
+  "label": "Tienda online (productos)",
+  "order_channel_default": "telegram_ops",
+  "theme": { "accent": "crust", "mood": "clean_commerce" },
+  "store": {
+    "name": "Mercado del Valle",
+    "tagline": "Productos seleccionados, pedido fácil y retiro o envío.",
+    "hours": [
+      { "day": "Lunes a sábado", "hours": "09:00 – 18:00" },
+      { "day": "Domingo", "hours": "Cerrado" }
+    ],
+    "addressLine": "Av. Comercio 45 (demo)"
+  },
+  "products": [
+    {
+      "sku": "SKU-100",
+      "nombre": "Kit despensa básica",
+      "descripcion": "Arroz, lentejas y aceite (pack demo).",
+      "precio": 12.5,
+      "moneda": "USD",
+      "categoria": "Packs",
+      "opciones": ["Recogida", "Envío zona 1"],
+      "imagenSrc": "/images/demo-bread.svg",
+      "imagenAlt": "Kit despensa"
+    },
+    {
+      "sku": "SKU-200",
+      "nombre": "Miel artesanal 500 g",
+      "descripcion": "Frasco de vidrio, producción local.",
+      "precio": 8.0,
+      "moneda": "USD",
+      "categoria": "Alimentos",
+      "opciones": ["Sin caja regalo", "Con caja regalo"],
+      "imagenSrc": "/images/demo-cocoa.svg",
+      "imagenAlt": "Miel"
+    }
+  ]
+}
