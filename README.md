@@ -65,7 +65,7 @@ El panel del dueño es una **PWA**: se instala en el móvil como una app y avisa
 |                                     |                                |
 | ----------------------------------- | ------------------------------ |
 | **2.947** pruebas automáticas       | **39** archivos de pruebas SQL |
-| **65** migraciones de base de datos | **7** aplicaciones  |
+| **65** migraciones de base de datos | **7** aplicaciones             |
 
 <details>
 <summary><b>Cómo está ordenado</b></summary>
