@@ -513,7 +513,7 @@ export async function deleteExpense(
 // ---------------------------------------------------------------- semáforo
 
 export type KitchenSettings = { monthlyDishesEstimate: number | null };
-export type DishVerdict = {
+type DishVerdict = {
   id: string;
   name: string;
   salePriceMinor: number;

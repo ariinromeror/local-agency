@@ -44,7 +44,7 @@ export const updateDish = (id: string, b: DishBody): Promise<{ id: string }> =>
 export const deleteDish = (id: string): Promise<{ status: "deleted" }> =>
   ownerFetch(`/kitchen/dishes/${encodeURIComponent(id)}`, send("DELETE"));
 
-export type DishVerdict = {
+type DishVerdict = {
   id: string;
   name: string;
   salePriceMinor: number;

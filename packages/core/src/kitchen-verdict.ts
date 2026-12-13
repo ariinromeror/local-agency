@@ -3,7 +3,7 @@
  * Todo en céntimos enteros. Funciones puras: las usan owner-api y el panel.
  */
 
-export type Light = "verde" | "amarillo" | "rojo";
+type Light = "verde" | "amarillo" | "rojo";
 
 export type Verdict = {
   light: Light;
