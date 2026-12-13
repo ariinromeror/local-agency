@@ -6,9 +6,12 @@ import {
   parseExpenseInput,
   parseIngredientInput,
   parseDayParam,
+  parseMinInput,
   parseMonth,
+  parsePurchaseInput,
   parseReservationInput,
   parseReservationStatus,
+  parseSaleInput,
 } from "./kitchen-schema.js";
 
 const I1 = "11111111-1111-4111-8111-111111111111";
@@ -259,5 +262,59 @@ describe("parseDayParam", () => {
     expect(
       rejection(() => parseDayParam("2026-13-01", "Europe/Madrid", 0)).code,
     ).toBe("invalid_day");
+  });
+});
+
+describe("parsePurchaseInput", () => {
+  it("keeps ingredient, quantity and total", () => {
+    expect(
+      parsePurchaseInput({
+        ingredientId: I1.toUpperCase(),
+        quantity: 5,
+        totalMinor: 1000,
+      }),
+    ).toEqual({ ingredientId: I1, quantity: 5, totalMinor: 1000 });
+  });
+  it("rejects zero quantity, a negative total and a bad id", () => {
+    expect(
+      rejection(() =>
+        parsePurchaseInput({ ingredientId: I1, quantity: 0, totalMinor: 1 }),
+      ).field,
+    ).toBe("quantity");
+    expect(
+      rejection(() =>
+        parsePurchaseInput({ ingredientId: I1, quantity: 1, totalMinor: -1 }),
+      ).field,
+    ).toBe("totalMinor");
+    expect(
+      rejection(() =>
+        parsePurchaseInput({ ingredientId: "x", quantity: 1, totalMinor: 1 }),
+      ).field,
+    ).toBe("ingredientId");
+  });
+});
+
+describe("parseSaleInput", () => {
+  it("qty defaults to 1", () => {
+    expect(parseSaleInput({ dishId: I1 })).toEqual({ dishId: I1, qty: 1 });
+  });
+  it("qty 0 or 101 is rejected", () => {
+    expect(rejection(() => parseSaleInput({ dishId: I1, qty: 0 })).field).toBe(
+      "qty",
+    );
+    expect(
+      rejection(() => parseSaleInput({ dishId: I1, qty: 101 })).field,
+    ).toBe("qty");
+  });
+});
+
+describe("parseMinInput", () => {
+  it("accepts a quantity or null to clear it", () => {
+    expect(parseMinInput({ minQuantity: 0.5 })).toEqual({ minQuantity: 0.5 });
+    expect(parseMinInput({ minQuantity: null })).toEqual({ minQuantity: null });
+    expect(rejection(() => parseMinInput({ minQuantity: -1 })).field).toBe(
+      "minQuantity",
+    );
+    expect(rejection(() => parseMinInput({})).field).toBe("minQuantity");
   });
 });

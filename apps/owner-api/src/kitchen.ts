@@ -14,8 +14,10 @@ import {
   type ExpenseInput,
   type ExpenseKind,
   type IngredientInput,
+  type PurchaseInput,
   type ReservationInput,
   type ReservationStatus,
+  type SaleInput,
 } from "./kitchen-schema.js";
 import { requireTimezone } from "./auth.js";
 import { callRpc, supabaseFetch } from "./supabase.js";
@@ -574,6 +576,37 @@ export async function saveKitchenSettings(
   return toSettings(row);
 }
 
+/** `2026-01` → `2026-02`. */
+function nextMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+}
+
+const SALES_PAGE = 1000;
+const SALES_MAX_PAGES = 100;
+
+/** Raciones vendidas en un mes (`YYYY-MM`): suma de `qty`, leyendo por páginas para no cortar en 1000 filas. */
+async function dishesSoldInMonth(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  month: string,
+  fetchImpl: typeof fetch,
+): Promise<number> {
+  let total = 0;
+  for (let page = 0; page < SALES_MAX_PAGES; page++) {
+    const res = await supabaseFetch(
+      fetchImpl,
+      env,
+      `${table("kitchen_sales", ctx)}&sold_on=gte.${month}-01&sold_on=lt.${nextMonth(month)}-01` +
+        `&select=qty&order=sold_on.asc,created_at.asc,id.asc&limit=${SALES_PAGE}&offset=${page * SALES_PAGE}`,
+    );
+    const list = await rows(res, "kitchen_sales_month");
+    for (const raw of list) total += int(asRecord(raw)?.["qty"], "qty");
+    if (list.length < SALES_PAGE) return total;
+  }
+  throw new Error("kitchen_sales_month: too many pages");
+}
+
 /** `2026-01` → `2025-12`. */
 function previousMonth(month: string): string {
   const [y, m] = month.split("-").map(Number) as [number, number];
@@ -591,7 +624,7 @@ function ingredientsCost(dish: Dish, priceById: Map<string, number>): number {
 
 /**
  * Semáforo de todos los platos (D1–D3 del plan). Gastos fijos = los de este mes o, si va vacío,
- * los del anterior. Platos al mes = la estimación del dueño (las ventas reales llegan en la fase 3).
+ * los del anterior. Platos al mes = las ventas del mes anterior si las hay; si no, la estimación del dueño (D3).
  */
 export async function listVerdicts(
   env: OwnerApiEnv,
@@ -600,18 +633,23 @@ export async function listVerdicts(
   fetchImpl: typeof fetch,
 ): Promise<Verdicts> {
   const month = dayInZone(now, requireTimezone(ctx)).slice(0, 7);
-  const [settings, current, previous, ingredients, dishes] = await Promise.all([
-    getKitchenSettings(env, ctx, fetchImpl),
-    expenseSummary(env, ctx, month, fetchImpl),
-    expenseSummary(env, ctx, previousMonth(month), fetchImpl),
-    listIngredients(env, ctx, fetchImpl),
-    listDishes(env, ctx, fetchImpl),
-  ]);
+  const [settings, current, previous, ingredients, dishes, soldLastMonth] =
+    await Promise.all([
+      getKitchenSettings(env, ctx, fetchImpl),
+      expenseSummary(env, ctx, month, fetchImpl),
+      expenseSummary(env, ctx, previousMonth(month), fetchImpl),
+      listIngredients(env, ctx, fetchImpl),
+      listDishes(env, ctx, fetchImpl),
+      dishesSoldInMonth(env, ctx, previousMonth(month), fetchImpl),
+    ]);
   const fixedCostsMinor = pickFixedCosts(
     current.totalMinor,
     previous.totalMinor,
   );
-  const dishesPerMonth = pickDishesPerMonth(0, settings.monthlyDishesEstimate);
+  const dishesPerMonth = pickDishesPerMonth(
+    soldLastMonth,
+    settings.monthlyDishesEstimate,
+  );
   const shareMinor = shareOfFixedCosts(fixedCostsMinor, dishesPerMonth);
   const priceById = new Map(
     ingredients.ingredients.map((i) => [i.id, i.priceMinor]),
@@ -736,4 +774,195 @@ export async function setReservationStatus(
     throw new Error("set_kitchen_reservation_status: bad answer");
   }
   return { id: text(out?.["id"], "id") };
+}
+
+// ------------------------------------------------- compras, existencias y ventas
+
+export type StockItem = {
+  ingredientId: string;
+  name: string;
+  unit: string;
+  tracked: boolean;
+  onHand: number;
+  minQuantity: number | null;
+  toBuy: boolean;
+};
+
+/** «Compré»: el día es el de hoy en la zona del negocio. */
+export async function recordPurchase(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  input: PurchaseInput,
+  now: number,
+  fetchImpl: typeof fetch,
+): Promise<{ id: string }> {
+  writable(ctx);
+  const out = asRecord(
+    await callRpc(fetchImpl, env, "record_kitchen_purchase", {
+      p_tenant: ctx.tenantId,
+      p_ingredient: input.ingredientId,
+      p_quantity: input.quantity,
+      p_total_minor: input.totalMinor,
+      p_day: dayInZone(now, requireTimezone(ctx)),
+    }),
+  );
+  if (out?.["status"] === "not_found") {
+    throw new ApiError("ingredient_not_found", 404);
+  }
+  if (out?.["status"] !== "saved") {
+    throw new Error("record_kitchen_purchase: bad answer");
+  }
+  return { id: text(out["id"], "id") };
+}
+
+/**
+ * Lo que hay de cada ingrediente. `toBuy` solo si lo llevan (hay compras anotadas) y queda
+ * igual o menos que el mínimo del dueño, o no llega para una ración del plato que más lo usa.
+ */
+export async function listStock(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  fetchImpl: typeof fetch,
+): Promise<{ items: StockItem[] }> {
+  const [ingRes, stockRes, dishes] = await Promise.all([
+    supabaseFetch(
+      fetchImpl,
+      env,
+      `${table("kitchen_ingredients", ctx)}&select=id,name,unit,min_quantity` +
+        `&order=name.asc&limit=${LIST_LIMIT}`,
+    ),
+    supabaseFetch(
+      fetchImpl,
+      env,
+      `${table("kitchen_stock", ctx)}&select=ingredient_id,tracked,on_hand&limit=${LIST_LIMIT}`,
+    ),
+    listDishes(env, ctx, fetchImpl),
+  ]);
+  const stockById = new Map<string, { tracked: boolean; onHand: number }>();
+  for (const raw of await rows(stockRes, "kitchen_stock")) {
+    const row = asRecord(raw);
+    stockById.set(text(row?.["ingredient_id"], "ingredient_id"), {
+      tracked: row?.["tracked"] === true,
+      onHand: num(row?.["on_hand"], "on_hand"),
+    });
+  }
+  const biggestServing = new Map<string, number>();
+  for (const dish of dishes.dishes) {
+    for (const line of dish.items) {
+      biggestServing.set(
+        line.ingredientId,
+        Math.max(biggestServing.get(line.ingredientId) ?? 0, line.quantity),
+      );
+    }
+  }
+  const items = (await rows(ingRes, "kitchen_ingredients_stock")).map(
+    (raw): StockItem => {
+      const row = asRecord(raw);
+      const id = text(row?.["id"], "id");
+      const stock = stockById.get(id) ?? { tracked: false, onHand: 0 };
+      const min = row?.["min_quantity"];
+      const minQuantity =
+        min === null || min === undefined ? null : num(min, "min_quantity");
+      const toBuy =
+        stock.tracked &&
+        (stock.onHand <= (minQuantity ?? 0) ||
+          stock.onHand < (biggestServing.get(id) ?? 0));
+      return {
+        ingredientId: id,
+        name: text(row?.["name"], "name"),
+        unit: text(row?.["unit"], "unit"),
+        tracked: stock.tracked,
+        onHand: stock.onHand,
+        minQuantity,
+        toBuy,
+      };
+    },
+  );
+  return { items };
+}
+
+/** «Avísame cuando queden…»: guarda o quita el mínimo de un ingrediente. */
+export async function setIngredientMin(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  id: string,
+  minQuantity: number | null,
+  fetchImpl: typeof fetch,
+): Promise<{ id: string }> {
+  writable(ctx);
+  const res = await supabaseFetch(
+    fetchImpl,
+    env,
+    `${table("kitchen_ingredients", ctx, id)}&select=id`,
+    {
+      method: "PATCH",
+      headers: RETURN_ROWS,
+      body: JSON.stringify({ min_quantity: minQuantity }),
+    },
+  );
+  const [row] = await rows(res, "kitchen_ingredient_min");
+  if (row === undefined) throw new ApiError("ingredient_not_found", 404);
+  return { id };
+}
+
+export type SaleResult = {
+  saleId: string;
+  shortage: { ingredient: string; missing: number }[];
+};
+
+/** «Vender»: un toque = una o más raciones; descuenta ingredientes y avisa de lo que faltó. */
+export async function sellDish(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  input: SaleInput,
+  now: number,
+  fetchImpl: typeof fetch,
+): Promise<SaleResult> {
+  writable(ctx);
+  const out = asRecord(
+    await callRpc(fetchImpl, env, "sell_kitchen_dish", {
+      p_tenant: ctx.tenantId,
+      p_dish: input.dishId,
+      p_qty: input.qty,
+      p_source: "panel",
+      p_order: null,
+      p_day: dayInZone(now, requireTimezone(ctx)),
+    }),
+  );
+  if (out?.["status"] === "not_found")
+    throw new ApiError("dish_not_found", 404);
+  if (out?.["status"] !== "sold" || !Array.isArray(out["shortage"])) {
+    throw new Error("sell_kitchen_dish: bad answer");
+  }
+  return {
+    saleId: text(out["sale_id"], "sale_id"),
+    shortage: out["shortage"].map((raw) => {
+      const row = asRecord(raw);
+      return {
+        ingredient: text(row?.["ingredient"], "ingredient"),
+        missing: num(row?.["missing"], "missing"),
+      };
+    }),
+  };
+}
+
+/** «Deshacer»: los ingredientes vuelven a su sitio y la venta desaparece. */
+export async function undoSale(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  id: string,
+  fetchImpl: typeof fetch,
+): Promise<{ id: string }> {
+  writable(ctx);
+  const out = asRecord(
+    await callRpc(fetchImpl, env, "undo_kitchen_sale", {
+      p_tenant: ctx.tenantId,
+      p_sale: id,
+    }),
+  );
+  if (out?.["status"] === "not_found")
+    throw new ApiError("sale_not_found", 404);
+  if (out?.["status"] !== "undone")
+    throw new Error("undo_kitchen_sale: bad answer");
+  return { id };
 }

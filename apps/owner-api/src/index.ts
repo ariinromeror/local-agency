@@ -43,6 +43,11 @@ import {
   updateDish,
   updateExpense,
   updateIngredient,
+  listStock,
+  recordPurchase,
+  sellDish,
+  setIngredientMin,
+  undoSale,
 } from "./kitchen.js";
 import {
   isUuid,
@@ -50,9 +55,12 @@ import {
   parseExpenseInput,
   parseIngredientInput,
   parseDayParam,
+  parseMinInput,
   parseMonth,
+  parsePurchaseInput,
   parseReservationInput,
   parseReservationStatus,
+  parseSaleInput,
   parseSettingsInput as parseKitchenSettingsInput,
 } from "./kitchen-schema.js";
 
@@ -435,6 +443,44 @@ const ROUTES: Record<string, Route> = {
       await setReservationStatus(env, owner, id, status, fetchImpl),
       200,
     );
+  },
+  "GET /kitchen/stock": async ({ env, owner, fetchImpl }) =>
+    json(await listStock(env, owner, fetchImpl), 200),
+  "POST /kitchen/purchases": async ({
+    env,
+    owner,
+    rawBody,
+    fetchImpl,
+    now,
+  }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const input = parsePurchaseInput(parseJson(rawBody));
+    return json(await recordPurchase(env, owner, input, now(), fetchImpl), 200);
+  },
+  "PUT /kitchen/ingredients/:id/min": async ({
+    env,
+    owner,
+    rawBody,
+    params,
+    fetchImpl,
+  }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const id = idParam(params, "ingredient_not_found");
+    const { minQuantity } = parseMinInput(parseJson(rawBody));
+    return json(
+      await setIngredientMin(env, owner, id, minQuantity, fetchImpl),
+      200,
+    );
+  },
+  "POST /kitchen/sales": async ({ env, owner, rawBody, fetchImpl, now }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const input = parseSaleInput(parseJson(rawBody));
+    return json(await sellDish(env, owner, input, now(), fetchImpl), 200);
+  },
+  "DELETE /kitchen/sales/:id": async ({ env, owner, params, fetchImpl }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const id = idParam(params, "sale_not_found");
+    return json(await undoSale(env, owner, id, fetchImpl), 200);
   },
   "POST /kitchen/expenses": async ({ env, owner, rawBody, fetchImpl }) => {
     if (owner.readOnly) throw new ApiError("tenant_read_only", 403);

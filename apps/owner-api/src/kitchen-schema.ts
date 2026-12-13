@@ -98,11 +98,11 @@ function oneOf<T extends string>(
 }
 
 /** Cantidad > 0, ≤ 100000 y con 3 decimales como mucho (la columna es numeric(12,3)). */
-function quantity(v: unknown): number {
-  if (typeof v !== "number" || !Number.isFinite(v)) bad("items");
+function quantity(v: unknown, field = "items"): number {
+  if (typeof v !== "number" || !Number.isFinite(v)) bad(field);
   const thousandths = Math.round(v * 1000);
-  if (Math.abs(v * 1000 - thousandths) > 1e-6) bad("items");
-  if (thousandths <= 0 || v > MAX_QUANTITY) bad("items");
+  if (Math.abs(v * 1000 - thousandths) > 1e-6) bad(field);
+  if (thousandths <= 0 || v > MAX_QUANTITY) bad(field);
   return thousandths / 1000;
 }
 
@@ -233,4 +233,44 @@ export function parseDayParam(
   if (value === null) return dayInZone(now, timezone);
   if (!isDay(value)) throw new ApiError("invalid_day", 400);
   return value;
+}
+
+export type PurchaseInput = {
+  ingredientId: string;
+  quantity: number;
+  totalMinor: number;
+};
+
+function uuidField(v: unknown, field: string): string {
+  if (typeof v !== "string" || !isUuid(v)) bad(field);
+  return v.toLowerCase();
+}
+
+/** «Compré»: qué ingrediente, cuánto y cuánto pagué en total. */
+export function parsePurchaseInput(raw: unknown): PurchaseInput {
+  const o = object(raw);
+  return {
+    ingredientId: uuidField(o["ingredientId"], "ingredientId"),
+    quantity: quantity(o["quantity"], "quantity"),
+    totalMinor: intIn(o["totalMinor"], 0, MAX_AMOUNT_MINOR, "totalMinor"),
+  };
+}
+
+export type SaleInput = { dishId: string; qty: number };
+
+/** «Vender»: un plato y cuántas raciones (1 si no se dice). */
+export function parseSaleInput(raw: unknown): SaleInput {
+  const o = object(raw);
+  const qty = o["qty"];
+  return {
+    dishId: uuidField(o["dishId"], "dishId"),
+    qty: qty === undefined ? 1 : intIn(qty, 1, 100, "qty"),
+  };
+}
+
+/** «Avísame cuando queden…»: una cantidad > 0 o null para quitarlo. */
+export function parseMinInput(raw: unknown): { minQuantity: number | null } {
+  const v = object(raw)["minQuantity"];
+  if (v === null) return { minQuantity: null };
+  return { minQuantity: quantity(v, "minQuantity") };
 }

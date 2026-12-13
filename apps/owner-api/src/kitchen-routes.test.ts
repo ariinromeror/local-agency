@@ -252,6 +252,7 @@ describe("kitchen routes", () => {
     estimate: number | null;
     expenses: Record<string, number>;
     price?: number;
+    lastMonthSales?: { qty: number }[];
   }) {
     return fakeFetch((call) => {
       if (call.url.includes("kitchen_settings")) {
@@ -282,6 +283,9 @@ describe("kitchen routes", () => {
             kitchen_dish_items: [{ ingredient_id: OTHER, quantity: 1 }],
           },
         ]);
+      }
+      if (call.url.includes("kitchen_sales")) {
+        return jsonResponse(opts.lastMonthSales ?? []);
       }
       if (call.url.includes("kitchen_expenses")) {
         const month = Object.keys(opts.expenses).find((m) =>
@@ -371,11 +375,36 @@ describe("kitchen routes", () => {
     });
   });
 
+  it("GET /kitchen/verdicts: con ventas el mes anterior usa esas, no la estimación", async () => {
+    const { fetchImpl, calls } = kitchenFake({
+      estimate: 1000,
+      expenses: { "2026-12": 30000 },
+      lastMonthSales: [{ qty: 10 }, { qty: 5 }],
+    });
+    const res = await createHandler({
+      auth: auth(CTX),
+      fetchImpl,
+      now: () => verdictsAt,
+    })(req("GET", "/kitchen/verdicts"), env);
+    const body = (await res.json()) as {
+      dishesPerMonth: number;
+      askEstimate: boolean;
+      dishes: { verdict: { shareMinor: number } }[];
+    };
+    expect(body.dishesPerMonth).toBe(15);
+    expect(body.askEstimate).toBe(false);
+    expect(body.dishes[0]!.verdict.shareMinor).toBe(2000);
+    const salesCall = calls.find((c) => c.url.includes("kitchen_sales"))!;
+    expect(salesCall.url).toContain("sold_on=gte.2026-11-01");
+    expect(salesCall.url).toContain("sold_on=lt.2026-12-01");
+  });
+
   it("prueba de conexión: un gasto grande pone el plato en rojo y al borrarlo vuelve a verde", async () => {
     // Una «base de datos» mínima en memoria: gastos del mes + lo demás fijo.
     let expenses: { id: string; kind: string; amount_minor: number }[] = [];
     const { fetchImpl } = fakeFetch((call) => {
       const method = call.init?.method ?? "GET";
+      if (call.url.includes("kitchen_sales")) return jsonResponse([]);
       if (call.url.includes("kitchen_settings")) {
         return jsonResponse([{ monthly_dishes_estimate: 10 }]);
       }
@@ -488,6 +517,10 @@ describe("kitchen routes", () => {
       ["POST", "/kitchen/expenses"],
       ["PUT", `/kitchen/expenses/${ID}`],
       ["DELETE", `/kitchen/expenses/${ID}`],
+      ["POST", "/kitchen/purchases"],
+      ["PUT", `/kitchen/ingredients/${ID}/min`],
+      ["POST", "/kitchen/sales"],
+      ["DELETE", `/kitchen/sales/${ID}`],
     ];
     for (const [method, path] of writes) {
       const res = await handle(req(method, path, {}), env);
@@ -626,6 +659,314 @@ describe("kitchen routes", () => {
           .status,
       ).toBe(400);
       expect(calls).toHaveLength(0);
+    });
+  });
+
+  describe("inventory", () => {
+    const DISH = "55555555-5555-4555-8555-555555555555";
+    const ING = "44444444-4444-4444-8444-444444444444";
+    /** «Base» mínima: ingredientes, lotes y ventas; imita las tres funciones SQL. */
+    function inventoryDb(opts: { min?: number | null } = {}) {
+      let price = 100;
+      let min: number | null = opts.min ?? null;
+      const lots: { id: string; quantity: number; remaining: number }[] = [];
+      const sales = new Map<string, { draws: [string, number][] }>();
+      let n = 0;
+      const onHand = () => lots.reduce((a, l) => a + l.remaining, 0);
+      const fake = fakeFetch((call) => {
+        const method = call.init?.method ?? "GET";
+        const body = call.init?.body ? JSON.parse(String(call.init.body)) : {};
+        if (call.url.includes("/rpc/record_kitchen_purchase")) {
+          lots.push({
+            id: `lot-${++n}`,
+            quantity: body.p_quantity,
+            remaining: body.p_quantity,
+          });
+          price = Math.round(body.p_total_minor / body.p_quantity);
+          return jsonResponse({ status: "saved", id: `lot-${n}` });
+        }
+        if (call.url.includes("/rpc/sell_kitchen_dish")) {
+          let need = 0.5 * body.p_qty;
+          const draws: [string, number][] = [];
+          for (const l of lots) {
+            const take = Math.min(need, l.remaining);
+            if (take > 0) {
+              l.remaining -= take;
+              need -= take;
+              draws.push([l.id, take]);
+            }
+          }
+          const id = `66666666-6666-4666-8666-${String(++n).padStart(12, "0")}`;
+          sales.set(id, { draws });
+          return jsonResponse({
+            status: "sold",
+            sale_id: id,
+            shortage:
+              need > 0 && lots.length > 0
+                ? [{ ingredient: "Arroz", missing: need }]
+                : [],
+          });
+        }
+        if (call.url.includes("/rpc/undo_kitchen_sale")) {
+          const sale = sales.get(body.p_sale);
+          if (!sale) return jsonResponse({ status: "not_found" });
+          for (const [lot, q] of sale.draws) {
+            lots.find((l) => l.id === lot)!.remaining += q;
+          }
+          sales.delete(body.p_sale);
+          return jsonResponse({ status: "undone" });
+        }
+        if (call.url.includes("kitchen_stock")) {
+          return jsonResponse([
+            {
+              ingredient_id: ING,
+              tracked: lots.length > 0,
+              on_hand: onHand(),
+            },
+          ]);
+        }
+        if (call.url.includes("kitchen_ingredients")) {
+          if (method === "PATCH") {
+            min = body.min_quantity;
+            return jsonResponse([{ id: ING }]);
+          }
+          return jsonResponse([
+            {
+              id: ING,
+              name: "Arroz",
+              unit: "kg",
+              price_minor: price,
+              min_quantity: min,
+              updated_at: UPDATED,
+            },
+          ]);
+        }
+        if (call.url.includes("kitchen_dishes")) {
+          return jsonResponse([
+            {
+              id: DISH,
+              name: "Paella",
+              sale_price_minor: 1200,
+              updated_at: UPDATED,
+              kitchen_dish_items: [{ ingredient_id: ING, quantity: 0.5 }],
+            },
+          ]);
+        }
+        if (call.url.includes("kitchen_settings")) {
+          return jsonResponse([{ monthly_dishes_estimate: 10 }]);
+        }
+        if (call.url.includes("kitchen_expenses")) return jsonResponse([]);
+        if (call.url.includes("kitchen_sales")) return jsonResponse([]);
+        throw new Error(`unexpected ${method} ${call.url}`);
+      });
+      return { ...fake, lots, onHand };
+    }
+    const at = Date.UTC(2026, 11, 15, 12);
+    const run = (fetchImpl: typeof fetch) =>
+      createHandler({ auth: auth(CTX), fetchImpl, now: () => at });
+
+    it("POST /kitchen/sales with qty 0 is 400 and never reaches the database", async () => {
+      const { fetchImpl, calls } = inventoryDb();
+      const res = await run(fetchImpl)(
+        req("POST", "/kitchen/sales", { dishId: DISH, qty: 0 }),
+        env,
+      );
+      expect(res.status).toBe(400);
+      expect(calls).toHaveLength(0);
+    });
+
+    it("POST /kitchen/purchases sends the business day and the tenant from the session", async () => {
+      const { fetchImpl, calls } = inventoryDb();
+      const res = await run(fetchImpl)(
+        req("POST", "/kitchen/purchases", {
+          ingredientId: ING,
+          quantity: 5,
+          totalMinor: 1000,
+          tenant_id: OTHER,
+        }),
+        env,
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ id: "lot-1" });
+      expect(JSON.parse(String(calls[0]!.init?.body))).toEqual({
+        p_tenant: T,
+        p_ingredient: ING,
+        p_quantity: 5,
+        p_total_minor: 1000,
+        p_day: "2026-12-15",
+      });
+    });
+
+    it("a purchase for another business's ingredient is 404", async () => {
+      const { fetchImpl } = fakeFetch(() =>
+        jsonResponse({ status: "not_found" }),
+      );
+      const res = await run(fetchImpl)(
+        req("POST", "/kitchen/purchases", {
+          ingredientId: ING,
+          quantity: 1,
+          totalMinor: 100,
+        }),
+        env,
+      );
+      expect(res.status).toBe(404);
+    });
+
+    it("GET /kitchen/stock marks toBuy: below the minimum, below one serving, or fine", async () => {
+      const stock = async (
+        onHand: number,
+        min: number | null,
+        tracked = true,
+      ) => {
+        const { fetchImpl } = fakeFetch((call) => {
+          if (call.url.includes("kitchen_stock")) {
+            return jsonResponse([
+              { ingredient_id: ING, tracked, on_hand: onHand },
+            ]);
+          }
+          if (call.url.includes("kitchen_ingredients")) {
+            return jsonResponse([
+              {
+                id: ING,
+                name: "Arroz",
+                unit: "kg",
+                price_minor: 100,
+                min_quantity: min,
+                updated_at: UPDATED,
+              },
+            ]);
+          }
+          return jsonResponse([
+            {
+              id: DISH,
+              name: "Paella",
+              sale_price_minor: 1200,
+              updated_at: UPDATED,
+              kitchen_dish_items: [{ ingredient_id: ING, quantity: 0.5 }],
+            },
+          ]);
+        });
+        const res = await run(fetchImpl)(req("GET", "/kitchen/stock"), env);
+        const body = (await res.json()) as { items: Record<string, unknown>[] };
+        return body.items[0]!;
+      };
+      expect(await stock(0.4, 0.5)).toMatchObject({
+        name: "Arroz",
+        onHand: 0.4,
+        minQuantity: 0.5,
+        toBuy: true,
+      });
+      expect(await stock(0.4, null)).toMatchObject({ toBuy: true });
+      expect(await stock(2, null)).toMatchObject({ toBuy: false });
+      expect(await stock(0, null, false)).toMatchObject({
+        tracked: false,
+        toBuy: false,
+      });
+    });
+
+    it("PUT /kitchen/ingredients/:id/min saves or clears it; unknown id is 404", async () => {
+      const db = inventoryDb();
+      const handle = run(db.fetchImpl);
+      const res = await handle(
+        req("PUT", `/kitchen/ingredients/${ING}/min`, { minQuantity: 2 }),
+        env,
+      );
+      expect(res.status).toBe(200);
+      const sent = db.calls.find((c) => c.init?.method === "PATCH")!;
+      expect(sent.url).toContain(`tenant_id=eq.${T}`);
+      expect(JSON.parse(String(sent.init?.body))).toEqual({ min_quantity: 2 });
+      const none = fakeFetch(() => jsonResponse([]));
+      const miss = await run(none.fetchImpl)(
+        req("PUT", `/kitchen/ingredients/${ING}/min`, { minQuantity: null }),
+        env,
+      );
+      expect(miss.status).toBe(404);
+    });
+
+    it("DELETE /kitchen/sales/:id of an unknown sale is 404; a bad id too", async () => {
+      const { fetchImpl } = fakeFetch(() =>
+        jsonResponse({ status: "not_found" }),
+      );
+      const handle = run(fetchImpl);
+      expect(
+        (await handle(req("DELETE", `/kitchen/sales/${ID}`), env)).status,
+      ).toBe(404);
+      expect(
+        (await handle(req("DELETE", "/kitchen/sales/nope"), env)).status,
+      ).toBe(404);
+    });
+
+    it("prueba de conexión: Compré → semáforo → Vender ×3 → existencias bajan → Deshacer sube", async () => {
+      const db = inventoryDb();
+      const handle = run(db.fetchImpl);
+      const get = async (path: string) =>
+        (await (await handle(req("GET", path), env)).json()) as Record<
+          string,
+          any
+        >;
+
+      expect(
+        (await get("/kitchen/verdicts"))["dishes"][0].verdict.ingredientsMinor,
+      ).toBe(50);
+      const bought = await handle(
+        req("POST", "/kitchen/purchases", {
+          ingredientId: ING,
+          quantity: 5,
+          totalMinor: 1000,
+        }),
+        env,
+      );
+      expect(bought.status).toBe(200);
+      // 5 kg por 10,00 → 2,00 el kilo → media ración de arroz cuesta 1,00.
+      expect(
+        (await get("/kitchen/verdicts"))["dishes"][0].verdict.ingredientsMinor,
+      ).toBe(100);
+      expect((await get("/kitchen/stock"))["items"][0].onHand).toBe(5);
+
+      const ids: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        const sold = await handle(
+          req("POST", "/kitchen/sales", { dishId: DISH }),
+          env,
+        );
+        expect(sold.status).toBe(200);
+        const out = (await sold.json()) as {
+          saleId: string;
+          shortage: unknown[];
+        };
+        expect(out.shortage).toEqual([]);
+        ids.push(out.saleId);
+      }
+      expect((await get("/kitchen/stock"))["items"][0].onHand).toBe(3.5);
+
+      const undone = await handle(
+        req("DELETE", `/kitchen/sales/${ids[2]}`),
+        env,
+      );
+      expect(undone.status).toBe(200);
+      expect((await get("/kitchen/stock"))["items"][0].onHand).toBe(4);
+    });
+
+    it("selling with less than a serving left answers with the shortage (sale still saved)", async () => {
+      const db = inventoryDb();
+      const handle = run(db.fetchImpl);
+      await handle(
+        req("POST", "/kitchen/purchases", {
+          ingredientId: ING,
+          quantity: 0.25,
+          totalMinor: 50,
+        }),
+        env,
+      );
+      const res = await handle(
+        req("POST", "/kitchen/sales", { dishId: DISH, qty: 1 }),
+        env,
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        saleId: expect.any(String),
+        shortage: [{ ingredient: "Arroz", missing: 0.25 }],
+      });
     });
   });
 });
