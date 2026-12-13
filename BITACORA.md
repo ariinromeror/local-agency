@@ -6,17 +6,35 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Mejora del panel del dueño: diseño y plan hechos (2026-12-13). Toca el Paso 1 de 8: velocidad en el panel y menú plano.**
+**Mejora del panel del dueño: Paso 1 de 8 hecho y desplegado (2026-12-13). Toca el Paso 2: velocidad en el servidor y páginas guardadas.**
 Diseño: `docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md`. Plan: `docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md`.
 
 **Prompt para la ventana nueva (Opus):**
 
 ```
-Lee BITACORA.md, docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md. Ejecuta SOLO el Paso 1 del plan (velocidad en el panel y menú plano, tareas 1.1 a 1.5) con superpowers:executing-plans y TDD. Antes de desplegar pídeme permiso. Al acabar: entrada en BITACORA.md, prompt del Paso 2 en «CONTINUAR AQUÍ», y no empieces el Paso 2.
+Lee BITACORA.md, docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md. Ejecuta SOLO el Paso 2 del plan (velocidad en el servidor y páginas guardadas, tareas 2.1 a 2.3) con superpowers:executing-plans y TDD. Antes de desplegar owner-api o el panel pídeme permiso. Ojo: el service worker (2.2) nunca debe guardar respuestas de owner-api ni de Supabase, y una versión nueva del panel debe llegar sola. Al acabar: entrada en BITACORA.md, prompt del Paso 3 en «CONTINUAR AQUÍ», y no empieces el Paso 3.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
-> **Orden del plan:** 1 velocidad panel + menú, 2 velocidad servidor + páginas guardadas, 3 base de datos de ingredientes, 4 pantalla Ingredientes, 5 lista de la compra (PDF, WhatsApp, «Ya compré»), 6 Platos, 7 Reservas, 8 cierre y prueba de Arin.
+> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas, 3 base de datos de ingredientes, 4 pantalla Ingredientes, 5 lista de la compra (PDF, WhatsApp, «Ya compré»), 6 Platos, 7 Reservas, 8 cierre y prueba de Arin.
+> **Para el Paso 2:** el panel ya guarda lecturas en el móvil (`read-cache.ts`); falta que las páginas y archivos también se abran sin red (service worker) y acelerar owner-api.
+
+## 2026-12-13 — Mejora del panel, Paso 1: velocidad del panel y menú plano (desplegado)
+
+- **1.1** `read-cache.ts`: las lecturas de owner-api se guardan en el móvil por cuenta (`panel-cache:v1:<usuario>:<ruta>`); la pantalla sale al momento con lo guardado y se corrige cuando llega lo nuevo. «Salir» lo borra todo (`cache-clear.ts`); otra cuenta no ve lo de la anterior (prueba). Sin red y con lo guardado, no hay error.
+- **1.2** `loadScreen` (panel-common): pide `/me` y los datos a la vez. Aplicado a Hoy, Vender, Platos, Compras, Reservas, Gastos y Resumen. Orders, Ventas e Inicio (necesitan la zona horaria antes de pedir) usan `quickMe`: `/me` guardado al instante, sin esperar a la red.
+- **1.3** `build.format = "file"` y precarga (`hover`; el menú precarga al verse). Comprobado en vivo: `panel.mimbri.com/platos` → 200 directo (antes pasaba por un reenvío); `/platos/` ahora reenvía a `/platos`.
+- **1.4** Menú plano del restaurante: Hoy · Vender · Reservas · Platos · Compras · Gastos · Resumen · Pedidos · Mi tienda · Ajustes (Compras pasa a «Ingredientes» en el Paso 4). Las demás tiendas ven el menú de siempre.
+- **Verificado:** `pnpm test` 3203 verdes, typecheck, lint, knip y check:migrations en verde; `format:check` solo avisa de 6 documentos antiguos (docs/URLS.md) que no son de este paso. Cada prueba nueva se vio fallar antes. Desplegado con permiso de Arin (`deploy:pages`).
+- **Medición:** curl desde este ordenador, página `/platos` sin sesión ≈ 0,19–0,24 s y sin reenvío (antes: reenvío ≈ 250 ms + página ≈ 150 ms). **No medido:** la visita repetida con lo guardado (< 100 ms) ni los datos frescos, porque entrar al panel pide un código por correo y no hay sesión de prueba aquí. Hay que mirarlo en el móvil de Arin (Paso 8).
+- **Decisiones (llamadas mías):**
+  - «Mi tienda» solo tiene enlace y QR, no necesita «Publicar». Los cambios de «Ajustes» siguen avisando con enlace a `/publicar`, que existe aunque no esté en el menú del restaurante.
+  - Tras guardar algo (o cada 30 s) la pantalla no vuelve a enseñar lo guardado (podría estar viejo): pide lo nuevo directo. Lo guardado solo se enseña en la primera carga.
+  - Orders, Ventas e Inicio no guardan sus listas en el móvil (cambian mucho y dependen de filtros); solo `/me`.
+  - En Reservas, sin día elegido lo guardado puede ser de ayer: lo nuevo lo corrige.
+  - El menú del restaurante no lleva título de grupo (una sola lista).
+  - Los pedazos de menú se esconden con `data-hide-vertical`; al abrir por primera vez (sin nada guardado) el menú sale un instante como el de siempre hasta que llega `/me`.
+- **Revisión final:** solo revisión propia (sin agente aparte); no se hizo captura de pantalla (sin sesión).
 
 ## 2026-12-13 — Mejora del panel del dueño: diseño y plan (sin código)
 
