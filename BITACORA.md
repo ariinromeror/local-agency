@@ -1,0 +1,142 @@
+# Bitácora — Local Agency
+
+Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro «Restaurante» con la sección «Mi Cocina» (Platos y Gastos) en el panel del dueño. Diseño: `docs/superpowers/specs/2026-12-13-mi-cocina-design.md`.
+
+> **Nombres (decidido 2026-12-13):** **Local Agency** = este programa (carpeta `local-agency`, repo de GitHub `local-agency`). **Mimbri** = la empresa de Arin y sus direcciones web (`*.mimbri.com`). Los nombres internos `@local-saas-engine/*` no se tocan. Pendiente de Arin: renombrar la carpeta (`mv ~/Escritorio/proyectos/mimbri ~/Escritorio/proyectos/local-agency`) con las ventanas cerradas.
+
+## CONTINUAR AQUÍ
+
+**Hecho (Fase 1, en la rama `mini-horeca-fase-1`):** semáforo de platos, pregunta «¿cuántos platos vendes al mes?» y Gastos más simple. Todo probado en local. **Falta (necesita permiso de Arin):** aplicar la migración `20261214120000_kitchen_verdict.sql`, correr `supabase/tests/kitchen_verdict.sql`, desplegar owner-api y panel, y que Arin confirme en pantalla: anotar un gasto de luz grande en `/gastos`, volver a `/platos` y ver un plato pasar de 🟢 a 🟡/🔴 con precio sugerido; borrar el gasto y que vuelva a 🟢.
+
+**Siguiente paso (cuando Arin confirme la prueba):** Fase 2 (Reservas). Prompt para pegar en la ventana nueva (modelo Sonnet):
+
+```
+Usa la skill superpowers:executing-plans. Ejecuta SOLO la FASE 2 de docs/superpowers/plans/2026-12-13-mini-horeca.md (Tareas 2.1 a 2.4). Lee la cabecera, Global Constraints, Decisiones D1–D9 y Review Focus del plan, la Fase 2 entera y el spec docs/superpowers/specs/2026-12-13-mini-horeca-design.md. Antes: confirma que la Fase 1 quedó aplicada y desplegada (si no, pídeme permiso y hazlo primero). TDD en cada tarea. Antes de aplicar la migración en Supabase o desplegar, pídeme permiso. Termina con la prueba de conexión de la fase y pídeme que la confirme en pantalla. Anota en BITACORA.md y deja en «CONTINUAR AQUÍ» el prompt de la Fase 3. No empieces la Fase 3.
+```
+
+> **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos.
+> **Orden:** 1) brainstorming (hecho), 2) plan (hecho), 3) una fase por ventana: 1 semáforo, 2 reservas, 3 inventario+Vender, 4 Hoy+resumen, 5 web, 6 CRM.
+
+## 2026-12-13 — Fase 1 «mini horeca»: semáforo y simplificar (sin desplegar)
+
+- Rama `mini-horeca-fase-1`, 5 commits. Core: `kitchen-verdict` (reparto, semáforo, precio sugerido, D1–D3). API: tabla `kitchen_settings`, `GET|PUT /kitchen/settings`, `GET /kitchen/verdicts`. Panel: Platos con 🟢🟡🔴 y tarjeta de «platos al mes»; ingredientes plegados; Gastos con 5 botones de tipo, total grande y «Esto reparte X en cada plato».
+- Verificado: `pnpm test` (3035 verdes), typecheck, lint, knip, check:migrations y prettier en verde. Prueba de conexión en vitest (gasto grande → rojo con precio sugerido; borrarlo → verde; día 1 usa el mes anterior).
+- Decisión: precio 0 y coste 0 = amarillo «Ponle precio» (el 20 % de 0 daba verde). Los nombres `getKitchenSettings/saveKitchenSettings` evitan chocar con `settings.ts` ya existente.
+- NO hecho: migración sin aplicar, `kitchen_verdict.sql` sin correr (no hay base local; Docker sin permiso), sin desplegar, sin revisión externa (revisión propia). El árbol traía trabajo sin commitear de pasos anteriores (Mi Cocina, etc.); no se tocó.
+
+## 2026-12-13 — Plan «mini horeca»
+
+- Plan único con las 6 fases: `docs/superpowers/plans/2026-12-13-mini-horeca.md`. Cada fase dice qué conexión cumple y termina con su prueba de conexión.
+- Decisiones fijadas (D1–D9): semáforo rojo = pierde dinero, amarillo = deja menos del 20 % del precio, verde = 20 % o más; precio sugerido = el que deja un 30 %, redondeado hacia arriba a 0,50. Reparto = gastos del mes (o del anterior si el mes va vacío) ÷ platos al mes (ventas reales del mes anterior o la estimación del dueño). Precio del ingrediente = el de la última compra. Ingredientes sin compras nunca dejan un plato «agotado».
+- Carta web: cada plato se copia solo a `catalog_items` (`sku plato-<id>`), el mismo camino que boutique; el precio cambia en vivo y crear/borrar un plato publica solo. Los pedidos web descuentan ingredientes al confirmarse (`confirm_order`).
+- «Gané» se calcula en una sola función SQL que usan Hoy, Resumen y el CRM.
+- Sin código y sin commit.
+
+## 2026-12-13 — Brainstorming «mini horeca»
+
+- Decidido con Arin: todo el restaurante en el panel del dueño; el CRM solo gana una ficha de solo lectura (A+). Orden por fases (A): 1 simplificar+semáforo, 2 reservas, 3 inventario+compras+Vender, 4 Hoy+resumen, 5 web conectada (carta desde Platos, agotado, domicilio), 6 ficha CRM.
+- Reglas de Arin: gráfico y fácil; vender un plato descuenta ingredientes (un toque por plato); **todo conectado, cada dato se escribe una sola vez** (sección «Regla de conexión» del diseño).
+- Se leyó `../horecaso` solo para sacar ideas (reservas con estado, inventario por lotes, gastos fijos); su caja, mesas, turnos y Verifactu quedan fuera.
+- Diseño: `docs/superpowers/specs/2026-12-13-mini-horeca-design.md`. Sin código y sin commit.
+
+## 2026-12-13 — CRM aprobado
+
+- Arin confirmó que el CRM funciona. Cerrado el arreglo del CRM (parte 3d). Sin cambios de código en este paso.
+
+## 2026-12-13 — Arreglo del CRM (parte 3d)
+
+- Cloudflare confirma: la rama de producción de `crm-agencia-2109` (y de `panel-negocios`) es `phase/3-sheets-catalog`. Variables `AGENCY_API_ORIGIN` y `CF_ACCESS_*` presentes.
+- Con permiso de Arin, desplegado el CRM actual (build con `PUBLIC_AGENCY_API_URL` vacío) como producción: `b2ab6cac`, estado «success».
+- Scripts `deploy:pages` del CRM y del panel: proyecto/rama correctos y paso nuevo `ops/fix-dist-headers.mjs` (pone la dirección real de Supabase y del owner-api en `dist/_headers`). `ops/deploy-scripts.test.mjs` espera la rama nueva (la tienda web sigue en `main`). `wrangler.toml` del CRM actualizado.
+- Comprobado: `/api/tenants` sin sesión redirige al login de Access (correcto). **Falta que Arin entre en el navegador** y confirme que ya no sale «access_not_configured» y que lista los negocios.
+
+## 2026-12-13 — Puesta en marcha (parte 3c: panel y CRM)
+
+- El panel del dueño estaba en una versión vieja porque la rama de producción del proyecto Pages es `phase/3-sheets-catalog` (no `main`). Redesplegado ahí (panel-negocios, f5a29ab8): ya trae «Mi cocina». Hace falta que Arin lo confirme en pantalla.
+- Se creó el usuario arem.ecu@gmail.com como dueño de «Negocio prueba A» (restaurante) para recibir los códigos ahí.
+- Creado `URLS.md` con todas las direcciones.
+- CRM (`crm-agencia-2109.pages.dev`): carga pero da «access_not_configured». La API `agency-api` responde bien con el token de servicio; el fallo está en el CRM desplegado (versión vieja). Pendiente (prompt de arriba).
+- `OWNER_PANEL_ORIGINS` de owner-api no incluye `https://main.panel-negocios.pages.dev`; no hace falta si se usa la dirección de producción.
+
+## 2026-12-13 — Puesta en marcha (parte 3: despliegue y prueba)
+
+- Token de Cloudflare: ahora sirve (Workers, R2 y Pages responden bien).
+- Desplegado `owner-api` (versión 21ac84a0, ya tenía todos sus secretos) y el panel (`panel-negocios`, https://main.panel-negocios.pages.dev) con las 3 variables públicas tomadas de `.env.local` (URL y clave anon de Supabase, y la dirección del owner-api).
+- No había negocio restaurante: con permiso de Arin, «Negocio prueba A» pasó a `template_id=restaurante` (branding).
+- Prueba por API con el usuario de prueba A: `/me` da vertical «restaurante»; creados ingrediente, plato (con ese ingrediente) y gasto de gas; el resumen del mes suma 2000. Usuario de prueba B (sin rubro): `/me` da vertical null. La API no bloquea `/kitchen` por rubro (solo devuelve vacío); lo que lo esconde es el menú del panel.
+- **No probado en navegador** (menú visual). Quedan datos de prueba en prueba A.
+- Sin commit.
+
+## 2026-12-13 — Puesta en marcha (parte 2: token)
+
+- Token nuevo en `.env.local`: `/user/tokens/verify` dice válido y activo; lista Pages bien. Pero `wrangler deploy` da «No access to the specified service» (Workers) y la API de R2 da «Authentication error». `wrangler whoami` falla porque el token no tiene permiso de usuario (normal), no es el problema.
+- Conclusión: al token le faltan Workers Scripts Edit y Workers R2 Storage Edit (owner-api usa el bucket `mimbri-media`). Nada desplegado.
+- Aviso: el `[vars]` de `wrangler.toml` tiene `GITHUB_REPO = "acme/tiendas"` (valor de ejemplo); revisar antes de usar «Publicar cambios».
+
+## 2026-12-13 — Puesta en marcha (parte 1: migraciones)
+
+- `.env.local` creado copiando el de `../archivo/agency-automation-core` (versión anterior de este proyecto). Ignorado por git.
+- Consulta de solo lectura: faltaban exactamente las 2 migraciones de «Mi Cocina». Aplicadas con `ops/apply-migrations.mjs`: `20261213120000_mi_cocina.sql` y `20261213130000_owner_memberships_vertical.sql` (las demás, ya aplicadas).
+- Despliegue **no hecho**: `wrangler` da «No access to the specified service» y `whoami` falla; el token de Cloudflare del respaldo no sirve. El panel además necesita `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `PUBLIC_OWNER_API_URL` (no están en `.env.local`).
+- Sin probar en navegador. Sin commit.
+
+## 2026-12-13 — Paso 5: rubro «Restaurante» y menú por rubro
+
+- Plan corto (hecho en la ventana, sin archivo aparte): rubro nuevo + rubro en `/me` + menú escondido por rubro.
+- Rubro `restaurante` (nicho comida): `packages/templates/manifest.json`, `restaurante.json` (tienda demo) y `apps/agency-api/src/verticals.ts`.
+- El rubro de un negocio es `branding.template_id`. Migración nueva `20261213130000_owner_memberships_vertical.sql`: `owner_memberships` devuelve también `template_id`. Prueba SQL `supabase/tests/owner_memberships_vertical.sql`.
+- owner-api: `OwnerContext.verticalId` y `GET /me` devuelve `tenant.vertical` (o null).
+- Panel: grupo nuevo «Mi cocina» (Platos, Gastos) en `nav-items.ts`; `NavMenu.astro` lo pinta escondido y `initShell` lo muestra solo si `me.tenant.vertical === "restaurante"`. Los demás rubros no cambian.
+- Verificado: `pnpm test` 3013 OK; typecheck, lint, knip y formato OK; pruebas SQL en Postgres vacío (Docker) 333 OK. **No** se probó en navegador ni con datos reales.
+- Decisión mía: si un negocio ya existe, hay que poner su `template_id` en «restaurante» para que vea el menú.
+- **Pendiente:** aplicar las 2 migraciones en el Supabase real, desplegar owner-api y owner-panel, probar con datos reales. Sin commit hecho.
+
+## 2026-12-13 — Paso 4: pantalla «Gastos» (owner-panel)
+
+- Plan: `docs/superpowers/plans/2026-12-13-mi-cocina-paso4-gastos.md`.
+- Ruta nueva `/gastos` (sin entrada en el menú; eso es el paso 5). Flechas para cambiar de mes (por defecto el actual), arriba el total por tipo (luz, agua, gas, nóminas, otros) y el total del mes, lista de gastos y ventanita para añadir, editar y borrar (tipo, importe, fecha, nota opcional). Coma o punto decimal.
+- Si la fecha no es del mes elegido, avisa y no guarda. Al cambiar de mes rápido, se ignora la respuesta vieja.
+- `lib/api.ts`: textos en español de `expense_not_found` e `invalid_month`.
+- Archivos nuevos: `pages/gastos.astro`, `lib/gastos-app.ts`, `gastos-calc.ts`, `gastos-data.ts`, `gastos-view.ts` y pruebas `gastos-calc.test.ts`, `gastos-view.test.ts`. Cambios pequeños: `nav-items.ts` (tipo `NavKey`), `markup-contract.test.ts` (+gastos), `api.test.ts`.
+- Verificado: `pnpm test` 3008 OK; typecheck, lint, knip y formato OK. **No** se probó en navegador ni con datos reales (migración y owner-api siguen sin aplicar/desplegar).
+- Decisión mía: el «mes actual» sale de la fecha del ordenador, no de la zona horaria del negocio.
+- Sin tocar owner-api ni verticals. Sin commit hecho.
+
+## 2026-12-13 — Paso 3: pantalla «Platos» (owner-panel)
+
+- Plan: `docs/superpowers/plans/2026-12-13-mi-cocina-paso3-platos.md`.
+- Ruta nueva `/platos` (sin entrada en el menú; eso es el paso 5). Dos listas: ingredientes (nombre, kg/l/ud, precio) y platos; cada una con crear/editar/borrar en una ventanita. El plato lleva líneas ingrediente + cantidad (se puede escribir en g/ml y se guarda en kg/l) y muestra al instante «Cuesta / Vendes a / Ganas» (ganancia negativa con signo menos). Coma o punto decimal.
+- `lib/api.ts`: textos en español de `name_in_use`, `ingredient_not_found`, `dish_not_found`, `invalid_kitchen`; `OwnerApiError` ahora guarda `serverMessage` (el «message» del servidor) y la pantalla lo muestra en `ingredient_in_use`.
+- Archivos nuevos: `pages/platos.astro`, `lib/platos-app.ts` (pantalla), `platos-calc.ts` (cálculo), `platos-data.ts` (llamadas), `platos-view.ts` (textos) y pruebas `platos-calc.test.ts`, `platos-view.test.ts`. Cambios pequeños: `nav-items.ts` (solo el tipo `NavKey`), `markup-contract.test.ts` (+platos), `api.test.ts`.
+- Verificado: `pnpm test` 2999 OK; typecheck, lint, knip y formato OK. **No** se probó en un navegador ni contra datos reales (migración y owner-api siguen sin aplicar/desplegar).
+- Sin tocar owner-api ni verticals. Sin commit hecho.
+
+## 2026-12-13 — Paso 2: API del panel (owner-api)
+
+- Plan: `docs/superpowers/plans/2026-12-13-mi-cocina-paso2-api.md`.
+- Rutas nuevas (todas con el negocio de la sesión; en solo lectura las escrituras dan 403):
+  - `GET/POST /kitchen/ingredients`, `PUT/DELETE /kitchen/ingredients/:id`
+  - `GET/POST /kitchen/dishes`, `PUT/DELETE /kitchen/dishes/:id` (el plato viaja con sus líneas `items: [{ingredientId, quantity}]`; editar reemplaza todas las líneas)
+  - `GET/POST /kitchen/expenses?month=AAAA-MM`, `PUT/DELETE /kitchen/expenses/:id`
+  - `GET /kitchen/expenses/summary?month=AAAA-MM`: total del mes por tipo y total general. Sin `month`, el mes de hoy según la zona horaria del negocio.
+- Borrar un ingrediente en uso da 409 `ingredient_in_use` con `message` en español, p. ej. «No se puede borrar: este ingrediente se usa en Pan y Pizza. Quítalo de esos platos primero.» (los errores ahora pueden llevar `message`).
+- Otros errores: `name_in_use` (409), `ingredient_not_found`, `dish_not_found`, `expense_not_found` (404), `invalid_kitchen` con `field` (400), `invalid_month` (400).
+- Base de datos: añadí a la migración del paso 1 (aún sin aplicar) dos funciones solo para service_role: `save_kitchen_dish` (plato y líneas de una vez) y `delete_kitchen_ingredient` (dice en qué platos se usa). 5 pruebas SQL nuevas (MC7–MC11).
+- Archivos: `apps/owner-api/src/kitchen.ts`, `kitchen-schema.ts`, sus pruebas y `kitchen-routes.test.ts`; cambios pequeños en `index.ts` y `http.ts`.
+- Verificado: `pnpm test` 2982 OK; typecheck, lint, knip, formato y migraciones OK; pruebas SQL en Postgres vacío (Docker) 331 OK; prueba real contra PostgREST local (crear, editar, borrar, nombres repetidos, negocio ajeno, total del mes): todo bien.
+- **Pendiente:** migración sin aplicar en el Supabase real y owner-api sin desplegar. Sin commit hecho.
+
+## 2026-12-13 — Paso 1: base de datos
+
+- Diseño corto escrito en `docs/superpowers/specs/2026-12-13-mi-cocina-design.md`.
+- Migración `supabase/migrations/20261213120000_mi_cocina.sql`: tablas `kitchen_ingredients`, `kitchen_dishes`, `kitchen_dish_items`, `kitchen_expenses`. RLS activa, lectura solo para miembros del negocio, escritura solo service_role. Un plato no puede usar ingredientes de otro negocio.
+- Prueba `supabase/tests/mi_cocina.sql` (6 pruebas).
+- Verificado: Postgres vacío en Docker con `node ops/run-sql-tests.mjs --bootstrap` → 326 pruebas SQL OK en 40 archivos (incluye rls_guard).
+- **Pendiente:** la migración NO está aplicada en el Supabase real (no hay `.env.local` en esta carpeta).
+- Decisiones mías: unidades `kg`, `l`, `ud`; dinero en céntimos; nombres únicos por negocio; el coste del plato se calcula, no se guarda.
+- Sin commit hecho.
+
+## 2026-12-13 — Puesta en marcha (parte 3b: arreglo del panel)
+
+- El panel decía «No pudimos conectar»: `public/_headers` trae direcciones de ejemplo (Supabase y owner-api) en la política de seguridad y el navegador bloqueaba las llamadas. Solución: tras `astro build`, cambiar esas direcciones en `dist/_headers` por las reales y luego `wrangler pages deploy`. Redesplegado. **Pendiente:** automatizar ese cambio en `deploy:pages` (ahora es a mano).
+- Arin no llegaba a `188.114.x` (Cloudflare) desde su internet: se añadió una línea en `/etc/hosts` de su ordenador (`104.18.4.1 panel-negocios.pages.dev main.panel-negocios.pages.dev panel.mimbri.com`). Quitarla si deja de hacer falta.
