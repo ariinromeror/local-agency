@@ -298,7 +298,9 @@ describe("createAuth.resolve: última entrada del dueño", () => {
   });
 
   it("no escribe si la sesión no es válida", async () => {
-    const { fetchImpl, calls } = supabase({ user: () => jsonResponse({}, 401) });
+    const { fetchImpl, calls } = supabase({
+      user: () => jsonResponse({}, 401),
+    });
     await failure(createAuth({ fetchImpl }).resolve(req(), env));
     expect(touches(calls)).toHaveLength(0);
   });
