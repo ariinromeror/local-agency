@@ -24,12 +24,10 @@ const send = (method: string, body?: unknown): RequestInit => ({
 });
 const q = (month: string): string => `?month=${encodeURIComponent(month)}`;
 
-export const fetchExpenses = (
-  month: string,
-): Promise<{ month: string; expenses: Expense[] }> =>
-  ownerFetch(`/kitchen/expenses${q(month)}`);
-export const fetchSummary = (month: string): Promise<ExpenseSummary> =>
-  ownerFetch(`/kitchen/expenses/summary${q(month)}`);
+export const expensesPath = (month: string): string =>
+  `/kitchen/expenses${q(month)}`;
+export const expensesSummaryPath = (month: string): string =>
+  `/kitchen/expenses/summary${q(month)}`;
 export const createExpense = (b: ExpenseBody): Promise<Expense> =>
   ownerFetch("/kitchen/expenses", send("POST", b));
 export const updateExpense = (id: string, b: ExpenseBody): Promise<Expense> =>

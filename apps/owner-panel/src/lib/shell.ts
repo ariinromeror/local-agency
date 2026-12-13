@@ -36,11 +36,23 @@ const meListeners = new Set<(me: Me, fresh: boolean) => void>();
 export function loadMe(fresh = false): Promise<Me> {
   if (fresh || !pendingMe) {
     const request = new Promise<Me>((resolve, reject) => {
-      cachedGet<Me>("/me", (me, isFresh) => {
-        lastMe = { me, fresh: isFresh };
-        for (const listener of meListeners) listener(me, isFresh);
-        if (isFresh) resolve(me);
-      }).catch(reject);
+      let seen: Me | null = null;
+      cachedGet<Me>(
+        "/me",
+        (me, isFresh) => {
+          seen = me;
+          lastMe = { me, fresh: isFresh };
+          for (const listener of meListeners) listener(me, isFresh);
+          if (isFresh) resolve(me);
+        },
+        undefined,
+        { ignoreStored: fresh },
+      )
+        // Sin red pero con lo guardado: la pantalla sigue con lo que había.
+        .then(() => {
+          if (seen) resolve(seen);
+        })
+        .catch(reject);
     });
     pendingMe = request;
     // Si falla, la siguiente llamada lo intenta de nuevo.
@@ -65,6 +77,36 @@ export function loadMeCached(
   const done = () => meListeners.delete(onMe);
   request.then(done, done);
   return request;
+}
+
+/**
+ * `/me` lo antes posible: con lo guardado en el móvil si lo hay (sin esperar a la red), si no con lo nuevo.
+ * Para pantallas que necesitan la zona horaria del negocio antes de pedir sus datos.
+ * `onFresh` se llama cuando llega lo nuevo (por si el plan pasó a solo lectura).
+ */
+export function quickMe(
+  showing: boolean,
+  onFresh: (me: Me) => void,
+): Promise<Me> {
+  return new Promise<Me>((resolve, reject) => {
+    let first = true;
+    loadMeCached((me, fresh) => {
+      if (first) {
+        first = false;
+        resolve(me);
+      } else if (fresh) onFresh(me);
+    }, showing).then(
+      (me) => {
+        if (first) {
+          first = false;
+          resolve(me);
+        }
+      },
+      (err) => {
+        if (first) reject(err);
+      },
+    );
+  });
 }
 
 /** Pone un mensaje en la caja de error del marco (arriba de la pantalla). */

@@ -5,13 +5,18 @@ import {
   classifyError,
   el,
   initBands,
+  loadScreen,
   type Flags,
 } from "./panel-common";
-import { fetchDishes, type Dish } from "./platos-data";
+import { DISHES_PATH, type Dish } from "./platos-data";
 import { signedMoney } from "./platos-calc";
-import { loadMe } from "./shell";
 import { createVenderFlow } from "./vender-flow";
-import { fetchSalesToday, sellDish, undoSale } from "./vender-data";
+import {
+  SALES_TODAY_PATH,
+  sellDish,
+  undoSale,
+  type SalesToday,
+} from "./vender-data";
 
 const UNDO_MS = 8000;
 
@@ -89,28 +94,26 @@ export async function initVender(): Promise<void> {
   async function load(): Promise<void> {
     attempted = true;
     try {
-      if (navigator.onLine === false) {
-        flags.offline = true;
-        return;
-      }
-      const me = await loadMe(loaded);
-      const [list, today] = await Promise.all([
-        fetchDishes(),
-        fetchSalesToday(),
-      ]);
-      currency = me.tenant.currency;
-      dishes = list.dishes;
-      if (!busy && toastText === "") {
-        flow = createVenderFlow(
-          { sell: sellDish, undo: undoSale },
-          today.counts,
-        );
-      }
-      flags.offline = false;
-      flags.blocked = false;
-      flags.readOnly = me.readOnly;
-      loaded = true;
-      bands.setError(null);
+      const allFresh = await loadScreen<[{ dishes: Dish[] }, SalesToday]>(
+        [DISHES_PATH, SALES_TODAY_PATH],
+        (me, [list, today], fresh) => {
+          currency = me.tenant.currency;
+          dishes = list.dishes;
+          if (!busy && toastText === "") {
+            flow = createVenderFlow(
+              { sell: sellDish, undo: undoSale },
+              today.counts,
+            );
+          }
+          flags.blocked = false;
+          flags.readOnly = me.readOnly;
+          loaded = true;
+          if (fresh) bands.setError(null);
+          render();
+        },
+        loaded,
+      );
+      flags.offline = !allFresh;
     } catch (err) {
       const failure = classifyError(err);
       if (failure.kind === "unauthorized") return;

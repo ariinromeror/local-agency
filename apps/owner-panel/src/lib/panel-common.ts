@@ -1,5 +1,6 @@
 import { apiErrorText, OwnerApiError } from "./api";
-import { showShellError } from "./shell";
+import { cachedGet } from "./read-cache";
+import { loadMeCached, showShellError, type Me } from "./shell";
 
 /** Piezas comunes de Inicio y Pedidos: errores, bandas de estado, recarga automática, DOM. */
 
@@ -117,4 +118,70 @@ export function startAutoRefresh(load: () => void, everyMs = 30_000): void {
     if (document.visibilityState === "visible") load();
   });
   window.addEventListener("online", load);
+}
+
+/** Piezas que `loadScreen` usa; se pueden cambiar en las pruebas. */
+export type ScreenDeps = {
+  loadMe: (
+    onMe: (me: Me, fresh: boolean) => void,
+    fresh: boolean,
+  ) => Promise<Me>;
+  get: <T>(
+    path: string,
+    onData: (data: T, fresh: boolean) => void,
+    ignoreStored: boolean,
+  ) => Promise<void>;
+};
+
+const screenDeps: ScreenDeps = {
+  loadMe: loadMeCached,
+  get: (path, onData, ignoreStored) =>
+    cachedGet(path, onData, undefined, { ignoreStored }),
+};
+
+/**
+ * Carga una pantalla: pide `/me` y todos los `paths` a la vez (no uno detrás de otro).
+ * Con lo guardado en el móvil, `onData` se llama al momento con `fresh = false` y otra vez con lo nuevo.
+ * `onData` solo se llama cuando ya hay algo de `/me` y de cada `path`.
+ * Devuelve `true` si todo llegó fresco; `false` si falló la red y se quedó con lo guardado.
+ * `showing`: la pantalla ya muestra datos (recarga tras guardar o cada 30 s): no se enseña lo guardado
+ * (puede estar viejo) y se vuelve a preguntar `/me` (por si el plan pasó a solo lectura).
+ */
+export async function loadScreen<T extends unknown[]>(
+  paths: string[],
+  onData: (me: Me, data: T, fresh: boolean) => void,
+  showing = false,
+  deps: ScreenDeps = screenDeps,
+): Promise<boolean> {
+  let me: { value: Me; fresh: boolean } | null = null;
+  const data: ({ value: unknown; fresh: boolean } | undefined)[] = paths.map(
+    () => undefined,
+  );
+  const deliver = (): void => {
+    if (!me || data.some((d) => d === undefined)) return;
+    const all = me.fresh && data.every((d) => d?.fresh);
+    onData(me.value, data.map((d) => d?.value) as T, all);
+  };
+  await Promise.all([
+    deps
+      .loadMe((value, fresh) => {
+        me = { value, fresh };
+        deliver();
+      }, showing)
+      .then(() => undefined),
+    ...paths.map((path, i) =>
+      deps.get<unknown>(
+        path,
+        (value, fresh) => {
+          data[i] = { value, fresh };
+          deliver();
+        },
+        showing,
+      ),
+    ),
+  ]);
+  return (
+    (me as { fresh: boolean } | null)?.fresh === true &&
+    data.every((d) => d?.fresh)
+  );
 }

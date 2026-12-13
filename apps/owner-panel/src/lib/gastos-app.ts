@@ -10,8 +10,8 @@ import {
 import {
   createExpense,
   deleteExpense,
-  fetchExpenses,
-  fetchSummary,
+  expensesPath,
+  expensesSummaryPath,
   updateExpense,
   type Expense,
   type ExpenseSummary,
@@ -23,11 +23,12 @@ import {
   classifyError,
   el,
   initBands,
+  loadScreen,
   type Flags,
 } from "./panel-common";
 import { moneyInput, parseMinor, signedMoney } from "./platos-calc";
-import { fetchVerdicts, type Verdicts } from "./platos-data";
-import { loadMe } from "./shell";
+import { VERDICTS_PATH, type Verdicts } from "./platos-data";
+import { cachedGet } from "./read-cache";
 
 /** Texto de un fallo al guardar o borrar: el «message» del servidor si lo trae. */
 function saveErrorText(err: unknown): string {
@@ -114,27 +115,36 @@ export async function initGastos(): Promise<void> {
     attempted = true;
     const asked = month;
     try {
-      if (navigator.onLine === false) {
-        flags.offline = true;
-        return;
-      }
-      const me = await loadMe(loaded);
-      const [list, sum, ver] = await Promise.all([
-        fetchExpenses(asked),
-        fetchSummary(asked),
-        // La frase del reparto es un extra: si falla, los gastos se muestran igual.
-        fetchVerdicts().catch(() => null),
-      ]);
-      if (asked !== month) return; // el dueño ya cambió de mes
-      expenses = list.expenses;
-      summary = sum;
-      verdicts = ver;
-      currency = me.tenant.currency;
-      flags.offline = false;
-      flags.blocked = false;
-      flags.readOnly = me.readOnly;
-      loaded = true;
-      bands.setError(null);
+      // La frase del reparto es un extra: si falla, los gastos se muestran igual.
+      const extra = cachedGet<Verdicts>(
+        VERDICTS_PATH,
+        (ver) => {
+          verdicts = ver;
+          render();
+        },
+        undefined,
+        { ignoreStored: loaded },
+      ).catch(() => {});
+      const allFresh = await loadScreen<
+        [{ month: string; expenses: Expense[] }, ExpenseSummary]
+      >(
+        [expensesPath(asked), expensesSummaryPath(asked)],
+        (me, [list, sum], fresh) => {
+          if (asked !== month) return; // el dueño ya cambió de mes
+          expenses = list.expenses;
+          summary = sum;
+          currency = me.tenant.currency;
+          flags.blocked = false;
+          flags.readOnly = me.readOnly;
+          loaded = true;
+          if (fresh) bands.setError(null);
+          render();
+        },
+        loaded,
+      );
+      await extra;
+      if (asked !== month) return;
+      flags.offline = !allFresh;
     } catch (err) {
       const failure = classifyError(err);
       if (failure.kind === "unauthorized") return;

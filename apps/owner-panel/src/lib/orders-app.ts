@@ -27,7 +27,7 @@ import {
   type Flags,
   type Failure,
 } from "./panel-common";
-import { businessZone, loadMe, type Me } from "./shell";
+import { businessZone, quickMe, type Me } from "./shell";
 import { apiErrorText, OwnerApiError } from "./api";
 
 const NO_ORDERS: OrdersPage = { orders: [], more: false };
@@ -206,7 +206,10 @@ export async function initOrders(): Promise<void> {
         flags.offline = true;
         return;
       }
-      const meNow = await loadMe(freshMe);
+      const meNow = await quickMe(freshMe, (m) => {
+        flags.readOnly = m.readOnly;
+        render();
+      });
       const next = await fetchOrders(
         ordersQuery(asked, Date.now(), businessZone(meNow)),
       );

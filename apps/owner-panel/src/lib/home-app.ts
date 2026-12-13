@@ -18,7 +18,7 @@ import {
 } from "./panel-common";
 import { syncBadge } from "./badge";
 import { initPushCard } from "./push-card";
-import { loadMe, type Me, businessZone } from "./shell";
+import { quickMe, type Me, businessZone } from "./shell";
 import { homeTarget } from "./hoy-view";
 
 /** Cuántos pedidos nuevos se listan en Inicio (el resto, en «Ver todos»). */
@@ -124,7 +124,10 @@ export async function initHome(): Promise<void> {
         flags.offline = true;
         return;
       }
-      const me = await loadMe(loaded);
+      const me = await quickMe(loaded, (m) => {
+        flags.readOnly = m.readOnly;
+        render();
+      });
       // Un restaurante entra por «Hoy»; las demás tiendas siguen aquí.
       const target = homeTarget(me.tenant.vertical);
       if (target !== null) {

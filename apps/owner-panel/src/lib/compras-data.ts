@@ -12,8 +12,7 @@ export type StockItem = {
   toBuy: boolean;
 };
 
-export const fetchStock = (): Promise<{ items: StockItem[] }> =>
-  ownerFetch("/kitchen/stock");
+export const STOCK_PATH = "/kitchen/stock";
 
 export const savePurchase = (b: PurchaseBody): Promise<{ id: string }> =>
   ownerFetch("/kitchen/purchases", { method: "POST", body: JSON.stringify(b) });

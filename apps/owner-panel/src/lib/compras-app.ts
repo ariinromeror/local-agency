@@ -1,5 +1,5 @@
 import { apiErrorText, OwnerApiError } from "./api";
-import { fetchStock, savePurchase, type StockItem } from "./compras-data";
+import { savePurchase, STOCK_PATH, type StockItem } from "./compras-data";
 import { purchaseBody, stockLine } from "./compras-view";
 import {
   applyFailure,
@@ -7,10 +7,10 @@ import {
   classifyError,
   el,
   initBands,
+  loadScreen,
   type Flags,
 } from "./panel-common";
 import { quantityUnits, type QuantityUnit } from "./platos-calc";
-import { loadMe } from "./shell";
 
 function errorText(err: unknown): string {
   if (err instanceof OwnerApiError) {
@@ -73,17 +73,19 @@ export async function initCompras(): Promise<void> {
   async function load(): Promise<void> {
     attempted = true;
     try {
-      if (navigator.onLine === false) {
-        flags.offline = true;
-        return;
-      }
-      const me = await loadMe(loaded);
-      items = (await fetchStock()).items;
-      flags.offline = false;
-      flags.blocked = false;
-      flags.readOnly = me.readOnly;
-      loaded = true;
-      bands.setError(null);
+      const allFresh = await loadScreen<[{ items: StockItem[] }]>(
+        [STOCK_PATH],
+        (me, [stock], fresh) => {
+          items = stock.items;
+          flags.blocked = false;
+          flags.readOnly = me.readOnly;
+          loaded = true;
+          if (fresh) bands.setError(null);
+          render();
+        },
+        loaded,
+      );
+      flags.offline = !allFresh;
     } catch (err) {
       const failure = classifyError(err);
       if (failure.kind === "unauthorized") return;

@@ -1,4 +1,3 @@
-import { ownerFetch } from "./api";
 import type { Reservation } from "./reservas-data";
 
 /** Las cifras de un día o de un mes, calculadas por el servidor (una sola fuente: D8). */
@@ -25,4 +24,4 @@ export type Today = {
   alerts: Alert[];
 };
 
-export const fetchToday = (): Promise<Today> => ownerFetch("/kitchen/today");
+export const TODAY_PATH = "/kitchen/today";

@@ -5,11 +5,12 @@ import {
   classifyError,
   el,
   initBands,
+  loadScreen,
   type Flags,
 } from "./panel-common";
 import {
   createReservation,
-  fetchReservations,
+  reservationsPath,
   setReservationStatus,
   updateReservation,
   type Reservation,
@@ -21,7 +22,6 @@ import {
   statusChip,
   telHref,
 } from "./reservas-view";
-import { loadMe } from "./shell";
 
 const TONE_CLASS = {
   ok: "tag tag-ok",
@@ -126,25 +126,34 @@ export async function initReservas(): Promise<void> {
     );
   }
 
+  let provisional = false;
+
   async function load(): Promise<void> {
     attempted = true;
     const asked = day || undefined;
     try {
-      if (navigator.onLine === false) {
-        flags.offline = true;
-        return;
-      }
-      const me = await loadMe(loaded);
-      const out = await fetchReservations(asked);
-      if ((asked ?? out.day) !== (day || out.day)) return; // ya cambió de día
-      if (today === "") today = out.day;
-      day = out.day;
-      reservations = out.reservations;
-      flags.offline = false;
-      flags.blocked = false;
-      flags.readOnly = me.readOnly;
-      loaded = true;
-      bands.setError(null);
+      const allFresh = await loadScreen<
+        [{ day: string; reservations: Reservation[] }]
+      >(
+        [reservationsPath(asked)],
+        (me, [out], fresh) => {
+          // Sin día pedido, lo guardado puede ser de ayer: lo nuevo lo corrige.
+          const changed =
+            asked === undefined ? day !== "" && !provisional : asked !== day;
+          if (changed) return; // ya cambió de día
+          provisional = !fresh;
+          if (asked === undefined || today === "") today = out.day;
+          day = out.day;
+          reservations = out.reservations;
+          flags.blocked = false;
+          flags.readOnly = me.readOnly;
+          loaded = true;
+          if (fresh) bands.setError(null);
+          render();
+        },
+        loaded,
+      );
+      flags.offline = !allFresh;
     } catch (err) {
       const failure = classifyError(err);
       if (failure.kind === "unauthorized") return;

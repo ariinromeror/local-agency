@@ -32,7 +32,11 @@ function makeDeps(
 describe("cachedGet", () => {
   it("entrega lo guardado y luego lo nuevo", async () => {
     const storage = fakeStorage();
-    await cachedGet("/x", () => {}, makeDeps(storage, "u1", async () => "A"));
+    await cachedGet(
+      "/x",
+      () => {},
+      makeDeps(storage, "u1", async () => "A"),
+    );
     const calls: [unknown, boolean][] = [];
     await cachedGet(
       "/x",
@@ -43,6 +47,30 @@ describe("cachedGet", () => {
       ["A", false],
       ["B", true],
     ]);
+  });
+
+  it("ignoreStored no enseña lo guardado, pero sí guarda lo nuevo", async () => {
+    const storage = fakeStorage();
+    await cachedGet(
+      "/x",
+      () => {},
+      makeDeps(storage, "u1", async () => "A"),
+    );
+    const calls: [unknown, boolean][] = [];
+    await cachedGet(
+      "/x",
+      (d, f) => calls.push([d, f]),
+      makeDeps(storage, "u1", async () => "B"),
+      { ignoreStored: true },
+    );
+    expect(calls).toEqual([["B", true]]);
+    const again: unknown[] = [];
+    await cachedGet(
+      "/x",
+      (d) => again.push(d),
+      makeDeps(storage, "u1", async () => "C"),
+    );
+    expect(again[0]).toBe("B");
   });
 
   it("sin nada guardado solo entrega lo nuevo", async () => {
@@ -57,7 +85,11 @@ describe("cachedGet", () => {
 
   it("otra cuenta no ve lo guardado", async () => {
     const storage = fakeStorage();
-    await cachedGet("/x", () => {}, makeDeps(storage, "u1", async () => "A"));
+    await cachedGet(
+      "/x",
+      () => {},
+      makeDeps(storage, "u1", async () => "A"),
+    );
     const calls: [unknown, boolean][] = [];
     await cachedGet(
       "/x",
@@ -69,13 +101,21 @@ describe("cachedGet", () => {
 
   it("sin sesión local no guarda nada", async () => {
     const storage = fakeStorage();
-    await cachedGet("/x", () => {}, makeDeps(storage, null, async () => "A"));
+    await cachedGet(
+      "/x",
+      () => {},
+      makeDeps(storage, null, async () => "A"),
+    );
     expect(storage.length).toBe(0);
   });
 
   it("sin red con guardado no lanza; sin guardado lanza offline", async () => {
     const storage = fakeStorage();
-    await cachedGet("/x", () => {}, makeDeps(storage, "u1", async () => "A"));
+    await cachedGet(
+      "/x",
+      () => {},
+      makeDeps(storage, "u1", async () => "A"),
+    );
     const offline = async () => {
       throw new OwnerApiError("offline", 0);
     };
@@ -95,7 +135,11 @@ describe("cachedGet", () => {
 
   it("un error de sesión (401) sí se propaga aunque haya guardado", async () => {
     const storage = fakeStorage();
-    await cachedGet("/x", () => {}, makeDeps(storage, "u1", async () => "A"));
+    await cachedGet(
+      "/x",
+      () => {},
+      makeDeps(storage, "u1", async () => "A"),
+    );
     const unauth = vi.fn(async () => {
       throw new OwnerApiError("unauthorized", 401);
     });
@@ -106,7 +150,11 @@ describe("cachedGet", () => {
 
   it("clearReadCache borra solo claves panel-cache:", async () => {
     const storage = fakeStorage();
-    await cachedGet("/x", () => {}, makeDeps(storage, "u1", async () => "A"));
+    await cachedGet(
+      "/x",
+      () => {},
+      makeDeps(storage, "u1", async () => "A"),
+    );
     storage.setItem("otra", "1");
     clearReadCache(storage);
     expect(storage.getItem("otra")).toBe("1");

@@ -4,6 +4,8 @@ import {
   applyFailure,
   classifyError,
   countText,
+  loadScreen,
+  type ScreenDeps,
   type Bands,
   type Flags,
 } from "./panel-common";
@@ -104,5 +106,77 @@ describe("applyFailure", () => {
     ).toEqual({ clearData: false });
     expect(flags).toEqual({ offline: false, readOnly: false, blocked: false });
     expect(bands.setError).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadScreen", () => {
+  const me = { tenant: { name: "Casa" }, readOnly: false } as never;
+
+  /** Dependencias falsas: anotan el orden en que empiezan y terminan las peticiones. */
+  function fakes(cached: Record<string, unknown> = {}) {
+    const log: string[] = [];
+    const resolvers: (() => void)[] = [];
+    const deps: ScreenDeps = {
+      loadMe: (onMe) => {
+        log.push("start:/me");
+        return new Promise((resolve) => {
+          resolvers.push(() => {
+            log.push("end:/me");
+            onMe(me, true);
+            resolve(me);
+          });
+        });
+      },
+      get: (path, onData) => {
+        log.push(`start:${path}`);
+        if (path in cached) onData(cached[path] as never, false);
+        return new Promise<void>((resolve) => {
+          resolvers.push(() => {
+            log.push(`end:${path}`);
+            onData(`nuevo ${path}` as never, true);
+            resolve();
+          });
+        });
+      },
+    };
+    return { deps, log, finish: () => resolvers.forEach((r) => r()) };
+  }
+
+  it("pide /me y los datos a la vez", async () => {
+    const { deps, log, finish } = fakes();
+    const done = loadScreen(["/a", "/b"], () => {}, false, deps);
+    await Promise.resolve();
+    expect(log).toEqual(["start:/me", "start:/a", "start:/b"]);
+    finish();
+    await done;
+  });
+
+  it("sin nada guardado entrega solo cuando llega todo, ya fresco", async () => {
+    const { deps, finish } = fakes();
+    const calls: [unknown[], boolean][] = [];
+    const done = loadScreen(
+      ["/a", "/b"],
+      (_m, data, fresh) => calls.push([data, fresh]),
+      false,
+      deps,
+    );
+    finish();
+    await done;
+    expect(calls).toEqual([[["nuevo /a", "nuevo /b"], true]]);
+  });
+
+  it("con todo guardado entrega al momento lo guardado y luego lo nuevo", async () => {
+    const { deps, finish } = fakes({ "/a": "viejo A" });
+    const calls: [unknown[], boolean][] = [];
+    const done = loadScreen(
+      ["/a"],
+      (_m, data, fresh) => calls.push([data, fresh]),
+      false,
+      deps,
+    );
+    finish();
+    await done;
+    // «/me» no estaba guardado (falso): lo guardado de /a espera a /me; al final queda lo nuevo.
+    expect(calls.at(-1)).toEqual([["nuevo /a"], true]);
   });
 });

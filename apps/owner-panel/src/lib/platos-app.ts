@@ -5,6 +5,7 @@ import {
   classifyError,
   el,
   initBands,
+  loadScreen,
   type Flags,
 } from "./panel-common";
 import {
@@ -23,9 +24,9 @@ import {
   createIngredient,
   deleteDish,
   deleteIngredient,
-  fetchDishes,
-  fetchIngredients,
-  fetchVerdicts,
+  DISHES_PATH,
+  INGREDIENTS_PATH,
+  VERDICTS_PATH,
   saveEstimate,
   updateDish,
   updateIngredient,
@@ -34,7 +35,6 @@ import {
   type Verdicts,
 } from "./platos-data";
 import { ingredientText, verdictLine } from "./platos-view";
-import { loadMe } from "./shell";
 
 /** Texto de un fallo al guardar o borrar: el «message» del servidor si lo trae. */
 function saveErrorText(err: unknown): string {
@@ -125,25 +125,24 @@ export async function initPlatos(): Promise<void> {
   async function load(): Promise<void> {
     attempted = true;
     try {
-      if (navigator.onLine === false) {
-        flags.offline = true;
-        return;
-      }
-      const me = await loadMe(loaded);
-      const [ing, dis, ver] = await Promise.all([
-        fetchIngredients(),
-        fetchDishes(),
-        fetchVerdicts(),
-      ]);
-      ingredients = ing.ingredients;
-      dishes = dis.dishes;
-      verdicts = ver;
-      currency = me.tenant.currency;
-      flags.offline = false;
-      flags.blocked = false;
-      flags.readOnly = me.readOnly;
-      loaded = true;
-      bands.setError(null);
+      const allFresh = await loadScreen<
+        [{ ingredients: Ingredient[] }, { dishes: Dish[] }, Verdicts]
+      >(
+        [INGREDIENTS_PATH, DISHES_PATH, VERDICTS_PATH],
+        (me, [ing, dis, ver], fresh) => {
+          ingredients = ing.ingredients;
+          dishes = dis.dishes;
+          verdicts = ver;
+          currency = me.tenant.currency;
+          flags.blocked = false;
+          flags.readOnly = me.readOnly;
+          loaded = true;
+          if (fresh) bands.setError(null);
+          render();
+        },
+        loaded,
+      );
+      flags.offline = !allFresh;
     } catch (err) {
       const failure = classifyError(err);
       if (failure.kind === "unauthorized") return;

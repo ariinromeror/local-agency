@@ -28,8 +28,7 @@ const send = (method: string, body?: unknown): RequestInit => ({
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
 
-export const fetchIngredients = (): Promise<{ ingredients: Ingredient[] }> =>
-  ownerFetch("/kitchen/ingredients");
+export const INGREDIENTS_PATH = "/kitchen/ingredients";
 export const createIngredient = (b: IngredientBody): Promise<Ingredient> =>
   ownerFetch("/kitchen/ingredients", send("POST", b));
 export const updateIngredient = (
@@ -40,8 +39,7 @@ export const updateIngredient = (
 export const deleteIngredient = (id: string): Promise<{ status: "deleted" }> =>
   ownerFetch(`/kitchen/ingredients/${encodeURIComponent(id)}`, send("DELETE"));
 
-export const fetchDishes = (): Promise<{ dishes: Dish[] }> =>
-  ownerFetch("/kitchen/dishes");
+export const DISHES_PATH = "/kitchen/dishes";
 export const createDish = (b: DishBody): Promise<{ id: string }> =>
   ownerFetch("/kitchen/dishes", send("POST", b));
 export const updateDish = (id: string, b: DishBody): Promise<{ id: string }> =>
@@ -62,8 +60,7 @@ export type Verdicts = {
   dishes: DishVerdict[];
 };
 
-export const fetchVerdicts = (): Promise<Verdicts> =>
-  ownerFetch("/kitchen/verdicts");
+export const VERDICTS_PATH = "/kitchen/verdicts";
 export const saveEstimate = (
   monthlyDishesEstimate: number,
 ): Promise<{ monthlyDishesEstimate: number }> =>

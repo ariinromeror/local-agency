@@ -6,11 +6,11 @@ import {
   byId,
   classifyError,
   initBands,
+  loadScreen,
   type Flags,
 } from "./panel-common";
-import { fetchMonthSummary } from "./resumen-data";
+import { monthPath, type MonthSummary } from "./resumen-data";
 import { boughtText, monthNumbers } from "./resumen-view";
-import { loadMe } from "./shell";
 
 /** Pantalla Resumen del mes: Vendí, Gasté y Gané; «Compré» aparte y pequeño. */
 export async function initResumen(): Promise<void> {
@@ -51,20 +51,22 @@ export async function initResumen(): Promise<void> {
     attempted = true;
     const asked = month;
     try {
-      if (navigator.onLine === false) {
-        flags.offline = true;
-        return;
-      }
-      const me = await loadMe(loaded);
-      const out = await fetchMonthSummary(asked);
-      if (asked !== month) return; // el dueño ya cambió de mes
-      summary = out.summary;
-      currency = me.tenant.currency;
-      flags.offline = false;
-      flags.blocked = false;
-      flags.readOnly = me.readOnly;
-      loaded = true;
-      bands.setError(null);
+      const allFresh = await loadScreen<[MonthSummary]>(
+        [monthPath(asked)],
+        (me, [out], fresh) => {
+          if (asked !== month) return; // el dueño ya cambió de mes
+          summary = out.summary;
+          currency = me.tenant.currency;
+          flags.blocked = false;
+          flags.readOnly = me.readOnly;
+          loaded = true;
+          if (fresh) bands.setError(null);
+          render();
+        },
+        loaded,
+      );
+      if (asked !== month) return;
+      flags.offline = !allFresh;
     } catch (err) {
       const failure = classifyError(err);
       if (failure.kind === "unauthorized") return;

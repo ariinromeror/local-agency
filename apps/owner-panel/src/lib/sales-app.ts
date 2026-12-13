@@ -15,7 +15,7 @@ import {
   salesDayText,
   type SalesResult,
 } from "./sales-view";
-import { businessZone, loadMe, type Me } from "./shell";
+import { businessZone, quickMe, type Me } from "./shell";
 import { moneyText } from "./orders-view";
 import { dayLabel } from "./day-text";
 
@@ -98,7 +98,10 @@ export async function initSales(): Promise<void> {
         flags.offline = true;
         return;
       }
-      const me = await loadMe(loaded);
+      const me = await quickMe(loaded, (m) => {
+        flags.readOnly = m.readOnly;
+        render();
+      });
       const range = currentRange(me);
       if (range === null) return;
       const result = await fetchSales(range.from, range.to);

@@ -26,12 +26,8 @@ const send = (method: string, body?: unknown): RequestInit => ({
 });
 
 /** Sin `day`, el servidor da el día de hoy del negocio. */
-export const fetchReservations = (
-  day?: string,
-): Promise<{ day: string; reservations: Reservation[] }> =>
-  ownerFetch(
-    `/kitchen/reservations${day ? `?day=${encodeURIComponent(day)}` : ""}`,
-  );
+export const reservationsPath = (day?: string): string =>
+  `/kitchen/reservations${day ? `?day=${encodeURIComponent(day)}` : ""}`;
 export const createReservation = (
   b: ReservationBody,
 ): Promise<{ id: string }> =>

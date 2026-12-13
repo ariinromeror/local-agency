@@ -43,10 +43,13 @@ export async function cachedGet<T>(
   path: string,
   onData: (data: T, fresh: boolean) => void,
   deps: CacheDeps = defaultDeps(),
+  /** `ignoreStored`: la pantalla ya muestra datos; no se vuelve a enseñar lo guardado (puede estar viejo). */
+  opts: { ignoreStored?: boolean } = {},
 ): Promise<void> {
   const userId = await deps.getUserId();
   const key = userId ? `${PREFIX}${userId}:${path}` : null;
-  const stored = key ? readStored<T>(deps.storage, key) : undefined;
+  const stored =
+    key && !opts.ignoreStored ? readStored<T>(deps.storage, key) : undefined;
   if (stored !== undefined) onData(stored, false);
   try {
     const fresh = await deps.fetchJson<T>(path);

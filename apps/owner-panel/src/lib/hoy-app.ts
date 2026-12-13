@@ -1,4 +1,4 @@
-import { fetchToday, type Today } from "./hoy-data";
+import { TODAY_PATH, type Today } from "./hoy-data";
 import { bigNumbers, type Big } from "./hoy-view";
 import {
   applyFailure,
@@ -6,11 +6,11 @@ import {
   classifyError,
   el,
   initBands,
+  loadScreen,
   startAutoRefresh,
   type Flags,
 } from "./panel-common";
 import { reservationLine, statusChip } from "./reservas-view";
-import { loadMe } from "./shell";
 
 const TONE_TEXT = {
   good: "text-[var(--color-ok)]",
@@ -95,19 +95,21 @@ export async function initHoy(): Promise<void> {
     loading = true;
     attempted = true;
     try {
-      if (navigator.onLine === false) {
-        flags.offline = true;
-        return;
-      }
-      const me = await loadMe(loaded);
-      data = await fetchToday();
-      currency = me.tenant.currency;
-      byId("hoy-hello").textContent = `Hola, ${me.tenant.name}`;
-      flags.offline = false;
-      flags.blocked = false;
-      flags.readOnly = me.readOnly;
-      loaded = true;
-      bands.setError(null);
+      const allFresh = await loadScreen<[Today]>(
+        [TODAY_PATH],
+        (me, [today], fresh) => {
+          data = today;
+          currency = me.tenant.currency;
+          byId("hoy-hello").textContent = `Hola, ${me.tenant.name}`;
+          flags.blocked = false;
+          flags.readOnly = me.readOnly;
+          loaded = true;
+          if (fresh) bands.setError(null);
+          render();
+        },
+        loaded,
+      );
+      flags.offline = !allFresh;
     } catch (err) {
       const failure = classifyError(err);
       if (failure.kind === "unauthorized") return;
