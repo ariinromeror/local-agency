@@ -6,18 +6,25 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Platos de ejemplo: código listo (pasos 1 y 2). Falta solo APLICAR Y DESPLEGAR (2026-12-13).**
+**Platos de ejemplo: TERMINADO, aplicado y desplegado (2026-12-13). No hay paso siguiente de este plan.**
 
-**Arin:** responde «sí, aplica y despliega» (o «no todavía»). Ojo: las migraciones `20261213120000_mi_cocina` y `20261213130000_owner_memberships_vertical` siguen sin seguir en git; la `20261220120000_kitchen_sample` depende de las tablas de Mi Cocina, así que hay que ver si ya están en el Supabase real.
+**Arin:** crea un restaurante nuevo desde el CRM y mira que salgan 6 platos en «Platos» del panel. Las fases 1 a 6 de «mini horeca» siguen pendientes de tu confirmación en pantalla.
 
-**Prompt para la ventana nueva (Sonnet):**
+**Prompt para la ventana nueva (Sonnet), si quieres seguir:**
 
 ```
-Lee BITACORA.md y el plan docs/superpowers/plans/2026-12-13-platos-de-ejemplo.md. Ejecuta SOLO el Step 5 de la Tarea 2: comprobar qué migraciones faltan en el Supabase real, aplicar las necesarias (incluida 20261220120000_kitchen_sample), comprobar que kitchen_seed_sample existe, desplegar agency-api, crear un restaurante de prueba, ver los 6 platos y borrar ese negocio. Arin ya autorizó aplicar y desplegar. Al acabar: entrada en BITACORA.md.
+Lee BITACORA.md. Arin confirmó (o no) en pantalla los platos de ejemplo y las fases 1-6. Pregúntame qué falló o qué sigue, y dime el siguiente paso en una sola frase.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos.
 > **Orden:** 1) brainstorming (hecho), 2) plan (hecho), 3) una fase por ventana: 1 semáforo, 2 reservas, 3 inventario+Vender, 4 Hoy+resumen, 5 web, 6 CRM (código hecho, falta aplicar y desplegar).
+
+## 2026-12-13 — Platos de ejemplo, paso 3: aplicado y desplegado
+
+- Consulta de solo lectura: solo faltaba `20261220120000_kitchen_sample.sql`; aplicada con `ops/apply-migrations.mjs` y prueba `--test kitchen_sample` KS1–KS6 en verde sobre la base real. `kitchen_seed_sample` existe.
+- Desplegado agency-api (https://agency-api.ariin-romeror.workers.dev).
+- Prueba real: creé «ZZ Prueba Platos» (restaurante) por la API → salieron los 6 platos (Croquetas de pollo, Ensalada mixta, Flan, Hamburguesa, Pasta al tomate, Tortilla de patatas). Luego lo pausé y lo borré con las rutas de la propia API (0 negocios restantes). No se tocó ningún negocio real.
+- Falta solo la confirmación en pantalla de Arin.
 
 ## 2026-12-13 — Platos de ejemplo, paso 2: agency-api (sin desplegar)
 
