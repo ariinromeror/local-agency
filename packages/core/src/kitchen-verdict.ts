@@ -11,6 +11,8 @@ export type Verdict = {
   shareMinor: number;
   leavesMinor: number;
   suggestedMinor: number | null;
+  /** Nombre del primer ingrediente del plato sin precio (el coste de ese cuenta 0). */
+  missingPrice: string | null;
 };
 
 /** Parte de los gastos fijos que le toca a cada plato. Sin platos al mes, no se reparte nada. */
@@ -27,6 +29,7 @@ export function dishVerdict(
   salePriceMinor: number,
   ingredientsMinor: number,
   shareMinor: number,
+  missingPrice: string | null = null,
 ): Verdict {
   const totalCost = ingredientsMinor + shareMinor;
   const leavesMinor = salePriceMinor - totalCost;
@@ -35,12 +38,21 @@ export function dishVerdict(
   else if (salePriceMinor === 0 || leavesMinor * 5 < salePriceMinor)
     light = "amarillo";
   else light = "verde";
+  // Falta un precio: la cuenta no es fiable, nunca verde ni precio sugerido.
+  if (missingPrice !== null) light = "amarillo";
   // Precio que deja un 30 %: costeTotal / 0.7, hacia arriba al múltiplo de 50 céntimos.
   const suggestedMinor =
-    light === "verde" || totalCost === 0
+    light === "verde" || totalCost === 0 || missingPrice !== null
       ? null
       : Math.ceil((totalCost * 10) / 7 / 50) * 50;
-  return { light, ingredientsMinor, shareMinor, leavesMinor, suggestedMinor };
+  return {
+    light,
+    ingredientsMinor,
+    shareMinor,
+    leavesMinor,
+    suggestedMinor,
+    missingPrice,
+  };
 }
 
 /** Gastos fijos del reparto: los del mes actual; si va vacío, los del mes anterior. */

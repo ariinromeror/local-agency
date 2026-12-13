@@ -56,6 +56,10 @@
       "types": "./src/kitchen-verdict.ts",
       "import": "./src/kitchen-verdict.ts"
     },
+    "./kitchen-yield": {
+      "types": "./src/kitchen-yield.ts",
+      "import": "./src/kitchen-yield.ts"
+    },
     "./order": {
       "types": "./src/order.ts",
       "import": "./src/order.ts"

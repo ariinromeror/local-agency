@@ -25,7 +25,14 @@ describe("dishVerdict", () => {
       shareMinor: 30,
       leavesMinor: 670,
       suggestedMinor: null,
+      missingPrice: null,
     });
+  });
+  it("falta un precio: amarillo, sin precio sugerido y dice cuál falta", () => {
+    const v = dishVerdict(1000, 100, 0, "Huevos");
+    expect(v.light).toBe("amarillo");
+    expect(v.missingPrice).toBe("Huevos");
+    expect(v.suggestedMinor).toBeNull();
   });
   it("amarillo: deja menos del 20 % y sugiere precio", () => {
     const v = dishVerdict(1000, 800, 100);
