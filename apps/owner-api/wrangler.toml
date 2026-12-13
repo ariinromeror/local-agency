@@ -4,6 +4,10 @@ name = "owner-api"
 main = "src/index.ts"
 compatibility_date = "2025-10-11"
 
+# Smart Placement: el Worker corre cerca de Supabase (Irlanda) y no del visitante.
+[placement]
+mode = "smart"
+
 [vars]
 # Webs del panel que pueden leer las respuestas (CORS), separadas por coma.
 OWNER_PANEL_ORIGINS = "http://127.0.0.1:4323,http://localhost:4323,https://panel.mimbri.com,https://panel-negocios.pages.dev"

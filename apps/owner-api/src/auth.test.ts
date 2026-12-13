@@ -338,3 +338,135 @@ describe("requireTimezone", () => {
     spy.mockRestore();
   });
 });
+
+describe("createAuth.resolve — sesión comprobada en local (JWKS)", () => {
+  const JWKS_URL = "https://proj.supabase.co/auth/v1/.well-known/jwks.json";
+  const b64u = (data: ArrayBuffer | string) =>
+    btoa(
+      String.fromCharCode(
+        ...(typeof data === "string"
+          ? new TextEncoder().encode(data)
+          : new Uint8Array(data)),
+      ),
+    )
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+
+  async function newKey(kid: string) {
+    const pair = (await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" },
+      true,
+      ["sign", "verify"],
+    )) as CryptoKeyPair;
+    const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+    return {
+      priv: pair.privateKey,
+      jwk: { ...jwk, kid, alg: "ES256", use: "sig" },
+    };
+  }
+
+  async function sign(
+    key: { priv: CryptoKey },
+    kid: string,
+    claims: Record<string, unknown>,
+  ): Promise<string> {
+    const head = b64u(JSON.stringify({ alg: "ES256", typ: "JWT", kid }));
+    const body = b64u(JSON.stringify(claims));
+    const sig = await crypto.subtle.sign(
+      { name: "ECDSA", hash: "SHA-256" },
+      key.priv,
+      new TextEncoder().encode(`${head}.${body}`),
+    );
+    return `${head}.${body}.${b64u(sig)}`;
+  }
+
+  const NOW_MS = 1_800_000_000_000;
+  const claims = (over: Record<string, unknown> = {}) => ({
+    sub: USER.id,
+    email: USER.email,
+    aud: "authenticated",
+    exp: NOW_MS / 1000 + 3600,
+    ...over,
+  });
+
+  function world(jwkSets: unknown[][]) {
+    let n = 0;
+    return fakeFetch((call: FakeCall) => {
+      if (call.url === JWKS_URL) {
+        const keys = jwkSets[Math.min(n, jwkSets.length - 1)]!;
+        n++;
+        return jsonResponse({ keys });
+      }
+      if (call.url.endsWith("/rest/v1/rpc/owner_memberships")) {
+        return jsonResponse([ROW]);
+      }
+      if (call.url.endsWith("/rest/v1/rpc/touch_owner_last_seen")) {
+        return jsonResponse(true);
+      }
+      return jsonResponse({ msg: "no debería llamarse" }, 500);
+    });
+  }
+
+  it("token válido firmado con la clave del JWKS no llama a /auth/v1/user", async () => {
+    const k = await newKey("k1");
+    const { fetchImpl, calls } = world([[k.jwk]]);
+    const token = await sign(k, "k1", claims());
+    const ctx = await createAuth({ fetchImpl, now: () => NOW_MS }).resolve(
+      req(token),
+      env,
+    );
+    expect(ctx.userId).toBe(USER.id);
+    expect(ctx.email).toBe(USER.email);
+    expect(calls.some((c) => c.url.endsWith("/auth/v1/user"))).toBe(false);
+    // el JWKS es público: no lleva la llave del servicio
+    const jw = calls.find((c) => c.url === JWKS_URL)!;
+    expect(new Headers(jw.init?.headers).get("apikey")).toBeNull();
+  });
+
+  it("token caducado → 401 sin preguntar a Auth", async () => {
+    const k = await newKey("k1");
+    const { fetchImpl, calls } = world([[k.jwk]]);
+    const token = await sign(k, "k1", claims({ exp: NOW_MS / 1000 - 10 }));
+    const err = await failure(
+      createAuth({ fetchImpl, now: () => NOW_MS }).resolve(req(token), env),
+    );
+    expect([err.status, err.code]).toEqual([401, "unauthorized"]);
+    expect(calls.some((c) => c.url.endsWith("/auth/v1/user"))).toBe(false);
+  });
+
+  it("firma de otra clave → 401", async () => {
+    const real = await newKey("k1");
+    const other = await newKey("k1");
+    const { fetchImpl } = world([[real.jwk]]);
+    const token = await sign(other, "k1", claims());
+    const err = await failure(
+      createAuth({ fetchImpl, now: () => NOW_MS }).resolve(req(token), env),
+    );
+    expect([err.status, err.code]).toEqual([401, "unauthorized"]);
+  });
+
+  it("kid desconocido recarga el JWKS una vez", async () => {
+    const old = await newKey("k1");
+    const fresh = await newKey("k2");
+    const { fetchImpl, calls } = world([[old.jwk], [old.jwk, fresh.jwk]]);
+    let t = NOW_MS;
+    const auth = createAuth({ fetchImpl, now: () => t });
+    await auth.resolve(req(await sign(old, "k1", claims())), env);
+    t += 61_000; // pasa el minuto mínimo entre recargas
+    await auth.resolve(req(await sign(fresh, "k2", claims())), env);
+    await auth.resolve(
+      req(await sign(fresh, "k2", claims({ jti: "x" }))),
+      env,
+    );
+    // lectura inicial + una sola recarga
+    expect(calls.filter((c) => c.url === JWKS_URL)).toHaveLength(2);
+    expect(calls.some((c) => c.url.endsWith("/auth/v1/user"))).toBe(false);
+  });
+
+  it("un token que no es JWT sigue pasando por /auth/v1/user", async () => {
+    const { fetchImpl, calls } = supabase();
+    await createAuth({ fetchImpl }).resolve(req(), env);
+    expect(calls[0]!.url).toBe("https://proj.supabase.co/auth/v1/user");
+  });
+});

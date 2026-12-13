@@ -39,6 +39,8 @@ type Deps = {
 
 const DEFAULT_TTL_MS = 60_000;
 const MAX_CACHED = 500;
+const JWKS_TTL_MS = 10 * 60_000;
+const JWKS_RELOAD_MIN_MS = 60_000;
 /** «Última vez que entró»: como mucho una escritura por usuario y hora. */
 const TOUCH_EVERY_MS = 60 * 60_000;
 
@@ -93,6 +95,76 @@ async function fetchUser(
   return { id, email: str(user?.["email"]) ?? "" };
 }
 
+type Jwk = JsonWebKey & { kid?: string };
+
+function b64uBytes(text: string): Uint8Array | null {
+  try {
+    const b = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(b, (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+function b64uJson(text: string): Record<string, unknown> | null {
+  const bytes = b64uBytes(text);
+  if (!bytes) return null;
+  try {
+    return asRecord(JSON.parse(new TextDecoder().decode(bytes)));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Comprueba la firma del token en este Worker con las claves públicas de Supabase (JWKS), sin
+ * viajar a /auth/v1/user. `undefined` = no se puede comprobar aquí (no es un JWT ES256 de una clave
+ * conocida): se pregunta a Auth como siempre. `null` = el token no vale (firma mala o caducado).
+ */
+async function verifyLocally(
+  token: string,
+  nowMs: number,
+  getKeys: (reloadFor?: string) => Promise<Jwk[]>,
+): Promise<{ id: string; email: string } | null | undefined> {
+  const parts = token.split(".");
+  if (parts.length !== 3) return undefined;
+  const head = b64uJson(parts[0]!);
+  const claims = b64uJson(parts[1]!);
+  const sig = b64uBytes(parts[2]!);
+  const kid = str(head?.["kid"]);
+  if (!head || !claims || !sig || head["alg"] !== "ES256" || !kid) {
+    return undefined;
+  }
+  const keys = await getKeys(kid);
+  const jwk = keys.find((k) => k.kid === kid);
+  if (!jwk) return undefined;
+  let ok = false;
+  try {
+    const key = await crypto.subtle.importKey(
+      "jwk",
+      jwk,
+      { name: "ECDSA", namedCurve: "P-256" },
+      false,
+      ["verify"],
+    );
+    ok = await crypto.subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" },
+      key,
+      sig,
+      new TextEncoder().encode(`${parts[0]}.${parts[1]}`),
+    );
+  } catch {
+    return undefined;
+  }
+  if (!ok) return null;
+  const exp = claims["exp"];
+  if (typeof exp !== "number" || exp * 1000 <= nowMs) return null;
+  if (claims["aud"] !== "authenticated") return null;
+  const id = str(claims["sub"]);
+  if (!id) return null;
+  return { id, email: str(claims["email"]) ?? "" };
+}
+
 function toContext(
   user: { id: string; email: string },
   rows: unknown,
@@ -132,6 +204,33 @@ export function createAuth(deps: Deps = {}): {
   const ttlMs = deps.ttlMs ?? DEFAULT_TTL_MS;
   const cache = new Map<string, { ctx: OwnerContext; expires: number }>();
   const touched = new Map<string, number>();
+  let jwks: { keys: Jwk[]; at: number } | null = null;
+  let lastReload = -Infinity;
+
+  /** Claves públicas en memoria 10 min; un `kid` que no está recarga la lista (como mucho 1 vez por minuto). */
+  async function getKeys(env: OwnerApiEnv, kid?: string): Promise<Jwk[]> {
+    const t = now();
+    const fresh = jwks !== null && t - jwks.at < JWKS_TTL_MS;
+    const missing =
+      fresh && kid !== undefined && !jwks!.keys.some((k) => k.kid === kid);
+    if (fresh && !missing) return jwks!.keys;
+    if (missing && t - lastReload < JWKS_RELOAD_MIN_MS) return jwks!.keys;
+    lastReload = t;
+    try {
+      const base = (env.SUPABASE_URL ?? "").trim().replace(/\/+$/, "");
+      if (!/^https?:\/\//.test(base)) return jwks?.keys ?? [];
+      const res = await doFetch(`${base}/auth/v1/.well-known/jwks.json`, {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!res.ok) return jwks?.keys ?? [];
+      const body = asRecord(await res.json().catch(() => null));
+      const keys = Array.isArray(body?.["keys"]) ? (body["keys"] as Jwk[]) : [];
+      jwks = { keys, at: t };
+      return keys;
+    } catch {
+      return jwks?.keys ?? [];
+    }
+  }
 
   /** Apunta que el dueño entró. Nunca hace fallar la petición; si falla, se reintenta en la siguiente. */
   async function touchLastSeen(env: OwnerApiEnv, ctx: OwnerContext) {
@@ -166,7 +265,11 @@ export function createAuth(deps: Deps = {}): {
       const hit = cache.get(key);
       if (hit && now() < hit.expires) return hit.ctx;
 
-      const user = await fetchUser(doFetch, env, token);
+      const local = await verifyLocally(token, now(), (kid) =>
+        getKeys(env, kid),
+      );
+      if (local === null) throw new ApiError("unauthorized", 401);
+      const user = local ?? (await fetchUser(doFetch, env, token));
       const rows = await callRpc(doFetch, env, "owner_memberships", {
         p_user: user.id,
       });
