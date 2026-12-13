@@ -13,6 +13,7 @@ create temporary table ki_results (
   passed boolean not null,
   detail text not null
 ) on commit drop;
+grant all on ki_results to public;
 
 do $$
 declare
