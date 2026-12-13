@@ -1,0 +1,125 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+
+const dialog =
+  "m-auto w-[min(34rem,calc(100%-1rem))] max-h-[92dvh] rounded-xl bg-[var(--color-paper)] p-0 backdrop:bg-black/40";
+const head = "flex items-center justify-between gap-3 border-b border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3";
+const close = "inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--color-paper)]";
+---
+
+<PanelLayout title="Platos" nav="platos">
+  <StatusBands />
+
+  <p id="pl-status" class="card t-body text-[var(--color-ink-soft)]">Cargando…</p>
+
+  <div id="pl-content" hidden class="flex flex-col gap-6">
+    <form id="pl-est-card" hidden novalidate class="card flex flex-col gap-3">
+      <label for="pl-est" class="t-heading">¿Cuántos platos vendes al mes, más o menos?</label>
+      <div class="flex flex-wrap items-center gap-3">
+        <input id="pl-est" class="field num w-32" inputmode="numeric" autocomplete="off" />
+        <button id="pl-est-save" type="submit" class="btn btn-primary">Guardar</button>
+      </div>
+      <p id="pl-est-error" hidden role="alert" class="band band-danger"></p>
+    </form>
+
+    <section aria-labelledby="pl-dish-h" class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="pl-dish-h" class="t-heading">Mis platos</h2>
+        <button id="pl-dish-new" type="button" class="btn btn-primary">Nuevo plato</button>
+      </div>
+      <p id="pl-dish-empty" hidden class="t-secondary">Aún no tienes platos. Primero agrega tus ingredientes y luego crea el plato.</p>
+      <ul id="pl-dish-list" class="list-frame"></ul>
+    </section>
+
+    <details class="flex flex-col gap-3">
+      <summary id="pl-ing-h" class="t-heading min-h-11 cursor-pointer">Mis ingredientes</summary>
+      <div class="mt-3 flex flex-col gap-3">
+        <div><button id="pl-ing-new" type="button" class="btn btn-primary">Nuevo ingrediente</button></div>
+        <p id="pl-ing-empty" hidden class="t-secondary">Aún no tienes ingredientes. Agrega el primero: nombre, unidad y precio.</p>
+        <ul id="pl-ing-list" class="list-frame"></ul>
+      </div>
+    </details>
+  </div>
+
+  <!-- Ingrediente -->
+  <dialog id="pl-ing-dialog" class={dialog}>
+    <form id="pl-ing-form" novalidate class="flex flex-col">
+      <header class={head}>
+        <h2 id="pl-ing-title" class="t-heading">Nuevo ingrediente</h2>
+        <button id="pl-ing-close" type="button" aria-label="Cerrar sin guardar" class={close}>✕</button>
+      </header>
+      <div class="flex flex-col gap-4 px-4 py-5">
+        <div><label for="pl-ing-name" class="label">Nombre</label><input id="pl-ing-name" class="field" maxlength="80" autocomplete="off" /></div>
+        <div>
+          <label for="pl-ing-unit" class="label">Se compra por</label>
+          <select id="pl-ing-unit" class="field">
+            <option value="kg">Kilo (kg)</option>
+            <option value="l">Litro (l)</option>
+            <option value="ud">Unidad (ud)</option>
+          </select>
+        </div>
+        <div>
+          <label for="pl-ing-price" class="label">Precio por esa unidad</label>
+          <input id="pl-ing-price" class="field num" inputmode="decimal" autocomplete="off" />
+        </div>
+        <div id="pl-ing-confirm" hidden class="band band-danger flex flex-col gap-3">
+          <p class="font-semibold">¿Borrar este ingrediente?</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="pl-ing-confirm-yes" type="button" class="btn border-[var(--color-danger)] bg-[var(--color-danger)] text-white">Borrar</button>
+            <button id="pl-ing-confirm-no" type="button" class="btn">Cancelar</button>
+          </div>
+        </div>
+        <p id="pl-ing-error" hidden role="alert" class="band band-danger"></p>
+      </div>
+      <footer class="flex flex-wrap gap-3 border-t border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3">
+        <button id="pl-ing-save" type="submit" class="btn btn-primary">Guardar</button>
+        <button id="pl-ing-cancel" type="button" class="btn">Cancelar</button>
+        <button id="pl-ing-delete" type="button" hidden class="btn btn-danger ml-auto">Borrar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Plato -->
+  <dialog id="pl-dish-dialog" class={dialog}>
+    <form id="pl-dish-form" novalidate class="flex max-h-[92dvh] flex-col">
+      <header class={head}>
+        <h2 id="pl-dish-title" class="t-heading">Nuevo plato</h2>
+        <button id="pl-dish-close" type="button" aria-label="Cerrar sin guardar" class={close}>✕</button>
+      </header>
+      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-5">
+        <div><label for="pl-dish-name" class="label">Nombre del plato</label><input id="pl-dish-name" class="field" maxlength="80" autocomplete="off" /></div>
+        <div><label for="pl-dish-price" class="label">Precio de venta</label><input id="pl-dish-price" class="field num" inputmode="decimal" autocomplete="off" /></div>
+        <div class="flex flex-col gap-2">
+          <p class="label">Ingredientes del plato</p>
+          <p id="pl-dish-noing" hidden class="hint">Primero agrega ingredientes arriba.</p>
+          <ul id="pl-dish-lines" class="flex flex-col gap-3"></ul>
+          <div><button id="pl-dish-add-line" type="button" class="btn">Agregar ingrediente</button></div>
+        </div>
+        <dl class="card grid grid-cols-3 gap-2 text-center" aria-live="polite">
+          <div><dt class="t-meta">Cuesta</dt><dd id="pl-dish-cost" class="num font-semibold"></dd></div>
+          <div><dt class="t-meta">Vendes a</dt><dd id="pl-dish-sale" class="num font-semibold"></dd></div>
+          <div><dt class="t-meta">Ganas</dt><dd id="pl-dish-profit" class="num font-semibold"></dd></div>
+        </dl>
+        <div id="pl-dish-confirm" hidden class="band band-danger flex flex-col gap-3">
+          <p class="font-semibold">¿Borrar este plato?</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="pl-dish-confirm-yes" type="button" class="btn border-[var(--color-danger)] bg-[var(--color-danger)] text-white">Borrar</button>
+            <button id="pl-dish-confirm-no" type="button" class="btn">Cancelar</button>
+          </div>
+        </div>
+        <p id="pl-dish-error" hidden role="alert" class="band band-danger"></p>
+      </div>
+      <footer class="flex flex-wrap gap-3 border-t border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3">
+        <button id="pl-dish-save" type="submit" class="btn btn-primary">Guardar</button>
+        <button id="pl-dish-cancel" type="button" class="btn">Cancelar</button>
+        <button id="pl-dish-delete" type="button" hidden class="btn btn-danger ml-auto">Borrar</button>
+      </footer>
+    </form>
+  </dialog>
+</PanelLayout>
+
+<script>
+  import { initPlatos } from "../lib/platos-app";
+  void initPlatos();
+</script>
