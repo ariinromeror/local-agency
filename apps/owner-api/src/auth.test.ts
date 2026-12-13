@@ -38,9 +38,15 @@ function supabase(opts: { user?: () => Response; rows?: () => Response } = {}) {
     if (call.url.endsWith("/rest/v1/rpc/owner_memberships")) {
       return opts.rows?.() ?? jsonResponse([ROW]);
     }
+    if (call.url.endsWith("/rest/v1/rpc/touch_owner_last_seen")) {
+      return jsonResponse(true);
+    }
     return jsonResponse({}, 404);
   });
 }
+
+const withoutTouch = (calls: FakeCall[]) =>
+  calls.filter((c) => !c.url.endsWith("/rpc/touch_owner_last_seen"));
 
 async function failure(p: Promise<unknown>): Promise<ApiError> {
   try {
@@ -168,10 +174,10 @@ describe("createAuth.resolve", () => {
     await auth.resolve(req(), env);
     t += 30_000;
     await auth.resolve(req(), env);
-    expect(calls).toHaveLength(2);
+    expect(withoutTouch(calls)).toHaveLength(2);
     t += 31_000;
     await auth.resolve(req(), env);
-    expect(calls).toHaveLength(4);
+    expect(withoutTouch(calls)).toHaveLength(4);
   });
 
   it("does not share the cache between tokens", async () => {
@@ -179,7 +185,7 @@ describe("createAuth.resolve", () => {
     const auth = createAuth({ fetchImpl, now: () => 5 });
     await auth.resolve(req("a".repeat(32)), env);
     await auth.resolve(req("b".repeat(32)), env);
-    expect(calls).toHaveLength(4);
+    expect(withoutTouch(calls)).toHaveLength(4);
   });
 
   it("does not cache a failure", async () => {
@@ -191,7 +197,7 @@ describe("createAuth.resolve", () => {
     await failure(auth.resolve(req(), env));
     status = 200;
     await auth.resolve(req(), env);
-    expect(calls).toHaveLength(3);
+    expect(withoutTouch(calls)).toHaveLength(3);
   });
 
   it("503 service_unavailable when fetch throws (network)", async () => {
@@ -238,6 +244,63 @@ describe("createAuth.resolve", () => {
     expect(logged).not.toContain(TOKEN);
     expect(logged).not.toContain("bad");
     log.mockRestore();
+  });
+});
+
+describe("createAuth.resolve: última entrada del dueño", () => {
+  const touches = (calls: FakeCall[]) =>
+    calls.filter((c) => c.url.endsWith("/rpc/touch_owner_last_seen"));
+
+  it("dos peticiones en 10 min → 1 escritura; pasados 61 min → 2", async () => {
+    const { fetchImpl, calls } = supabase();
+    let t = 1_000_000;
+    const auth = createAuth({ fetchImpl, now: () => t });
+    await auth.resolve(req(), env);
+    t += 10 * 60_000;
+    await auth.resolve(req(), env);
+    expect(touches(calls)).toHaveLength(1);
+    t += 51 * 60_000;
+    await auth.resolve(req(), env);
+    expect(touches(calls)).toHaveLength(2);
+  });
+
+  it("escribe con la llave de servicio, usuario y negocio", async () => {
+    const { fetchImpl, calls } = supabase();
+    await createAuth({ fetchImpl }).resolve(req(), env);
+    const [touch] = touches(calls);
+    expect(touch!.init?.method).toBe("POST");
+    expect(new Headers(touch!.init?.headers).get("authorization")).toBe(
+      `Bearer ${SERVICE_KEY}`,
+    );
+    expect(JSON.parse(String(touch!.init?.body))).toEqual({
+      p_user: USER.id,
+      p_tenant: ROW.tenant_id,
+    });
+  });
+
+  it("si la escritura falla, el dueño entra igual y se reintenta en la siguiente petición", async () => {
+    let fail = true;
+    const { fetchImpl, calls } = fakeFetch((call) => {
+      if (call.url.endsWith("/auth/v1/user")) return jsonResponse(USER);
+      if (call.url.endsWith("/rpc/owner_memberships")) {
+        return jsonResponse([ROW]);
+      }
+      return fail ? jsonResponse({}, 500) : jsonResponse(true);
+    });
+    let t = 1_000_000;
+    const auth = createAuth({ fetchImpl, now: () => t });
+    const ctx = await auth.resolve(req(), env);
+    expect(ctx.tenantId).toBe(ROW.tenant_id);
+    fail = false;
+    t += 61_000;
+    await auth.resolve(req(), env);
+    expect(touches(calls)).toHaveLength(2);
+  });
+
+  it("no escribe si la sesión no es válida", async () => {
+    const { fetchImpl, calls } = supabase({ user: () => jsonResponse({}, 401) });
+    await failure(createAuth({ fetchImpl }).resolve(req(), env));
+    expect(touches(calls)).toHaveLength(0);
   });
 });
 

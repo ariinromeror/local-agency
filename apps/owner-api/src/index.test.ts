@@ -262,7 +262,9 @@ describe("owner-api handler", () => {
       },
       readOnly: false,
     });
-    expect(calls).toHaveLength(3);
+    expect(
+      calls.filter((c) => !c.url.endsWith("/rpc/touch_owner_last_seen")),
+    ).toHaveLength(3);
   });
 
   it("GET /me gives the store address in <código>.mimbri.com as it was saved (the QR uses it)", async () => {

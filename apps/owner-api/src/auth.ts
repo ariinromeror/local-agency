@@ -39,6 +39,8 @@ type Deps = {
 
 const DEFAULT_TTL_MS = 60_000;
 const MAX_CACHED = 500;
+/** «Última vez que entró»: como mucho una escritura por usuario y hora. */
+const TOUCH_EVERY_MS = 60 * 60_000;
 
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest(
@@ -129,6 +131,24 @@ export function createAuth(deps: Deps = {}): {
   const now = deps.now ?? Date.now;
   const ttlMs = deps.ttlMs ?? DEFAULT_TTL_MS;
   const cache = new Map<string, { ctx: OwnerContext; expires: number }>();
+  const touched = new Map<string, number>();
+
+  /** Apunta que el dueño entró. Nunca hace fallar la petición; si falla, se reintenta en la siguiente. */
+  async function touchLastSeen(env: OwnerApiEnv, ctx: OwnerContext) {
+    const t = now();
+    const last = touched.get(ctx.userId);
+    if (last !== undefined && t - last < TOUCH_EVERY_MS) return;
+    try {
+      await callRpc(doFetch, env, "touch_owner_last_seen", {
+        p_user: ctx.userId,
+        p_tenant: ctx.tenantId,
+      });
+      if (touched.size >= MAX_CACHED) touched.clear();
+      touched.set(ctx.userId, t);
+    } catch {
+      // La hora de entrada es un dato de ayuda: sin ella el panel funciona igual.
+    }
+  }
 
   function remember(key: string, ctx: OwnerContext): void {
     const t = now();
@@ -152,6 +172,7 @@ export function createAuth(deps: Deps = {}): {
       });
       const ctx = toContext(user, rows);
       remember(key, ctx);
+      await touchLastSeen(env, ctx);
       return ctx;
     },
   };
