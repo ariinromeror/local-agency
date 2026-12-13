@@ -14,7 +14,10 @@ export type Verdict = {
 };
 
 /** Parte de los gastos fijos que le toca a cada plato. Sin platos al mes, no se reparte nada. */
-export function shareOfFixedCosts(fixedMinor: number, dishesPerMonth: number | null): number {
+export function shareOfFixedCosts(
+  fixedMinor: number,
+  dishesPerMonth: number | null,
+): number {
   if (dishesPerMonth === null || dishesPerMonth <= 0) return 0;
   return Math.ceil(fixedMinor / dishesPerMonth);
 }
@@ -29,16 +32,22 @@ export function dishVerdict(
   const leavesMinor = salePriceMinor - totalCost;
   let light: Light;
   if (leavesMinor < 0) light = "rojo";
-  else if (salePriceMinor === 0 || leavesMinor * 5 < salePriceMinor) light = "amarillo";
+  else if (salePriceMinor === 0 || leavesMinor * 5 < salePriceMinor)
+    light = "amarillo";
   else light = "verde";
   // Precio que deja un 30 %: costeTotal / 0.7, hacia arriba al múltiplo de 50 céntimos.
   const suggestedMinor =
-    light === "verde" || totalCost === 0 ? null : Math.ceil((totalCost * 10) / 7 / 50) * 50;
+    light === "verde" || totalCost === 0
+      ? null
+      : Math.ceil((totalCost * 10) / 7 / 50) * 50;
   return { light, ingredientsMinor, shareMinor, leavesMinor, suggestedMinor };
 }
 
 /** Gastos fijos del reparto: los del mes actual; si va vacío, los del mes anterior. */
-export function pickFixedCosts(currentMonthMinor: number, previousMonthMinor: number): number {
+export function pickFixedCosts(
+  currentMonthMinor: number,
+  previousMonthMinor: number,
+): number {
   return currentMonthMinor > 0 ? currentMonthMinor : previousMonthMinor;
 }
 

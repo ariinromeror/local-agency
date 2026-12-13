@@ -263,7 +263,13 @@ describe("kitchen routes", () => {
       }
       if (call.url.includes("kitchen_ingredients")) {
         return jsonResponse([
-          { id: OTHER, name: "Harina", unit: "kg", price_minor: 500, updated_at: UPDATED },
+          {
+            id: OTHER,
+            name: "Harina",
+            unit: "kg",
+            price_minor: 500,
+            updated_at: UPDATED,
+          },
         ]);
       }
       if (call.url.includes("kitchen_dishes")) {
@@ -363,6 +369,107 @@ describe("kitchen routes", () => {
       light: "rojo",
       shareMinor: 5000,
     });
+  });
+
+  it("prueba de conexión: un gasto grande pone el plato en rojo y al borrarlo vuelve a verde", async () => {
+    // Una «base de datos» mínima en memoria: gastos del mes + lo demás fijo.
+    let expenses: { id: string; kind: string; amount_minor: number }[] = [];
+    const { fetchImpl } = fakeFetch((call) => {
+      const method = call.init?.method ?? "GET";
+      if (call.url.includes("kitchen_settings")) {
+        return jsonResponse([{ monthly_dishes_estimate: 10 }]);
+      }
+      if (call.url.includes("kitchen_ingredients")) {
+        return jsonResponse([
+          {
+            id: OTHER,
+            name: "Harina",
+            unit: "kg",
+            price_minor: 500,
+            updated_at: UPDATED,
+          },
+        ]);
+      }
+      if (call.url.includes("kitchen_dishes")) {
+        return jsonResponse([
+          {
+            id: ID,
+            name: "Pizza",
+            sale_price_minor: 1200,
+            updated_at: UPDATED,
+            kitchen_dish_items: [{ ingredient_id: OTHER, quantity: 1 }],
+          },
+        ]);
+      }
+      if (call.url.includes("kitchen_expenses")) {
+        if (method === "POST") {
+          const body = JSON.parse(String(call.init?.body)) as {
+            kind: string;
+            amount_minor: number;
+          };
+          expenses.push({
+            id: ID,
+            kind: body.kind,
+            amount_minor: body.amount_minor,
+          });
+          return jsonResponse([
+            {
+              id: ID,
+              kind: body.kind,
+              amount_minor: body.amount_minor,
+              spent_on: "2026-12-15",
+              note: null,
+              updated_at: UPDATED,
+            },
+          ]);
+        }
+        if (method === "DELETE") {
+          const gone = expenses;
+          expenses = [];
+          return jsonResponse(gone.map((e) => ({ id: e.id })));
+        }
+        return call.url.includes("spent_on=gte.2026-12-01")
+          ? jsonResponse(
+              expenses.map(({ kind, amount_minor }) => ({
+                kind,
+                amount_minor,
+              })),
+            )
+          : jsonResponse([]);
+      }
+      throw new Error(`unexpected ${call.url}`);
+    });
+    const handle = createHandler({
+      auth: auth(CTX),
+      fetchImpl,
+      now: () => verdictsAt,
+    });
+    const verdict = async () => {
+      const res = await handle(req("GET", "/kitchen/verdicts"), env);
+      const body = (await res.json()) as {
+        dishes: { verdict: { light: string; suggestedMinor: number | null } }[];
+      };
+      return body.dishes[0]!.verdict;
+    };
+
+    expect((await verdict()).light).toBe("verde");
+
+    const add = await handle(
+      req("POST", "/kitchen/expenses", {
+        kind: "luz",
+        amountMinor: 50000,
+        spentOn: "2026-12-15",
+      }),
+      env,
+    );
+    expect(add.status).toBe(200);
+    const red = await verdict();
+    expect(red.light).toBe("rojo");
+    expect(red.suggestedMinor).not.toBeNull();
+
+    const del = await handle(req("DELETE", `/kitchen/expenses/${ID}`), env);
+    expect(del.status).toBe(200);
+    expect((await verdict()).light).toBe("verde");
   });
 
   it("read-only: every kitchen write is 403 before anything is queried", async () => {

@@ -579,10 +579,7 @@ function previousMonth(month: string): string {
 }
 
 /** Coste de los ingredientes de un plato: suma de cantidad × precio, redondeada a céntimos. */
-function ingredientsCost(
-  dish: Dish,
-  priceById: Map<string, number>,
-): number {
+function ingredientsCost(dish: Dish, priceById: Map<string, number>): number {
   let total = 0;
   for (const line of dish.items) {
     total += line.quantity * (priceById.get(line.ingredientId) ?? 0);

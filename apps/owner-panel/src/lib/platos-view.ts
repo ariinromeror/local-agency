@@ -18,7 +18,10 @@ export function verdictLine(
     return {
       icon: "🔴",
       text: `Pierdes ${money(-v.leavesMinor)} por plato`,
-      hint: v.suggestedMinor === null ? null : `Súbelo a ${money(v.suggestedMinor)}`,
+      hint:
+        v.suggestedMinor === null
+          ? null
+          : `Súbelo a ${money(v.suggestedMinor)}`,
     };
   }
   const text = `Te deja ${money(v.leavesMinor)} por plato`;
