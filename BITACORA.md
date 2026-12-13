@@ -6,18 +6,41 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Fase 6 (última): código listo y guardado en git (rama `mini-horeca-fase-1`), pero NADA aplicado ni desplegado todavía.** Falta el permiso de Arin para: (1) aplicar la migración `20261219120000_owner_last_seen.sql` en Supabase y correr su prueba (`--test owner_last_seen`, OLS1–OLS3); (2) desplegar owner-api (`pnpm run deploy` desde apps/owner-api), agency-api (`pnpm run deploy` desde apps/agency-api) y el CRM (`pnpm run deploy:pages` desde apps/agency-dashboard). Hasta que se aplique la migración, owner-api sigue funcionando (si falla apuntar la entrada, el dueño entra igual).
+**Platos de ejemplo para restaurante nuevo: paso 1 de 2 hecho (2026-12-13). Falta el paso 2 (otra ventana).**
+Diseño: `docs/superpowers/specs/2026-12-13-platos-de-ejemplo-design.md`. Plan: `docs/superpowers/plans/2026-12-13-platos-de-ejemplo.md`.
 
-**Prueba para Arin, en pantalla (después del despliegue):** (1) entra al panel del dueño de un restaurante y vende un plato con «Vender»; (2) abre el CRM, el negocio: en «Restaurante» salen «Vendió este mes», «Ganó este mes», «Reservas del mes» y «Entró por última vez: hoy»; las cifras deben ser las mismas que en «Resumen» del panel; (3) una boutique no muestra esa sección.
-
-**Prompt para pegar en la ventana nueva (modelo Sonnet), cuando Arin dé permiso:**
+**Paso 2 de 2 — prompt para la ventana nueva (Sonnet):**
 
 ```
-Cierra la FASE 6 de docs/superpowers/plans/2026-12-13-mini-horeca.md (el código ya está hecho y commiteado; solo falta aplicar y desplegar). Arin me da permiso para: aplicar supabase/migrations/20261219120000_owner_last_seen.sql con node --env-file=.env.local ops/apply-migrations.mjs y correr la prueba OLS1–OLS3 (--test owner_last_seen); desplegar owner-api (pnpm run deploy en apps/owner-api), agency-api (pnpm run deploy en apps/agency-api) y el CRM (pnpm run deploy:pages en apps/agency-dashboard). Comprueba antes con pnpm test, typecheck, lint y check:migrations. Después dime qué probar en pantalla (vender en el panel y ver la ficha en el CRM). Anota en BITACORA.md y cierra con el resumen final de todo «mini horeca». Para después (no ahora): avisos por WhatsApp, restaurante nuevo con platos de ejemplo, aforo y mesas en reservas, proveedores, facturas por foto.
+Lee BITACORA.md y el plan docs/superpowers/plans/2026-12-13-platos-de-ejemplo.md. Ejecuta SOLO la Tarea 2 (agency-api llama a kitchen_seed_sample al crear un restaurante) con superpowers:executing-plans, en la rama actual. Pruebas, typecheck y lint en verde. Antes del Step 5 (aplicar la migración 20261220120000 al Supabase real y desplegar agency-api) confirma conmigo. Al acabar: entrada en BITACORA.md.
 ```
+
+**Arin:** nada por ahora; en el paso 2 te pediré permiso antes de aplicar y desplegar.
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos.
 > **Orden:** 1) brainstorming (hecho), 2) plan (hecho), 3) una fase por ventana: 1 semáforo, 2 reservas, 3 inventario+Vender, 4 Hoy+resumen, 5 web, 6 CRM (código hecho, falta aplicar y desplegar).
+
+## 2026-12-13 — Platos de ejemplo, paso 1: función SQL (sin aplicar)
+
+- Hecho: `kitchen_seed_sample(p_tenant)` (solo service_role, idempotente, con bloqueo contra llamadas dobles) y su prueba `supabase/tests/kitchen_sample.sql`. Commit `0c7e093`.
+- Verificado: en una base Postgres 16 temporal (ya borrada) `run-sql-tests --bootstrap` = 381 pruebas bien (7 nuevas); `check:migrations` bien. NO aplicado en producción.
+- Decisión: con los precios del plan la Hamburguesa costaba ≈231, no ≈600. Para que sea el único plato de «ganancia baja» bajé su precio de venta a 330 (los demás dejan más del 50 %). Nombre «Pan de hamburguesa» (con mayúscula inicial).
+- Sin revisor aparte (revisión propia); el resto de archivos sin seguir (URLS.md, etc.) no se tocó.
+
+## 2026-12-13 — Platos de ejemplo: diseño y plan aprobados
+
+- Arin eligió: platos visibles desde el principio; función SQL (enfoque B). Sin código aún.
+
+## 2026-12-13 — «Mini horeca» confirmado por Arin
+
+- Arin probó en pantalla: todo bien. Siguiente: platos de ejemplo para restaurante nuevo (otras ideas: WhatsApp, aforo y mesas, proveedores, facturas por foto).
+
+## 2026-12-13 — Fase 6 cerrada: aplicada y desplegada (resumen final «mini horeca»)
+
+- Antes: `pnpm test` (3182 verdes), typecheck, lint, check:migrations en verde.
+- Aplicada `20261219120000_owner_last_seen.sql`; prueba OLS1–OLS3 en verde. Desplegados owner-api, agency-api y CRM (https://0bfa08e6.crm-agencia-2109.pages.dev).
+- Resumen del conjunto: semáforo de platos (F1), reservas (F2), inventario/compras/Vender (F3), Hoy y Resumen con «Gané» desde una sola función SQL (F4), carta y reservas web (F5), ficha de solo lectura en el CRM (F6).
+- NO hecho: confirmación en pantalla de Arin (fases 1–6). Para después: avisos por WhatsApp, restaurante nuevo con platos de ejemplo, aforo y mesas, proveedores, facturas por foto.
 
 ## 2026-12-13 — Fase 6 «mini horeca»: ficha en el CRM (código listo, sin aplicar ni desplegar)
 
