@@ -2,6 +2,7 @@ import { createHandler, type OrderWorkerEnv } from "./handler.js";
 import { logOrderEvent, saveOrder } from "./orders-store.js";
 import { createPanelCatalogService } from "./panel-catalog.js";
 import { notifyOrderPush } from "./push-notify.js";
+import { saveWebReservation } from "./reservation.js";
 import {
   countNewOrders,
   listPushTargets,
@@ -22,6 +23,8 @@ const handle = createHandler({
     saveOrder(env, tenantId, order, totalMinor, lines),
   logOrderEvent: (env, tenantId, action, detail) =>
     logOrderEvent(env, tenantId, action, detail),
+  saveReservation: (env, tenantId, fields) =>
+    saveWebReservation(env, tenantId, fields),
   notifyPush: (env, input) =>
     notifyOrderPush(
       {

@@ -4,6 +4,9 @@
  * siempre al alcance del pulgar. En pantallas anchas la cabecera ya los muestra.
  * La insignia del carrito la pinta `watchCartBadges` (BaseLayout).
  */
+import { STORE_PRODUCTS } from "../data/store-catalog";
+import { hasDishes } from "../lib/reservation-form";
+
 const pathname = Astro.url.pathname.replace(/\/$/, "") || "/";
 
 function isActive(href: string): boolean {
@@ -14,11 +17,16 @@ function isActive(href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-const items = [
+type Item = { href: string; label: string; icon: string };
+// «Reservar» solo en restaurantes (los que tienen Platos en la carta).
+const items: Item[] = [
   { href: "/", label: "Inicio", icon: "home" },
   { href: "/catalogo", label: "Catálogo", icon: "grid" },
+  ...(hasDishes(STORE_PRODUCTS)
+    ? [{ href: "/reservar", label: "Reservar", icon: "cal" }]
+    : []),
   { href: "/carrito", label: "Carrito", icon: "bag" },
-] as const;
+];
 ---
 
 <nav class="tab-bar" aria-label="Navegación">
@@ -53,6 +61,12 @@ const items = [
                     <rect x="13" y="4" width="7" height="7" rx="1.5" />
                     <rect x="4" y="13" width="7" height="7" rx="1.5" />
                     <rect x="13" y="13" width="7" height="7" rx="1.5" />
+                  </>
+                )}
+                {item.icon === "cal" && (
+                  <>
+                    <rect x="4" y="5.5" width="16" height="14.5" rx="2" />
+                    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
                   </>
                 )}
                 {item.icon === "bag" && (
@@ -93,7 +107,8 @@ const items = [
 
   .tab-list {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     height: var(--tab-bar-h);
     margin: 0;
     padding: 0;

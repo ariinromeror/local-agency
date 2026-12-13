@@ -1,0 +1,36 @@
+{
+  "id": "restaurante",
+  "label": "Restaurante",
+  "order_channel_default": "telegram_ops",
+  "booking_mode": "order",
+  "store": {
+    "name": "Casa Sabor",
+    "tagline": "Platos caseros para llevar.",
+    "hours": [{ "day": "Todos los días", "hours": "12:00 – 22:00" }],
+    "addressLine": "Calle Mayor (demo)"
+  },
+  "products": [
+    {
+      "sku": "RES-01",
+      "nombre": "Menú del día",
+      "descripcion": "Primero, segundo y bebida.",
+      "precio": 8.0,
+      "moneda": "USD",
+      "categoria": "Menús",
+      "opciones": ["Recoger", "Entrega cerca"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Menú del día"
+    },
+    {
+      "sku": "RES-02",
+      "nombre": "Plato del chef",
+      "descripcion": "Pregunta por el plato de hoy.",
+      "precio": 10.0,
+      "moneda": "USD",
+      "categoria": "Platos",
+      "opciones": ["Recoger", "Entrega cerca"],
+      "imagenSrc": "/images/demo-tart.svg",
+      "imagenAlt": "Plato del chef"
+    }
+  ]
+}

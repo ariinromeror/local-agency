@@ -3,6 +3,9 @@ import { OrderStoreError } from "./orders-store.js";
 import type { PushEnv } from "./push-notify.js";
 import type { Store } from "./store-lookup.js";
 import type { SupabaseEnv } from "./supabase-rest.js";
+import { parseReservationFields } from "@local-saas-engine/core/reservation-input";
+import type { ReservationFields } from "@local-saas-engine/core/reservation-input";
+import { addDays, dayInZone } from "@local-saas-engine/core/local-day";
 import { verifyTurnstile } from "./turnstile.js";
 import {
   buildOrderLines,
@@ -66,6 +69,15 @@ export type HandlerDeps = {
     env: OrderWorkerEnv,
     input: { tenantId: string; storeName: string; orderCode: string },
   ) => Promise<void>;
+  /**
+   * Guarda una reserva hecha desde la web (queda «pendiente»). `not_restaurant` si el negocio
+   * no es de ese rubro. Lanza si no se puede guardar. Sin esto, `/reservations` no existe.
+   */
+  saveReservation?: (
+    env: OrderWorkerEnv,
+    tenantId: string,
+    fields: ReservationFields,
+  ) => Promise<"saved" | "not_restaurant">;
   fetchImpl?: typeof fetch;
   now?: () => number;
 };
@@ -159,10 +171,16 @@ export function createHandler(deps: HandlerDeps) {
     const isCatalog = request.method === "GET" && path === "/catalog";
     const isPreflight =
       request.method === "OPTIONS" &&
-      (path === "/catalog" || path === "/orders/telegram-ops");
+      (path === "/catalog" ||
+        path === "/orders/telegram-ops" ||
+        (path === "/reservations" && deps.saveReservation !== undefined));
     const isOrder =
       request.method === "POST" && path === "/orders/telegram-ops";
-    if (!isCatalog && !isPreflight && !isOrder) {
+    const isReservation =
+      request.method === "POST" &&
+      path === "/reservations" &&
+      deps.saveReservation !== undefined;
+    if (!isCatalog && !isPreflight && !isOrder && !isReservation) {
       return json({ error: "not_found" }, 404);
     }
 
@@ -243,6 +261,36 @@ export function createHandler(deps: HandlerDeps) {
       ) {
         return json({ error: "turnstile_failed" }, 403, cors);
       }
+    }
+
+    if (isReservation && deps.saveReservation) {
+      const fields = parseReservationFields(parsed);
+      if (!fields.ok) {
+        return json(
+          { error: "invalid_reservation", field: fields.field },
+          400,
+          cors,
+        );
+      }
+      // Un día ya pasado (con un día de margen por las zonas horarias) no es una reserva.
+      const yesterday = addDays(dayInZone(now(), "UTC"), -1);
+      if (fields.value.day < yesterday) {
+        return json({ error: "invalid_reservation", field: "day" }, 400, cors);
+      }
+      try {
+        const result = await deps.saveReservation(
+          env,
+          store.tenantId,
+          fields.value,
+        );
+        if (result === "not_restaurant") {
+          return json({ error: "not_found" }, 404, cors);
+        }
+      } catch (e) {
+        console.error("[order-worker]", e instanceof Error ? e.message : e);
+        return json({ error: "store_unavailable" }, 503, cors);
+      }
+      return json({ ok: true }, 201, cors);
     }
 
     const shapeErr = validateOrderShape(parsed);

@@ -44,6 +44,10 @@
       "types": "./src/sizes.ts",
       "import": "./src/sizes.ts"
     },
+    "./reservation-input": {
+      "types": "./src/reservation-input.ts",
+      "import": "./src/reservation-input.ts"
+    },
     "./local-day": {
       "types": "./src/local-day.ts",
       "import": "./src/local-day.ts"

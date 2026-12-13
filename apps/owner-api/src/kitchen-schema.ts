@@ -1,4 +1,8 @@
 import { dayInZone, isDay } from "@local-saas-engine/core/local-day";
+import {
+  parseReservationFields,
+  type ReservationFields,
+} from "@local-saas-engine/core/reservation-input";
 import { ApiError } from "./http.js";
 
 /** Mi Cocina: validación de los cuerpos de /kitchen/*. Límites copiados de la migración 20261213120000. */
@@ -37,19 +41,10 @@ const RESERVATION_STATUSES = [
   "cancelada",
 ] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
-export type ReservationInput = {
-  name: string;
-  phone: string;
-  day: string;
-  time: string;
-  people: number;
-  note: string | null;
-};
+export type ReservationInput = ReservationFields;
 
 const MAX_PRICE_MINOR = 100_000_000;
 const MAX_AMOUNT_MINOR = 1_000_000_000;
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const PHONE_RE = /^\+?\d{5,19}$/;
 const MAX_QUANTITY = 100_000;
 const MAX_NAME = 80;
 const MAX_NOTE = 200;
@@ -202,32 +197,13 @@ export function parseMonth(
   return value;
 }
 
-function optionalNote(v: unknown): string | null {
-  if (v === undefined || v === null) return null;
-  if (typeof v !== "string") bad("note");
-  const trimmed = v.trim();
-  if (trimmed.length > MAX_NOTE) bad("note");
-  return trimmed === "" ? null : trimmed;
-}
-
 export function parseReservationInput(raw: unknown): ReservationInput {
-  const o = object(raw);
-  const day = o["day"];
-  if (typeof day !== "string" || !isDay(day)) bad("day");
-  const time = o["time"];
-  if (typeof time !== "string" || !TIME_RE.test(time)) bad("time");
-  const phone = o["phone"];
-  if (typeof phone !== "string") bad("phone");
-  const cleanPhone = phone.replace(/\s+/g, "");
-  if (!PHONE_RE.test(cleanPhone)) bad("phone");
-  return {
-    name: name(o["name"]),
-    phone: cleanPhone,
-    day,
-    time,
-    people: intIn(o["people"], 1, 50, "people"),
-    note: optionalNote(o["note"]),
-  };
+  const parsed = parseReservationFields(raw);
+  if (!parsed.ok) {
+    if (parsed.field === "body") throw new ApiError("invalid_body", 400);
+    bad(parsed.field);
+  }
+  return parsed.value;
 }
 
 export function parseReservationStatus(raw: unknown): ReservationStatus {

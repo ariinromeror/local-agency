@@ -1,0 +1,65 @@
+---
+/**
+ * Reservar mesa (restaurantes): nombre, teléfono, día, hora y personas. La reserva llega al
+ * panel del dueño como «pendiente»; el restaurante la confirma. Sin mesas ni aforo.
+ */
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHead from "../components/PageHead.astro";
+import { STORE } from "../data/store-catalog";
+
+const turnstileSiteKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
+---
+
+<BaseLayout
+  title="Reservar mesa"
+  description={`Reserva tu mesa en ${STORE.name}. El restaurante te confirma.`}
+>
+  <PageHead
+    eyebrow={STORE.name}
+    title="Reservar mesa"
+    lede="Dinos cuándo vienes y cuántos son. El restaurante te confirma la reserva."
+  />
+
+  <form id="reservar-form" class="mx-auto max-w-xl space-y-5" novalidate>
+    <div>
+      <label for="rv-name" class="font-semibold">Tu nombre</label>
+      <input id="rv-name" class="field mt-1" maxlength="80" autocomplete="name" />
+    </div>
+    <div>
+      <label for="rv-phone" class="font-semibold">Teléfono</label>
+      <input id="rv-phone" class="field mt-1" inputmode="tel" autocomplete="tel" />
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label for="rv-day" class="font-semibold">Día</label>
+        <input id="rv-day" type="date" class="field mt-1" />
+      </div>
+      <div>
+        <label for="rv-time" class="font-semibold">Hora</label>
+        <input id="rv-time" type="time" class="field mt-1" />
+      </div>
+    </div>
+    <div>
+      <label for="rv-people" class="font-semibold">Personas</label>
+      <input id="rv-people" class="field mt-1" inputmode="numeric" value="2" />
+    </div>
+    <div>
+      <label for="rv-note" class="font-semibold">Algo que debamos saber (opcional)</label>
+      <input id="rv-note" class="field mt-1" maxlength="200" />
+    </div>
+    {
+      turnstileSiteKey ? (
+        <div id="turnstile-box" data-sitekey={turnstileSiteKey} />
+      ) : null
+    }
+    <p id="rv-error" class="field-error hidden" role="alert"></p>
+    <p id="rv-done" class="hidden font-semibold" role="status"></p>
+    <button id="rv-submit" type="submit" class="btn-primary w-full px-5">
+      Reservar mesa
+    </button>
+  </form>
+</BaseLayout>
+
+<script>
+  import "../lib/reservation-page";
+</script>

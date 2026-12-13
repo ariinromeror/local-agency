@@ -1,5 +1,6 @@
 ---
-import { STORE } from "../data/store-catalog";
+import { STORE, STORE_PRODUCTS } from "../data/store-catalog";
+import { hasDishes } from "../lib/reservation-form";
 import { splitBrand } from "../lib/hero-copy";
 
 interface Props {
@@ -15,7 +16,11 @@ const pathname = Astro.url.pathname.replace(/\/$/, "") || "/";
 const links = [
   { href: "/", label: "Inicio" },
   { href: "/catalogo", label: "Catálogo" },
-] as const;
+  // «Reservar» solo en restaurantes (los que tienen Platos en la carta).
+  ...(hasDishes(STORE_PRODUCTS)
+    ? [{ href: "/reservar", label: "Reservar" }]
+    : []),
+];
 
 function isActive(href: string): boolean {
   if (href === "/") return pathname === "/";
