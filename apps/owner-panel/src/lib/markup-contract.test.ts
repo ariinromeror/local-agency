@@ -110,6 +110,9 @@ const PAGE_FILES = [
   "pedidos",
   "catalogo",
   "ventas",
+  "platos",
+  "gastos",
+  "reservas",
   "mi-tienda",
   "publicar",
   "ajustes",
@@ -219,6 +222,13 @@ describe("el marco y las pantallas conservan los atributos de la lógica", () =>
     // Solo aparece al calcularlo `publish-dot.ts`: empieza oculto.
     expect(LAYOUT).toMatch(/data-publish-dot[^>]*\bhidden\b/);
     expect(menu).toMatch(/data-publish-dot[^>]*\bhidden\b/);
+  });
+
+  it("el grupo de un solo rubro sale escondido y el marco lo muestra según /me", () => {
+    const menu = read("../components/NavMenu.astro");
+    expect(menu).toMatch(/hidden=\{group\.onlyVertical !== undefined\}/);
+    expect(menu).toContain("data-only-vertical={group.onlyVertical}");
+    expect(read("./shell.ts")).toContain("me.tenant.vertical");
   });
 
   it("Publicar lleva los id de su pantalla", () => {

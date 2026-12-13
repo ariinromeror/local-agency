@@ -5,6 +5,9 @@ export type NavKey =
   | "pedidos"
   | "catalogo"
   | "ventas"
+  | "platos"
+  | "gastos"
+  | "reservas"
   | "mi-tienda"
   | "publicar"
   | "ajustes";
@@ -17,7 +20,12 @@ type NavItem = {
   icon: string;
 };
 
-type NavGroup = { title: string; items: NavItem[] };
+type NavGroup = {
+  title: string;
+  /** Si lo lleva, el grupo solo se muestra a negocios de ese rubro (id de packages/templates). */
+  onlyVertical?: string;
+  items: NavItem[];
+};
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -46,6 +54,30 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/ventas",
         label: "Ventas",
         icon: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+      },
+    ],
+  },
+  {
+    title: "Mi cocina",
+    onlyVertical: "restaurante",
+    items: [
+      {
+        key: "platos",
+        href: "/platos",
+        label: "Platos",
+        icon: '<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10"/><path d="M17 21V3c-2.5 1.5-4 4.5-4 8h4"/>',
+      },
+      {
+        key: "gastos",
+        href: "/gastos",
+        label: "Gastos",
+        icon: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+      },
+      {
+        key: "reservas",
+        href: "/reservas",
+        label: "Reservas",
+        icon: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
       },
     ],
   },

@@ -11,8 +11,12 @@ const pageFile = (href: string): URL =>
 describe("menú del panel", () => {
   const items = NAV_GROUPS.flatMap((g) => g.items);
 
-  it("agrupa en «Gestión» y «Mi negocio», en ese orden", () => {
-    expect(NAV_GROUPS.map((g) => g.title)).toEqual(["Gestión", "Mi negocio"]);
+  it("agrupa en «Gestión», «Mi cocina» y «Mi negocio», en ese orden", () => {
+    expect(NAV_GROUPS.map((g) => g.title)).toEqual([
+      "Gestión",
+      "Mi cocina",
+      "Mi negocio",
+    ]);
   });
 
   it("Gestión lleva Inicio, Pedidos, Catálogo y Ventas, en ese orden", () => {
@@ -24,8 +28,23 @@ describe("menú del panel", () => {
     ]);
   });
 
+  it("Mi cocina lleva Platos, Gastos y Reservas y es solo del rubro restaurante", () => {
+    expect(NAV_GROUPS[1]!.onlyVertical).toBe("restaurante");
+    expect(NAV_GROUPS[1]!.items.map((i) => i.href)).toEqual([
+      "/platos",
+      "/gastos",
+      "/reservas",
+    ]);
+    expect(NAV_GROUPS[1]!.items.map((i) => i.key)).toContain("reservas");
+  });
+
+  it("los demás grupos son de todos los rubros", () => {
+    expect(NAV_GROUPS[0]!.onlyVertical).toBeUndefined();
+    expect(NAV_GROUPS[2]!.onlyVertical).toBeUndefined();
+  });
+
   it("Mi negocio lleva Mi tienda, Publicar y Ajustes, en ese orden", () => {
-    expect(NAV_GROUPS[1]!.items.map((i) => i.label)).toEqual([
+    expect(NAV_GROUPS[2]!.items.map((i) => i.label)).toEqual([
       "Mi tienda",
       "Publicar",
       "Ajustes",

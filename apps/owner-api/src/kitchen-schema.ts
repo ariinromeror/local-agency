@@ -28,7 +28,7 @@ export type ExpenseInput = {
   note: string | null;
 };
 
-export const RESERVATION_STATUSES = [
+const RESERVATION_STATUSES = [
   "pendiente",
   "confirmada",
   "llego",
