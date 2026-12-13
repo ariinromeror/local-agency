@@ -122,11 +122,17 @@ function applyMe(me: Me): void {
   for (const node of document.querySelectorAll("[data-store-name]")) {
     node.textContent = me.tenant.name;
   }
-  // Secciones de un solo rubro (p. ej. «Mi cocina»): salen escondidas y se muestran solo a ese rubro.
+  // Secciones de un solo rubro (p. ej. el menú del restaurante): salen escondidas y se muestran solo a ese rubro.
   for (const node of document.querySelectorAll<HTMLElement>(
     "[data-only-vertical]",
   )) {
     node.hidden = node.dataset["onlyVertical"] !== me.tenant.vertical;
+  }
+  // Secciones que ese rubro no usa (su menú es el de arriba): se esconden.
+  for (const node of document.querySelectorAll<HTMLElement>(
+    "[data-hide-vertical]",
+  )) {
+    node.hidden = node.dataset["hideVertical"] === me.tenant.vertical;
   }
 }
 
