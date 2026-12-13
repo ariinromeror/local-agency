@@ -6,16 +6,25 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Hecho (Fase 2, rama `mini-horeca-fase-1`):** Reservas. Ya está subido (2026-12-13): migración `20261215120000_kitchen_reservations.sql` aplicada, prueba SQL KR1–KR8 en verde, owner-api y panel desplegados. **Falta:** que Arin confirme en pantalla (https://panel.mimbri.com/reservas): crear una reserva para hoy, marcarla «Llegó», recargar y ver que sigue con ese estado. (Fase 1 también seguía pendiente de su confirmación en pantalla.)
+**Hecho (Fase 3, rama `mini-horeca-fase-1`):** Inventario, Compras y Vender escritos, probados y guardados (commits `5d4394a`, `026e3c8`, `bb35578`). **Falta (necesita permiso de Arin):** aplicar la migración `20261216120000_kitchen_inventory.sql`, correr su prueba SQL (KI1–KI10, aún sin verla en verde), desplegar owner-api y panel, y que Arin confirme en pantalla (https://panel.mimbri.com/compras y /vender): «Compré 5 kg de arroz por 10» → tocar «Vender» en un plato con arroz 3 veces → «Lo que tengo» baja → «Deshacer» devuelve 1 ración. (Fases 1 y 2 también siguen sin su confirmación en pantalla.)
 
-**Siguiente paso (cuando Arin confirme la prueba):** Fase 3 (Inventario, compras y Vender). Prompt para pegar en la ventana nueva (modelo Sonnet):
+**Siguiente paso:** cerrar la Fase 3 (aplicar + desplegar + confirmar). Prompt para pegar en la ventana nueva (modelo Sonnet), solo cuando Arin dé permiso:
 
 ```
-Usa la skill superpowers:executing-plans. Ejecuta SOLO la FASE 3 de docs/superpowers/plans/2026-12-13-mini-horeca.md (Tareas 3.1 a 3.4). Lee la cabecera, Global Constraints, Decisiones D1–D9 y Review Focus del plan, la Fase 3 entera y el spec docs/superpowers/specs/2026-12-13-mini-horeca-design.md. Antes: confirma que la Fase 2 quedó aplicada y desplegada (migración 20261215120000). TDD en cada tarea. Antes de aplicar la migración en Supabase o desplegar, pídeme permiso. Para desplegar el panel: pnpm run deploy:pages con PUBLIC_SUPABASE_URL/PUBLIC_SUPABASE_PUBLISHABLE_KEY tomadas de SUPABASE_URL/SUPABASE_ANON_KEY de .env.local y PUBLIC_OWNER_API_URL=https://owner-api.ariin-romeror.workers.dev; owner-api con pnpm run deploy. Termina con la prueba de conexión de la fase y pídeme que la confirme en pantalla. Anota en BITACORA.md y deja en «CONTINUAR AQUÍ» el prompt de la Fase 4. No empieces la Fase 4.
+Cierra la FASE 3 de mini horeca (rama mini-horeca-fase-1). Ya tengo permiso para: (1) aplicar supabase/migrations/20261216120000_kitchen_inventory.sql con node --env-file=.env.local ops/apply-migrations.mjs, (2) correr la prueba node --env-file=.env.local ops/apply-migrations.mjs --test kitchen_inventory y dejar KI1–KI10 en verde (si falla, arregla la migración con TDD; si ya está aplicada, crea una migración nueva, no edites la aplicada), (3) desplegar owner-api con pnpm run deploy y el panel con pnpm run deploy:pages con PUBLIC_SUPABASE_URL/PUBLIC_SUPABASE_PUBLISHABLE_KEY tomadas de SUPABASE_URL/SUPABASE_ANON_KEY de .env.local y PUBLIC_OWNER_API_URL=https://owner-api.ariin-romeror.workers.dev. Verifica con pnpm test, typecheck, lint y check:migrations. Pídeme que confirme en pantalla la prueba de conexión de la fase 3. Anota en BITACORA.md y deja en «CONTINUAR AQUÍ» el prompt de la Fase 4 (plan docs/superpowers/plans/2026-12-13-mini-horeca.md, Tareas 4.1 a 4.4, Sonnet, mismas reglas: TDD, pedir permiso antes de aplicar/desplegar, no empezar la Fase 5).
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos.
 > **Orden:** 1) brainstorming (hecho), 2) plan (hecho), 3) una fase por ventana: 1 semáforo, 2 reservas, 3 inventario+Vender, 4 Hoy+resumen, 5 web, 6 CRM.
+
+## 2026-12-13 — Fase 3 «mini horeca»: Inventario, Compras y Vender (escrita, sin subir)
+
+- Migración `20261216120000_kitchen_inventory.sql`: `kitchen_purchases` (lotes con `remaining`), `kitchen_sales` (guarda nombre y precios del momento), `kitchen_sale_draws` (de qué lote salió cada cosa), vista `kitchen_stock`, `kitchen_ingredients.min_quantity` y funciones `record_kitchen_purchase` / `sell_kitchen_dish` / `undo_kitchen_sale`. Prueba `supabase/tests/kitchen_inventory.sql` (KI1–KI10).
+- owner-api: `POST /kitchen/purchases`, `GET /kitchen/stock` (con `toBuy`), `PUT /kitchen/ingredients/:id/min`, `GET|POST /kitchen/sales`, `DELETE /kitchen/sales/:id`; el semáforo ya usa las ventas reales del mes anterior (D3, leídas por páginas de 1000).
+- Panel: pantallas `/vender` (botones grandes, contador de hoy, «Deshacer» 8 s) y `/compras` («Lo que tengo», «Qué comprar», botón «Compré» con g/ml). Menú «Mi cocina»: Vender, Platos, Compras, Reservas, Gastos.
+- Verificado: `pnpm test` (3094 verdes), typecheck, lint, prettier, knip, check:migrations; la prueba de conexión (Compré → semáforo → Vender ×3 → existencias bajan → Deshacer sube) pasa en vitest con una base falsa. La prueba SQL se vio fallar (función inexistente) pero NO se ha visto en verde: la migración no está aplicada.
+- Decisiones: (a) añadí `GET /kitchen/sales` (raciones de hoy por plato) para que el contador de «Vender» sea de verdad «de hoy» y no se pierda al recargar; (b) ventas y compras borradas en cascada si se borra el ingrediente (compras) o el negocio; borrar un plato deja `dish_id` en null y la venta intacta; (c) sin pantalla para el «mínimo» de cada ingrediente (la ruta existe; el plan no pide pantalla); (d) `GET /kitchen/sales` se escribió junto con su prueba sin ver antes el fallo.
+- NO hecho: aplicar migración, desplegar, revisión final con agente aparte (revisión propia solamente).
 
 ## 2026-12-13 — Fase 2 «mini horeca»: Reservas (subida)
 
