@@ -138,7 +138,7 @@ async function verifyLocally(
   const keys = await getKeys(kid);
   const jwk = keys.find((k) => k.kid === kid);
   if (!jwk) return undefined;
-  let ok = false;
+  let ok: boolean;
   try {
     const key = await crypto.subtle.importKey(
       "jwk",

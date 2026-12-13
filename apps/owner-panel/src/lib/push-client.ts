@@ -12,7 +12,7 @@ type ServiceWorkerHost = {
 };
 
 /**
- * Registra `sw.js` (solo recibe avisos; no guarda nada en caché). Si el navegador no soporta service
+ * Registra `sw.js` (avisos y páginas guardadas). Si el navegador no soporta service
  * workers o el registro falla, da `null` y el panel sigue igual: los avisos son un extra.
  */
 export async function registerServiceWorker(

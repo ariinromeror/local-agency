@@ -455,10 +455,7 @@ describe("createAuth.resolve — sesión comprobada en local (JWKS)", () => {
     await auth.resolve(req(await sign(old, "k1", claims())), env);
     t += 61_000; // pasa el minuto mínimo entre recargas
     await auth.resolve(req(await sign(fresh, "k2", claims())), env);
-    await auth.resolve(
-      req(await sign(fresh, "k2", claims({ jti: "x" }))),
-      env,
-    );
+    await auth.resolve(req(await sign(fresh, "k2", claims({ jti: "x" }))), env);
     // lectura inicial + una sola recarga
     expect(calls.filter((c) => c.url === JWKS_URL)).toHaveLength(2);
     expect(calls.some((c) => c.url.endsWith("/auth/v1/user"))).toBe(false);

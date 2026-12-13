@@ -16,6 +16,13 @@ function loadSw(
     /** iPhone: `getNotifications()` puede devolver lista vacía aunque el aviso se acabe de mostrar. */
     emptyList?: boolean;
     badge?: boolean;
+    /** Cachés que ya existen (nombre → direcciones guardadas). */
+    existingCaches?: Record<string, string[]>;
+    /** Respuesta de la red por dirección; sin entrada = la red falla. */
+    network?: Record<
+      string,
+      { ok?: boolean; redirected?: boolean; body?: string }
+    >;
     windows?: {
       url: string;
       navigate: () => Promise<unknown>;
@@ -35,6 +42,39 @@ function loadSw(
   for (let i = 0; i < (opts.shown ?? 0); i++) {
     notifications.push({ close: () => {} });
   }
+  const stores = new Map<string, Map<string, unknown>>();
+  for (const [name, urls] of Object.entries(opts.existingCaches ?? {})) {
+    stores.set(name, new Map(urls.map((u) => [u, { body: "viejo:" + u }])));
+  }
+  const cacheApi = {
+    open: async (name: string) => {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const m = stores.get(name)!;
+      return {
+        match: async (r: { url: string }) => m.get(r.url),
+        put: async (r: { url: string }, res: unknown) => {
+          m.set(r.url, res);
+        },
+      };
+    },
+    keys: async () => [...stores.keys()],
+    delete: async (name: string) => stores.delete(name),
+  };
+  const fetchCalls: string[] = [];
+  const fetchFn = async (r: { url: string }) => {
+    fetchCalls.push(r.url);
+    const n = opts.network?.[r.url];
+    if (!n) throw new Error("sin red");
+    const res = {
+      ok: n.ok ?? true,
+      redirected: n.redirected ?? false,
+      body: n.body ?? "nuevo:" + r.url,
+      clone() {
+        return { ...res };
+      },
+    };
+    return res;
+  };
   const self = {
     addEventListener: (type: string, fn: Handler) => {
       handlers[type] = fn;
@@ -46,10 +86,14 @@ function loadSw(
     clients: { openWindow, matchAll, claim: async () => {} },
     skipWaiting: vi.fn(),
     location: { origin: "https://panel.example" },
+    caches: cacheApi,
+    fetch: fetchFn,
     navigator: opts.badge === false ? {} : { setAppBadge, clearAppBadge },
   };
-  vm.runInNewContext(SW_SOURCE, { self, Promise, JSON, URL, Date });
+  vm.runInNewContext(SW_SOURCE, { self, Promise, JSON, URL, Date, Object });
   return {
+    stores,
+    fetchCalls,
     handlers,
     showNotification,
     setAppBadge,
@@ -247,7 +291,118 @@ describe("sw.js", () => {
     await fire(sw.handlers["activate"], {});
   });
 
-  it("no maneja fetch (no hay caché ni modo sin conexión)", () => {
-    expect(loadSw().handlers["fetch"]).toBeUndefined();
+  describe("páginas guardadas", () => {
+    const ORIGIN = "https://panel.example";
+    type Resp = { body: string };
+
+    /** Lanza un `fetch` y devuelve lo que contestó el service worker (o `undefined` si no lo tomó). */
+    async function ask(
+      sw: ReturnType<typeof loadSw>,
+      url: string,
+      init: { mode?: string; method?: string } = {},
+    ): Promise<{ handled: boolean; res?: Resp }> {
+      let answer: Promise<Resp> | undefined;
+      const waits: Promise<unknown>[] = [];
+      sw.handlers["fetch"]!({
+        request: {
+          url,
+          method: init.method ?? "GET",
+          mode: init.mode ?? "no-cors",
+        },
+        respondWith: (p: Promise<Resp>) => {
+          answer = p;
+        },
+        waitUntil: (p: Promise<unknown>) => waits.push(p),
+      });
+      const res = answer ? await answer : undefined;
+      await Promise.all(waits);
+      return { handled: answer !== undefined, res };
+    }
+
+    it("/_astro/* se sirve de la caché si está (sin ir a la red)", async () => {
+      const url = ORIGIN + "/_astro/app.abc123.js";
+      const sw = loadSw({ existingCaches: { "panel-pages-v1": [url] } });
+      const { res } = await ask(sw, url);
+      expect(res?.body).toBe("viejo:" + url);
+      expect(sw.fetchCalls).toEqual([]);
+    });
+
+    it("/_astro/* que no está se pide a la red y se guarda", async () => {
+      const url = ORIGIN + "/_astro/app.abc123.js";
+      const sw = loadSw({ network: { [url]: {} } });
+      const { res } = await ask(sw, url);
+      expect(res?.body).toBe("nuevo:" + url);
+      expect(sw.stores.get("panel-pages-v1")?.has(url)).toBe(true);
+    });
+
+    it("una página del panel se sirve de la caché y se renueva por detrás", async () => {
+      const url = ORIGIN + "/platos";
+      const sw = loadSw({
+        existingCaches: { "panel-pages-v1": [url] },
+        network: { [url]: { body: "fresco" } },
+      });
+      const { res } = await ask(sw, url, { mode: "navigate" });
+      expect(res?.body).toBe("viejo:" + url);
+      expect(sw.fetchCalls).toEqual([url]);
+      expect((sw.stores.get("panel-pages-v1")?.get(url) as Resp).body).toBe(
+        "fresco",
+      );
+    });
+
+    it("una página que no está guardada viene de la red y se guarda; sin red, falla como siempre", async () => {
+      const url = ORIGIN + "/gastos";
+      const sw = loadSw({ network: { [url]: {} } });
+      const { res } = await ask(sw, url, { mode: "navigate" });
+      expect(res?.body).toBe("nuevo:" + url);
+      expect(sw.stores.get("panel-pages-v1")?.has(url)).toBe(true);
+      const off = loadSw();
+      await expect(
+        ask(off, ORIGIN + "/hoy", { mode: "navigate" }),
+      ).rejects.toThrow();
+    });
+
+    it("no guarda respuestas con error ni con reenvío", async () => {
+      const a = ORIGIN + "/malo";
+      const b = ORIGIN + "/reenvio";
+      const sw = loadSw({
+        network: { [a]: { ok: false }, [b]: { redirected: true } },
+      });
+      await ask(sw, a, { mode: "navigate" });
+      await ask(sw, b, { mode: "navigate" });
+      expect(sw.stores.get("panel-pages-v1")?.size ?? 0).toBe(0);
+    });
+
+    it("nunca toca peticiones a otro origen (owner-api, supabase) ni que no sean GET", async () => {
+      const sw = loadSw({ network: {} });
+      for (const url of [
+        "https://owner-api.example.workers.dev/me",
+        "https://abc.supabase.co/auth/v1/token",
+        "https://abc.supabase.co/_astro/x.js",
+      ]) {
+        expect((await ask(sw, url, { mode: "navigate" })).handled).toBe(false);
+      }
+      expect(
+        (
+          await ask(sw, ORIGIN + "/platos", {
+            method: "POST",
+            mode: "navigate",
+          })
+        ).handled,
+      ).toBe(false);
+      // lo que no es página ni /_astro/ del panel tampoco (p. ej. un dato suelto)
+      expect((await ask(sw, ORIGIN + "/api/x")).handled).toBe(false);
+      expect(sw.stores.size).toBe(0);
+    });
+
+    it("al activar una versión nueva borra las cachés de otra versión", async () => {
+      const sw = loadSw({
+        existingCaches: {
+          "panel-pages-v0": ["https://panel.example/x"],
+          "panel-pages-v1": ["https://panel.example/y"],
+        },
+      });
+      await fire(sw.handlers["activate"], {});
+      expect([...sw.stores.keys()]).toEqual(["panel-pages-v1"]);
+    });
   });
 });

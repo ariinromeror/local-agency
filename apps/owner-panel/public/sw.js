@@ -1,5 +1,10 @@
-// Service worker del panel: solo recibe avisos de pedidos (Web Push). No guarda nada en caché ni
-// maneja `fetch`: el panel sigue funcionando igual que sin él.
+// Service worker del panel:
+//  1) recibe avisos de pedidos (Web Push);
+//  2) guarda en el móvil las páginas del panel y sus archivos (/_astro/*) para abrirlas al instante
+//     y sin red. NUNCA toca peticiones a otro origen (owner-api, Supabase, fotos): los datos siempre
+//     vienen frescos o de `read-cache.ts`, que los guarda por cuenta.
+// Una versión nueva del panel llega sola: las páginas se renuevan por detrás en cada visita, los
+// archivos /_astro/ llevan el hash en el nombre y `sw.js` se sirve con `no-cache`.
 /* global self */
 // Clásico (sin módulos). Siempre muestra un aviso: iPhone retira el permiso si un push no muestra nada.
 
@@ -7,8 +12,73 @@ self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
+/** Súbelo si cambia la forma de guardar: al activar, se borran las cachés de otra versión. */
+const PAGES_CACHE = "panel-pages-v1";
+
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    self.caches
+      .keys()
+      .then((names) =>
+        Promise.all(
+          names
+            .filter((n) => n !== PAGES_CACHE)
+            .map((n) => self.caches.delete(n)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+/** Solo guarda lo que salió bien y sin reenvío (una página con reenvío no se puede servir de la caché). */
+function remember(request, response) {
+  if (!response || !response.ok || response.redirected)
+    return Promise.resolve();
+  return self.caches
+    .open(PAGES_CACHE)
+    .then((cache) => cache.put(request, response.clone()))
+    .catch(() => {});
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (url.pathname.startsWith("/_astro/")) {
+    // Archivos con hash en el nombre: nunca cambian, la caché va primero.
+    event.respondWith(
+      self.caches.open(PAGES_CACHE).then((cache) =>
+        cache.match(request).then(
+          (hit) =>
+            hit ||
+            self.fetch(request).then((res) => {
+              event.waitUntil(remember(request, res));
+              return res;
+            }),
+        ),
+      ),
+    );
+    return;
+  }
+
+  if (request.mode === "navigate") {
+    // Páginas: sale lo guardado al instante y se renueva por detrás para la próxima visita.
+    event.respondWith(
+      self.caches.open(PAGES_CACHE).then((cache) =>
+        cache.match(request).then((hit) => {
+          const network = self.fetch(request).then((res) => {
+            event.waitUntil(remember(request, res));
+            return res;
+          });
+          if (!hit) return network;
+          network.catch(() => {});
+          return hit;
+        }),
+      ),
+    );
+  }
 });
 
 /** Solo direcciones del propio panel (empiezan por una sola «/»). */
