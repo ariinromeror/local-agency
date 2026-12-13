@@ -495,4 +495,137 @@ describe("kitchen routes", () => {
     }
     expect(calls).toHaveLength(0);
   });
+
+  describe("reservations", () => {
+    /** Una «base» mínima: guarda la reserva que crean las funciones y la devuelve al leer. */
+    function reservationDb() {
+      const store = new Map<string, Record<string, unknown>>();
+      const fake = fakeFetch((call) => {
+        const body = call.init?.body ? JSON.parse(String(call.init.body)) : {};
+        if (call.url.includes("/rpc/save_kitchen_reservation")) {
+          store.set(ID, {
+            id: ID,
+            name: body.p_name,
+            phone: body.p_phone,
+            day: body.p_day,
+            time: body.p_time,
+            people: body.p_people,
+            status: "confirmada",
+            note: body.p_note,
+            source: body.p_source,
+          });
+          return jsonResponse({ status: "saved", id: ID });
+        }
+        if (call.url.includes("/rpc/set_kitchen_reservation_status")) {
+          const row = store.get(body.p_id);
+          if (!row) return jsonResponse({ status: "not_found" });
+          row["status"] = body.p_status;
+          return jsonResponse({ status: "saved", id: body.p_id });
+        }
+        if (call.url.includes("kitchen_reservations")) {
+          const day = /day=eq\.([\d-]+)/.exec(call.url)?.[1];
+          return jsonResponse(
+            [...store.values()].filter((r) => r["day"] === day),
+          );
+        }
+        throw new Error(`unexpected ${call.url}`);
+      });
+      return fake;
+    }
+    const body = {
+      name: "Ana",
+      phone: "600 111 222",
+      day: "2026-12-14",
+      time: "21:00",
+      people: 4,
+    };
+
+    it("prueba de conexión: crear → «Llegó» → el día la devuelve con ese estado", async () => {
+      const { fetchImpl } = reservationDb();
+      const handle = createHandler({ auth: auth(CTX), fetchImpl });
+      const created = await handle(
+        req("POST", "/kitchen/reservations", body),
+        env,
+      );
+      expect(created.status).toBe(200);
+      const put = await handle(
+        req("PUT", `/kitchen/reservations/${ID}/status`, { status: "llego" }),
+        env,
+      );
+      expect(put.status).toBe(200);
+      const day = await handle(
+        req("GET", "/kitchen/reservations?day=2026-12-14"),
+        env,
+      );
+      expect(await day.json()).toEqual({
+        day: "2026-12-14",
+        reservations: [
+          {
+            id: ID,
+            name: "Ana",
+            phone: "600111222",
+            day: "2026-12-14",
+            time: "21:00",
+            people: 4,
+            status: "llego",
+            note: null,
+            source: "panel",
+          },
+        ],
+      });
+      const other = await handle(
+        req("GET", "/kitchen/reservations?day=2026-12-15"),
+        env,
+      );
+      expect(
+        ((await other.json()) as { reservations: unknown[] }).reservations,
+      ).toEqual([]);
+    });
+
+    it("people 0 and 51 and time 9:5 are 400 with the field", async () => {
+      const { fetchImpl, calls } = reservationDb();
+      const handle = createHandler({ auth: auth(CTX), fetchImpl });
+      for (const [patch, field] of [
+        [{ people: 0 }, "people"],
+        [{ people: 51 }, "people"],
+        [{ time: "9:5" }, "time"],
+      ] as const) {
+        const res = await handle(
+          req("POST", "/kitchen/reservations", { ...body, ...patch }),
+          env,
+        );
+        expect(res.status).toBe(400);
+        expect(await res.json()).toMatchObject({
+          error: "invalid_kitchen",
+          field,
+        });
+      }
+      expect(calls).toHaveLength(0);
+    });
+
+    it("without ?day the day is the business's (31 Dec 23:30 UTC → 1 Jan in Madrid)", async () => {
+      const { fetchImpl, calls } = reservationDb();
+      const res = await createHandler({
+        auth: auth({ ...CTX, timezone: "Europe/Madrid" }),
+        fetchImpl,
+        now: () => Date.UTC(2026, 11, 31, 23, 30),
+      })(req("GET", "/kitchen/reservations"), env);
+      expect(await res.json()).toEqual({ day: "2027-01-01", reservations: [] });
+      expect(calls[0]!.url).toContain("day=eq.2027-01-01");
+    });
+
+    it("a bad id or day is 404 / 400 and never reaches the database", async () => {
+      const { fetchImpl, calls } = reservationDb();
+      const handle = createHandler({ auth: auth(CTX), fetchImpl });
+      expect(
+        (await handle(req("PUT", "/kitchen/reservations/nope", body), env))
+          .status,
+      ).toBe(404);
+      expect(
+        (await handle(req("GET", "/kitchen/reservations?day=ayer"), env))
+          .status,
+      ).toBe(400);
+      expect(calls).toHaveLength(0);
+    });
+  });
 });

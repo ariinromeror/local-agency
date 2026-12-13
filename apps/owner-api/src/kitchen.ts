@@ -14,6 +14,8 @@ import {
   type ExpenseInput,
   type ExpenseKind,
   type IngredientInput,
+  type ReservationInput,
+  type ReservationStatus,
 } from "./kitchen-schema.js";
 import { requireTimezone } from "./auth.js";
 import { callRpc, supabaseFetch } from "./supabase.js";
@@ -629,4 +631,109 @@ export async function listVerdicts(
       ),
     })),
   };
+}
+
+// ---------------------------------------------------------------- reservas
+
+export type Reservation = {
+  id: string;
+  name: string;
+  phone: string;
+  day: string;
+  time: string;
+  people: number;
+  status: string;
+  note: string | null;
+  source: string;
+};
+
+const RES_SELECT = "id,name,phone,day,time,people,status,note,source";
+
+function toReservation(raw: unknown): Reservation {
+  const row = asRecord(raw);
+  if (!row) throw new Error("kitchen: bad reservation");
+  const note = row["note"];
+  return {
+    id: text(row["id"], "id"),
+    name: text(row["name"], "name"),
+    phone: text(row["phone"], "phone"),
+    day: text(row["day"], "day"),
+    time: text(row["time"], "time"),
+    people: int(row["people"], "people"),
+    status: text(row["status"], "status"),
+    note: typeof note === "string" ? note : null,
+    source: text(row["source"], "source"),
+  };
+}
+
+/** Reservas de un día (`YYYY-MM-DD`), por hora. */
+export async function listReservations(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  day: string,
+  fetchImpl: typeof fetch,
+): Promise<{ day: string; reservations: Reservation[] }> {
+  const res = await supabaseFetch(
+    fetchImpl,
+    env,
+    `${table("kitchen_reservations", ctx)}&day=eq.${day}` +
+      `&select=${RES_SELECT}&order=time.asc,created_at.asc&limit=${LIST_LIMIT}`,
+  );
+  return {
+    day,
+    reservations: (await rows(res, "kitchen_reservations")).map(toReservation),
+  };
+}
+
+/** Crea (id null) o edita una reserva del panel. */
+export async function saveReservation(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  id: string | null,
+  input: ReservationInput,
+  fetchImpl: typeof fetch,
+): Promise<{ id: string }> {
+  writable(ctx);
+  const out = asRecord(
+    await callRpc(fetchImpl, env, "save_kitchen_reservation", {
+      p_tenant: ctx.tenantId,
+      p_id: id,
+      p_name: input.name,
+      p_phone: input.phone,
+      p_day: input.day,
+      p_time: input.time,
+      p_people: input.people,
+      p_note: input.note,
+      p_source: "panel",
+    }),
+  );
+  const status = out?.["status"];
+  if (status === "not_found") throw new ApiError("reservation_not_found", 404);
+  if (status !== "saved")
+    throw new Error("save_kitchen_reservation: bad answer");
+  return { id: text(out?.["id"], "id") };
+}
+
+export async function setReservationStatus(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  id: string,
+  status: ReservationStatus,
+  fetchImpl: typeof fetch,
+): Promise<{ id: string }> {
+  writable(ctx);
+  const out = asRecord(
+    await callRpc(fetchImpl, env, "set_kitchen_reservation_status", {
+      p_tenant: ctx.tenantId,
+      p_id: id,
+      p_status: status,
+    }),
+  );
+  if (out?.["status"] === "not_found") {
+    throw new ApiError("reservation_not_found", 404);
+  }
+  if (out?.["status"] !== "saved") {
+    throw new Error("set_kitchen_reservation_status: bad answer");
+  }
+  return { id: text(out?.["id"], "id") };
 }

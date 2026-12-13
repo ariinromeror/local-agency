@@ -28,8 +28,26 @@ export type ExpenseInput = {
   note: string | null;
 };
 
+export const RESERVATION_STATUSES = [
+  "pendiente",
+  "confirmada",
+  "llego",
+  "cancelada",
+] as const;
+export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
+export type ReservationInput = {
+  name: string;
+  phone: string;
+  day: string;
+  time: string;
+  people: number;
+  note: string | null;
+};
+
 const MAX_PRICE_MINOR = 100_000_000;
 const MAX_AMOUNT_MINOR = 1_000_000_000;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const PHONE_RE = /^\+?\d{5,19}$/;
 const MAX_QUANTITY = 100_000;
 const MAX_NAME = 80;
 const MAX_NOTE = 200;
@@ -171,5 +189,48 @@ export function parseMonth(
   if (!MONTH_RE.test(value) || !isDay(`${value}-01`)) {
     throw new ApiError("invalid_month", 400);
   }
+  return value;
+}
+
+function optionalNote(v: unknown): string | null {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "string") bad("note");
+  const trimmed = v.trim();
+  if (trimmed.length > MAX_NOTE) bad("note");
+  return trimmed === "" ? null : trimmed;
+}
+
+export function parseReservationInput(raw: unknown): ReservationInput {
+  const o = object(raw);
+  const day = o["day"];
+  if (typeof day !== "string" || !isDay(day)) bad("day");
+  const time = o["time"];
+  if (typeof time !== "string" || !TIME_RE.test(time)) bad("time");
+  const phone = o["phone"];
+  if (typeof phone !== "string") bad("phone");
+  const cleanPhone = phone.replace(/\s+/g, "");
+  if (!PHONE_RE.test(cleanPhone)) bad("phone");
+  return {
+    name: name(o["name"]),
+    phone: cleanPhone,
+    day,
+    time,
+    people: intIn(o["people"], 1, 50, "people"),
+    note: optionalNote(o["note"]),
+  };
+}
+
+export function parseReservationStatus(raw: unknown): ReservationStatus {
+  return oneOf(object(raw)["status"], RESERVATION_STATUSES, "status");
+}
+
+/** `?day=YYYY-MM-DD`; sin él, hoy en la zona horaria del negocio. */
+export function parseDayParam(
+  value: string | null,
+  timezone: string,
+  now: number,
+): string {
+  if (value === null) return dayInZone(now, timezone);
+  if (!isDay(value)) throw new ApiError("invalid_day", 400);
   return value;
 }

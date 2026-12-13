@@ -35,8 +35,11 @@ import {
   listDishes,
   listExpenses,
   listIngredients,
+  listReservations,
   listVerdicts,
   saveKitchenSettings,
+  saveReservation,
+  setReservationStatus,
   updateDish,
   updateExpense,
   updateIngredient,
@@ -46,7 +49,10 @@ import {
   parseDishInput,
   parseExpenseInput,
   parseIngredientInput,
+  parseDayParam,
   parseMonth,
+  parseReservationInput,
+  parseReservationStatus,
   parseSettingsInput as parseKitchenSettingsInput,
 } from "./kitchen-schema.js";
 
@@ -147,6 +153,15 @@ function idParam(params: Record<string, string>, notFound: string): string {
 function monthParam(request: Request, owner: OwnerContext, now: () => number) {
   return parseMonth(
     new URL(request.url).searchParams.get("month"),
+    requireTimezone(owner),
+    now(),
+  );
+}
+
+/** `?day=YYYY-MM-DD`, or today in the business's timezone. */
+function dayParam(request: Request, owner: OwnerContext, now: () => number) {
+  return parseDayParam(
+    new URL(request.url).searchParams.get("day"),
     requireTimezone(owner),
     now(),
   );
@@ -373,6 +388,54 @@ const ROUTES: Record<string, Route> = {
   },
   "GET /kitchen/verdicts": async ({ env, owner, fetchImpl, now }) =>
     json(await listVerdicts(env, owner, now(), fetchImpl), 200),
+  "GET /kitchen/reservations": async ({
+    request,
+    env,
+    owner,
+    fetchImpl,
+    now,
+  }) =>
+    json(
+      await listReservations(
+        env,
+        owner,
+        dayParam(request, owner, now),
+        fetchImpl,
+      ),
+      200,
+    ),
+  "POST /kitchen/reservations": async ({ env, owner, rawBody, fetchImpl }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const input = parseReservationInput(parseJson(rawBody));
+    return json(await saveReservation(env, owner, null, input, fetchImpl), 200);
+  },
+  "PUT /kitchen/reservations/:id": async ({
+    env,
+    owner,
+    rawBody,
+    params,
+    fetchImpl,
+  }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const id = idParam(params, "reservation_not_found");
+    const input = parseReservationInput(parseJson(rawBody));
+    return json(await saveReservation(env, owner, id, input, fetchImpl), 200);
+  },
+  "PUT /kitchen/reservations/:id/status": async ({
+    env,
+    owner,
+    rawBody,
+    params,
+    fetchImpl,
+  }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const id = idParam(params, "reservation_not_found");
+    const status = parseReservationStatus(parseJson(rawBody));
+    return json(
+      await setReservationStatus(env, owner, id, status, fetchImpl),
+      200,
+    );
+  },
   "POST /kitchen/expenses": async ({ env, owner, rawBody, fetchImpl }) => {
     if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
     const input = parseExpenseInput(parseJson(rawBody));
