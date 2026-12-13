@@ -20,6 +20,8 @@ export type DishInput = {
   name: string;
   salePriceMinor: number;
   items: DishItemInput[];
+  /** «Se ve en la web». Ausente = no se toca (un plato nuevo nace visible). */
+  showOnWeb?: boolean;
 };
 export type ExpenseInput = {
   kind: ExpenseKind;
@@ -63,6 +65,11 @@ export function isUuid(v: string): boolean {
 
 function bad(field: string): never {
   throw new ApiError("invalid_kitchen", 400, field);
+}
+
+function bool(v: unknown, field: string): boolean {
+  if (typeof v !== "boolean") bad(field);
+  return v;
 }
 
 function object(raw: unknown): Record<string, unknown> {
@@ -139,6 +146,9 @@ export function parseDishInput(raw: unknown): DishInput {
       "salePriceMinor",
     ),
     items,
+    ...(o["showOnWeb"] === undefined
+      ? {}
+      : { showOnWeb: bool(o["showOnWeb"], "showOnWeb") }),
   };
 }
 

@@ -19,7 +19,7 @@ import {
   parseUnsubscribeBody,
   saveSubscription,
 } from "./push.js";
-import { publishStore } from "./publish.js";
+import { publishQuietly, publishStore } from "./publish.js";
 import { getPublishStatus } from "./publish-status.js";
 import { fetchStoreUrl } from "./site.js";
 import { getSettings, parseSettingsInput, saveSettings } from "./settings.js";
@@ -333,10 +333,17 @@ const ROUTES: Record<string, Route> = {
   },
   "GET /kitchen/dishes": async ({ env, owner, fetchImpl }) =>
     json(await listDishes(env, owner, fetchImpl), 200),
-  "POST /kitchen/dishes": async ({ env, owner, rawBody, fetchImpl }) => {
+  "POST /kitchen/dishes": async ({ env, owner, rawBody, fetchImpl, now }) => {
     if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
     const input = parseDishInput(parseJson(rawBody));
-    return json(await createDish(env, owner, input, fetchImpl), 200);
+    const { webChanged, ...saved } = await createDish(
+      env,
+      owner,
+      input,
+      fetchImpl,
+    );
+    if (webChanged) await publishQuietly(env, owner, fetchImpl, now);
+    return json(saved, 200);
   },
   "PUT /kitchen/dishes/:id": async ({
     env,
@@ -344,16 +351,33 @@ const ROUTES: Record<string, Route> = {
     rawBody,
     params,
     fetchImpl,
+    now,
   }) => {
     if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
     const id = idParam(params, "dish_not_found");
     const input = parseDishInput(parseJson(rawBody));
-    return json(await updateDish(env, owner, id, input, fetchImpl), 200);
+    const { webChanged, ...saved } = await updateDish(
+      env,
+      owner,
+      id,
+      input,
+      fetchImpl,
+    );
+    if (webChanged) await publishQuietly(env, owner, fetchImpl, now);
+    return json(saved, 200);
   },
-  "DELETE /kitchen/dishes/:id": async ({ env, owner, params, fetchImpl }) => {
+  "DELETE /kitchen/dishes/:id": async ({
+    env,
+    owner,
+    params,
+    fetchImpl,
+    now,
+  }) => {
     if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
     const id = idParam(params, "dish_not_found");
-    return json(await deleteDish(env, owner, id, fetchImpl), 200);
+    const deleted = await deleteDish(env, owner, id, fetchImpl);
+    await publishQuietly(env, owner, fetchImpl, now);
+    return json(deleted, 200);
   },
   "GET /kitchen/expenses": async ({ request, env, owner, fetchImpl, now }) =>
     json(

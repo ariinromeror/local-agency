@@ -42,6 +42,8 @@ export type Dish = {
   salePriceMinor: number;
   /** Cantidad en la unidad del ingrediente. El coste lo calcula el panel. */
   items: { ingredientId: string; quantity: number }[];
+  /** «Se ve en la web». */
+  showOnWeb: boolean;
   updatedAt: string;
 };
 export type Expense = {
@@ -57,14 +59,20 @@ export type ExpenseSummary = {
   totals: Record<ExpenseKind, number>;
   totalMinor: number;
 };
-export type DishSaveResult = { status: "saved"; id: string; updatedAt: string };
+export type DishSaveResult = {
+  status: "saved";
+  id: string;
+  updatedAt: string;
+  /** La carta de la web cambia: el plato nace, se muestra o se oculta. */
+  webChanged: boolean;
+};
 
 /** Más que suficiente para un restaurante; Supabase corta en 1000 filas de todos modos. */
 const LIST_LIMIT = 500;
 const MONTH_LIMIT = 1000;
 const ING_SELECT = "id,name,unit,price_minor,updated_at";
 const DISH_SELECT =
-  "id,name,sale_price_minor,updated_at," +
+  "id,name,sale_price_minor,show_on_web,updated_at," +
   "kitchen_dish_items!kitchen_dish_items_dish_fk(ingredient_id,quantity)";
 const EXP_SELECT = "id,kind,amount_minor,spent_on,note,updated_at";
 const RETURN_ROWS = { prefer: "return=representation" };
@@ -266,6 +274,7 @@ function toDish(raw: unknown): Dish {
     id: text(row["id"], "id"),
     name: text(row["name"], "name"),
     salePriceMinor: int(row["sale_price_minor"], "sale_price_minor"),
+    showOnWeb: row["show_on_web"] !== false,
     items: (Array.isArray(lines) ? lines : []).map((line) => {
       const l = asRecord(line);
       return {
@@ -298,6 +307,17 @@ async function saveDish(
   fetchImpl: typeof fetch,
 ): Promise<DishSaveResult> {
   writable(ctx);
+  // Para saber si «se ve en la web» cambió hay que mirar cómo estaba antes de guardar.
+  let wasOnWeb = true;
+  if (id !== null && input.showOnWeb !== undefined) {
+    const res = await supabaseFetch(
+      fetchImpl,
+      env,
+      `${table("kitchen_dishes", ctx, id)}&select=show_on_web`,
+    );
+    const found = asRecord((await rows(res, "kitchen_dish_web"))[0]);
+    if (found) wasOnWeb = found["show_on_web"] !== false;
+  }
   const out = asRecord(
     await callRpc(fetchImpl, env, "save_kitchen_dish", {
       p_tenant: ctx.tenantId,
@@ -317,10 +337,22 @@ async function saveDish(
     throw new ApiError("ingredient_not_found", 400);
   }
   if (status !== "saved") throw new Error("save_kitchen_dish: bad answer");
+  const dishId = text(out?.["id"], "id");
+  // Solo se cambia el interruptor si el dueño lo mandó; un plato nuevo nace visible.
+  let webChanged = id === null && input.showOnWeb !== false;
+  if (input.showOnWeb !== undefined && (id !== null || !input.showOnWeb)) {
+    await callRpc(fetchImpl, env, "set_kitchen_dish_web", {
+      p_tenant: ctx.tenantId,
+      p_dish: dishId,
+      p_show: input.showOnWeb,
+    });
+    if (id !== null) webChanged = input.showOnWeb !== wasOnWeb;
+  }
   return {
     status,
-    id: text(out?.["id"], "id"),
+    id: dishId,
     updatedAt: text(out?.["updated_at"], "updated_at"),
+    webChanged,
   };
 }
 

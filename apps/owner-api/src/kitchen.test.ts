@@ -226,6 +226,7 @@ describe("dishes", () => {
           id: ID,
           name: "Pizza",
           salePriceMinor: 900,
+          showOnWeb: true,
           items: [{ ingredientId: ING, quantity: 0.25 }],
           updatedAt: UPDATED,
         },
@@ -252,7 +253,12 @@ describe("dishes", () => {
         },
         fetchImpl,
       ),
-    ).toEqual({ status: "saved", id: ID, updatedAt: UPDATED });
+    ).toEqual({
+      status: "saved",
+      id: ID,
+      updatedAt: UPDATED,
+      webChanged: true,
+    });
     expect(calls[0]!.url).toContain("/rest/v1/rpc/save_kitchen_dish");
     expect(sent(calls[0]!.init)).toEqual({
       p_tenant: T,

@@ -250,6 +250,7 @@ export async function initPlatos(): Promise<void> {
   const dishDialog = byId<HTMLDialogElement>("pl-dish-dialog");
   const dishName = byId<HTMLInputElement>("pl-dish-name");
   const dishPrice = byId<HTMLInputElement>("pl-dish-price");
+  const dishWeb = byId<HTMLInputElement>("pl-dish-web");
   const dishLines = byId("pl-dish-lines");
   const dishError = byId("pl-dish-error");
   const dishConfirm = byId("pl-dish-confirm");
@@ -347,6 +348,7 @@ export async function initPlatos(): Promise<void> {
     byId("pl-dish-title").textContent = d ? "Editar plato" : "Nuevo plato";
     dishName.value = d?.name ?? "";
     dishPrice.value = d ? moneyInput(d.salePriceMinor) : "";
+    dishWeb.checked = d ? d.showOnWeb : true;
     lines = [];
     dishLines.replaceChildren();
     for (const item of d?.items ?? []) {
@@ -416,7 +418,12 @@ export async function initPlatos(): Promise<void> {
       }
       seen.add(line.ingredient.value);
     }
-    const body = { name, salePriceMinor, items: currentItems() };
+    const body = {
+      name,
+      salePriceMinor,
+      items: currentItems(),
+      showOnWeb: dishWeb.checked,
+    };
     const id = editingDish?.id;
     void run(
       () => (id ? updateDish(id, body) : createDish(body)),

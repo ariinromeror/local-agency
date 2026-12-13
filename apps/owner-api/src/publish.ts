@@ -168,3 +168,23 @@ export async function publishStore(
   }
   return { status: "started" };
 }
+
+/**
+ * Publica después de crear, borrar u ocultar un plato (D7). Nunca hace fallar lo que el dueño
+ * acaba de guardar: si ya hay una en curso, o no se puede lanzar, el plato queda guardado igual
+ * y el dueño puede usar «Publicar cambios».
+ */
+export async function publishQuietly(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  fetchImpl: typeof fetch,
+  now: () => number,
+): Promise<void> {
+  try {
+    await publishStore(env, ctx, fetchImpl, now);
+  } catch (err) {
+    if (!(err instanceof ApiError && err.code === "publish_in_progress")) {
+      console.error("[owner-api]", "publish_after_dish", safeErrorMessage(err));
+    }
+  }
+}

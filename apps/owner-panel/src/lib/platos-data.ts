@@ -15,8 +15,13 @@ export type Dish = {
   name: string;
   salePriceMinor: number;
   items: DishLine[];
+  /** «Se ve en la web». */
+  showOnWeb: boolean;
 };
-export type DishBody = Pick<Dish, "name" | "salePriceMinor" | "items">;
+export type DishBody = Pick<
+  Dish,
+  "name" | "salePriceMinor" | "items" | "showOnWeb"
+>;
 
 const send = (method: string, body?: unknown): RequestInit => ({
   method,
