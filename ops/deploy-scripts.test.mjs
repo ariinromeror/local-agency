@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
  * deploy` infers the branch from local git context and the deploy silently
  * lands as Preview, leaving the live site stuck on whatever was last promoted.
  */
-const PRODUCTION_BRANCH = "main";
+const PRODUCTION_BRANCH = "phase/3-sheets-catalog";
+const WEB_BRANCH = "main";
 
 function deployScript(pkgPath) {
   const pkg = JSON.parse(
@@ -28,7 +29,7 @@ describe("manual deploy:pages scripts tag the configured production branch", () 
 
   it("web (tenant stores)", () => {
     expect(deployScript("../apps/web/package.json")).toContain(
-      `--branch=${PRODUCTION_BRANCH}`,
+      `--branch=${WEB_BRANCH}`,
     );
   });
 

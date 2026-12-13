@@ -40,6 +40,13 @@ const VERTICALS: VerticalMeta[] = [
     nicheId: "food",
   },
   {
+    id: "restaurante",
+    label: "Restaurante",
+    bookingMode: "order",
+    suggestedThemes: ["warm-bakery", "apple-light"],
+    nicheId: "food",
+  },
+  {
     id: "tienda_online",
     label: "Tienda de productos",
     bookingMode: "order",

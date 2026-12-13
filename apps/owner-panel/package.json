@@ -8,7 +8,7 @@
     "build": "astro build",
     "preview": "astro preview --host 127.0.0.1 --port 4323",
     "typecheck": "astro check",
-    "deploy:pages": "astro build && wrangler pages deploy dist --project-name=panel-negocios --branch=main"
+    "deploy:pages": "astro build && node ../../ops/fix-dist-headers.mjs && wrangler pages deploy dist --project-name=panel-negocios --branch=phase/3-sheets-catalog"
   },
   "dependencies": {
     "@local-saas-engine/core": "workspace:*",

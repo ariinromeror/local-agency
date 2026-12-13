@@ -6,7 +6,13 @@
     {
       "id": "food",
       "label": "Comida / bebida",
-      "verticalIds": ["panaderia", "cafe", "dark_kitchen", "heladeria"]
+      "verticalIds": [
+        "panaderia",
+        "cafe",
+        "dark_kitchen",
+        "heladeria",
+        "restaurante"
+      ]
     },
     {
       "id": "retail",
@@ -240,6 +246,21 @@
         "maps_url": true
       },
       "examples": ["helados", "vaso", "kilo"]
+    },
+    {
+      "id": "restaurante",
+      "label": "Restaurante",
+      "templateFile": "restaurante.json",
+      "bookingMode": "order",
+      "suggestedThemes": ["warm-bakery", "apple-light"],
+      "flags": {
+        "needs_address": false,
+        "needs_slot": false,
+        "needs_date": false,
+        "age_gate": false,
+        "maps_url": true
+      },
+      "examples": ["menú del día", "platos", "para llevar"]
     },
     {
       "id": "spa_lite",

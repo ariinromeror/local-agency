@@ -202,8 +202,8 @@ describe("GET /kitchen/today", () => {
       "sin-ingrediente",
       "plato-rojo",
     ]);
-    expect(body.alerts[0].text).toBe("Se acabó arroz: 1 plato agotado");
-    expect(body.alerts[0].href).toBe("/compras");
+    expect(body.alerts[0]!.text).toBe("Se acabó arroz: 1 plato agotado");
+    expect(body.alerts[0]!.href).toBe("/compras");
   });
 
   it("sin faltas de ingredientes: plato en rojo y luego reservas por confirmar", async () => {
@@ -242,8 +242,8 @@ describe("GET /kitchen/today", () => {
         { id: D3, name: "Pan", price: 5000, ingredient: SAL },
       ],
     });
-    expect(body.alerts[0].text).toBe("Se acabó arroz: 2 platos agotados");
-    expect(body.alerts[1].text).toBe("No alcanza sal: 1 plato agotado");
+    expect(body.alerts[0]!.text).toBe("Se acabó arroz: 2 platos agotados");
+    expect(body.alerts[1]!.text).toBe("No alcanza sal: 1 plato agotado");
   });
 
   it("un negocio de solo lectura todavía puede ver «Hoy»", async () => {

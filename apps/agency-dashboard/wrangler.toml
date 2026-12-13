@@ -1,12 +1,12 @@
-# Cloudflare Pages: production project name is crm-agencia (see README.md, section 4).
+# Cloudflare Pages: production project name is crm-agencia-2109 (see README.md, section 4).
 # Keep `name` in sync with the Pages project you deploy to, or deploy with:
-#   wrangler pages deploy dist --project-name=crm-agencia
+#   wrangler pages deploy dist --project-name=crm-agencia-2109
 # Secrets CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET: Pages dashboard or
 # `wrangler pages secret put` — never commit values.
-name = "crm-agencia"
+name = "crm-agencia-2109"
 compatibility_date = "2025-10-11"
 pages_build_output_dir = "dist"
 
 [vars]
 # Public Worker URL (not a secret). Proxy uses Access Service Token at runtime.
-AGENCY_API_ORIGIN = "https://agency-api.example.workers.dev"
+AGENCY_API_ORIGIN = "https://agency-api.ariin-romeror.workers.dev"
