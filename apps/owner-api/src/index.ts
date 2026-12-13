@@ -50,6 +50,7 @@ import {
   setIngredientMin,
   undoSale,
 } from "./kitchen.js";
+import { monthSummary, todayView } from "./kitchen-summary.js";
 import {
   isUuid,
   parseDishInput,
@@ -445,6 +446,18 @@ const ROUTES: Record<string, Route> = {
       200,
     );
   },
+  "GET /kitchen/today": async ({ env, owner, fetchImpl, now }) =>
+    json(await todayView(env, owner, now(), fetchImpl), 200),
+  "GET /kitchen/month": async ({ request, env, owner, fetchImpl, now }) =>
+    json(
+      await monthSummary(
+        env,
+        owner,
+        monthParam(request, owner, now),
+        fetchImpl,
+      ),
+      200,
+    ),
   "GET /kitchen/stock": async ({ env, owner, fetchImpl }) =>
     json(await listStock(env, owner, fetchImpl), 200),
   "POST /kitchen/purchases": async ({
