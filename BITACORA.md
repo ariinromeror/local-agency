@@ -6,18 +6,26 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Platos de ejemplo: TERMINADO, aplicado y desplegado (2026-12-13). No hay paso siguiente de este plan.**
+**Auditoría del panel del dueño hecha (2026-12-13). Toca diseñar la mejora: Platos fácil, calendario en Reservas y velocidad.**
+Auditoría: `docs/superpowers/specs/2026-12-13-auditoria-panel-dueno.md`.
 
-**Arin:** crea un restaurante nuevo desde el CRM y mira que salgan 6 platos en «Platos» del panel. Las fases 1 a 6 de «mini horeca» siguen pendientes de tu confirmación en pantalla.
+**Arin:** elegir el orden en la próxima ventana (recomendado: primero la velocidad, que es rápida; luego Platos; luego Reservas).
 
-**Prompt para la ventana nueva (Sonnet), si quieres seguir:**
+**Prompt para la ventana nueva (Opus):**
 
 ```
-Lee BITACORA.md. Arin confirmó (o no) en pantalla los platos de ejemplo y las fases 1-6. Pregúntame qué falló o qué sigue, y dime el siguiente paso en una sola frase.
+Lee BITACORA.md y docs/superpowers/specs/2026-12-13-auditoria-panel-dueno.md. Con superpowers:brainstorming diseña la mejora del panel del dueño: velocidad (sección 4), Platos como tabla con ingredientes escritos dentro del plato (sección 1) y calendario en Reservas (sección 2). Pregúntame lo que haga falta, una pregunta cada vez y en lenguaje simple. Al final escribe el spec y el plan por pasos (una ventana por paso) y NO programes nada en esta ventana. Al acabar: entrada en BITACORA.md.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos.
 > **Orden:** 1) brainstorming (hecho), 2) plan (hecho), 3) una fase por ventana: 1 semáforo, 2 reservas, 3 inventario+Vender, 4 Hoy+resumen, 5 web, 6 CRM (código hecho, falta aplicar y desplegar).
+
+## 2026-12-13 — Auditoría del panel del dueño (pedido de Arin)
+
+- Arin ve Platos complicado (quiere una tabla y escribir «arroz 200 g» dentro del plato), Reservas sin calendario (30 toques para reservar a 30 días) y el panel lento.
+- Hecho: auditoría con `ux-audit` sobre el código, más una medición real de velocidad con el usuario de prueba (sin mostrar claves). Resultado en `docs/superpowers/specs/2026-12-13-auditoria-panel-dueno.md`.
+- Velocidad: cada clic tarda unos 0,8–1,6 s. Hay un reenvío `/platos`→`/platos/`, `/me` se pide antes que los datos y no se guarda nada en el móvil.
+- No se cambió código. No hubo capturas de pantalla (el panel pide un código por correo), así que lo visual queda sin comprobar.
 
 ## 2026-12-13 — Platos de ejemplo, paso 3: aplicado y desplegado
 
