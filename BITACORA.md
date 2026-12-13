@@ -6,16 +6,27 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Hecho (Fase 1, en la rama `mini-horeca-fase-1`):** semáforo de platos, pregunta «¿cuántos platos vendes al mes?» y Gastos más simple. Todo probado en local. **Falta (necesita permiso de Arin):** aplicar la migración `20261214120000_kitchen_verdict.sql`, correr `supabase/tests/kitchen_verdict.sql`, desplegar owner-api y panel, y que Arin confirme en pantalla: anotar un gasto de luz grande en `/gastos`, volver a `/platos` y ver un plato pasar de 🟢 a 🟡/🔴 con precio sugerido; borrar el gasto y que vuelva a 🟢.
+**Hecho (Fase 2, rama `mini-horeca-fase-1`):** Reservas. Ya está subido (2026-12-13): migración `20261215120000_kitchen_reservations.sql` aplicada, prueba SQL KR1–KR8 en verde, owner-api y panel desplegados. **Falta:** que Arin confirme en pantalla (https://panel.mimbri.com/reservas): crear una reserva para hoy, marcarla «Llegó», recargar y ver que sigue con ese estado. (Fase 1 también seguía pendiente de su confirmación en pantalla.)
 
-**Siguiente paso (cuando Arin confirme la prueba):** Fase 2 (Reservas). Prompt para pegar en la ventana nueva (modelo Sonnet):
+**Siguiente paso (cuando Arin confirme la prueba):** Fase 3 (Inventario, compras y Vender). Prompt para pegar en la ventana nueva (modelo Sonnet):
 
 ```
-Usa la skill superpowers:executing-plans. Ejecuta SOLO la FASE 2 de docs/superpowers/plans/2026-12-13-mini-horeca.md (Tareas 2.1 a 2.4). Lee la cabecera, Global Constraints, Decisiones D1–D9 y Review Focus del plan, la Fase 2 entera y el spec docs/superpowers/specs/2026-12-13-mini-horeca-design.md. Antes: confirma que la Fase 1 quedó aplicada y desplegada (si no, pídeme permiso y hazlo primero). TDD en cada tarea. Antes de aplicar la migración en Supabase o desplegar, pídeme permiso. Termina con la prueba de conexión de la fase y pídeme que la confirme en pantalla. Anota en BITACORA.md y deja en «CONTINUAR AQUÍ» el prompt de la Fase 3. No empieces la Fase 3.
+Usa la skill superpowers:executing-plans. Ejecuta SOLO la FASE 3 de docs/superpowers/plans/2026-12-13-mini-horeca.md (Tareas 3.1 a 3.4). Lee la cabecera, Global Constraints, Decisiones D1–D9 y Review Focus del plan, la Fase 3 entera y el spec docs/superpowers/specs/2026-12-13-mini-horeca-design.md. Antes: confirma que la Fase 2 quedó aplicada y desplegada (migración 20261215120000). TDD en cada tarea. Antes de aplicar la migración en Supabase o desplegar, pídeme permiso. Para desplegar el panel: pnpm run deploy:pages con PUBLIC_SUPABASE_URL/PUBLIC_SUPABASE_PUBLISHABLE_KEY tomadas de SUPABASE_URL/SUPABASE_ANON_KEY de .env.local y PUBLIC_OWNER_API_URL=https://owner-api.ariin-romeror.workers.dev; owner-api con pnpm run deploy. Termina con la prueba de conexión de la fase y pídeme que la confirme en pantalla. Anota en BITACORA.md y deja en «CONTINUAR AQUÍ» el prompt de la Fase 4. No empieces la Fase 4.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos.
 > **Orden:** 1) brainstorming (hecho), 2) plan (hecho), 3) una fase por ventana: 1 semáforo, 2 reservas, 3 inventario+Vender, 4 Hoy+resumen, 5 web, 6 CRM.
+
+## 2026-12-13 — Fase 2 «mini horeca»: Reservas (subida)
+
+- Tabla `kitchen_reservations` + `save_kitchen_reservation` / `set_kitchen_reservation_status` (solo service_role); panel nace «confirmada», web «pendiente». Rutas `GET|POST /kitchen/reservations`, `PUT …/:id`, `PUT …/:id/status`. Pantalla `/reservas` (día ‹ ›, Nueva reserva, chip de estado con Llegó/Confirmar/Cancelar, teléfono con `tel:`) y entrada en «Mi cocina».
+- Verificado: `pnpm test` (3063 verdes), typecheck, lint, prettier, knip, check:migrations; prueba SQL KR1–KR8 en verde sobre la base real; prueba de conexión en vitest (crear → «Llegó» → el día la devuelve con ese estado).
+- Decisiones: el panel no calcula «hoy»: pide el día sin `?day` y el servidor lo da en la zona del negocio. La prueba SQL no se vio fallar antes (sin base local); se corrió una vez aplicada la migración. El desplegado del panel necesita `PUBLIC_*` (se toman de `.env.local`); `pnpm deploy` choca con el comando de pnpm: usar `pnpm run deploy`.
+- NO hecho: revisión final con agente aparte (revisión propia solamente).
+
+## 2026-12-13 — Fase 1 subida
+
+- Aplicada `20261214120000_kitchen_verdict.sql`; test SQL KV1–KV4 en verde. owner-api desplegado (https://owner-api.ariin-romeror.workers.dev) y panel desplegado con `deploy:pages` (variables públicas tomadas de `.env.local`). Falta solo la confirmación en pantalla de Arin.
 
 ## 2026-12-13 — Fase 1 «mini horeca»: semáforo y simplificar (sin desplegar)
 
