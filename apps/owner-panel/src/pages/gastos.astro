@@ -1,0 +1,84 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+
+const dialog =
+  "m-auto w-[min(34rem,calc(100%-1rem))] max-h-[92dvh] rounded-xl bg-[var(--color-paper)] p-0 backdrop:bg-black/40";
+const head = "flex items-center justify-between gap-3 border-b border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3";
+const close = "inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--color-paper)]";
+---
+
+<PanelLayout title="Gastos" nav="gastos">
+  <StatusBands />
+
+  <p id="ga-status" class="card t-body text-[var(--color-ink-soft)]">Cargando…</p>
+
+  <div id="ga-content" hidden class="flex flex-col gap-6">
+    <div class="flex items-center justify-between gap-3">
+      <button id="ga-prev" type="button" aria-label="Mes anterior" class="btn">←</button>
+      <h2 id="ga-month" class="t-heading" aria-live="polite"></h2>
+      <button id="ga-next" type="button" aria-label="Mes siguiente" class="btn">→</button>
+    </div>
+
+    <div class="card flex flex-col gap-1">
+      <p class="t-meta">Gastos del mes</p>
+      <p id="ga-total" class="num text-3xl font-semibold" aria-live="polite"></p>
+      <p id="ga-share" class="t-secondary"></p>
+      <a id="ga-ask" hidden href="/platos" class="underline">Dime cuántos platos vendes</a>
+    </div>
+
+    <dl id="ga-summary" class="card flex flex-col gap-2"></dl>
+
+    <section aria-labelledby="ga-list-h" class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="ga-list-h" class="t-heading">Gastos del mes</h2>
+        <button id="ga-new" type="button" class="btn btn-primary">Nuevo gasto</button>
+      </div>
+      <p id="ga-empty" hidden class="t-secondary">Este mes no tienes gastos. Agrega el primero: tipo, importe y fecha.</p>
+      <ul id="ga-list" class="list-frame"></ul>
+    </section>
+  </div>
+
+  <dialog id="ga-dialog" class={dialog}>
+    <form id="ga-form" novalidate class="flex flex-col">
+      <header class={head}>
+        <h2 id="ga-title" class="t-heading">Nuevo gasto</h2>
+        <button id="ga-close" type="button" aria-label="Cerrar sin guardar" class={close}>✕</button>
+      </header>
+      <div class="flex flex-col gap-4 px-4 py-5">
+        <div>
+          <p id="ga-kind-label" class="label">¿Qué gasto es?</p>
+          <input id="ga-kind" type="hidden" value="luz" />
+          <div role="group" aria-labelledby="ga-kind-label" class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+            <button type="button" data-kind="luz" aria-pressed="false" class="btn flex min-h-16 flex-col items-center justify-center gap-1"><span aria-hidden="true" class="text-2xl">💡</span><span>Luz</span></button>
+            <button type="button" data-kind="agua" aria-pressed="false" class="btn flex min-h-16 flex-col items-center justify-center gap-1"><span aria-hidden="true" class="text-2xl">💧</span><span>Agua</span></button>
+            <button type="button" data-kind="gas" aria-pressed="false" class="btn flex min-h-16 flex-col items-center justify-center gap-1"><span aria-hidden="true" class="text-2xl">🔥</span><span>Gas</span></button>
+            <button type="button" data-kind="nominas" aria-pressed="false" class="btn flex min-h-16 flex-col items-center justify-center gap-1"><span aria-hidden="true" class="text-2xl">👥</span><span>Nóminas</span></button>
+            <button type="button" data-kind="otros" aria-pressed="false" class="btn flex min-h-16 flex-col items-center justify-center gap-1"><span aria-hidden="true" class="text-2xl">🧾</span><span>Otros</span></button>
+          </div>
+        </div>
+        <div><label for="ga-amount" class="label">Importe</label><input id="ga-amount" class="field num" inputmode="decimal" autocomplete="off" /></div>
+        <div><label for="ga-date" class="label">Fecha</label><input id="ga-date" type="date" class="field" /></div>
+        <div><label for="ga-note" class="label">Nota (opcional)</label><input id="ga-note" class="field" maxlength="200" autocomplete="off" /></div>
+        <div id="ga-confirm" hidden class="band band-danger flex flex-col gap-3">
+          <p class="font-semibold">¿Borrar este gasto?</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="ga-confirm-yes" type="button" class="btn border-[var(--color-danger)] bg-[var(--color-danger)] text-white">Borrar</button>
+            <button id="ga-confirm-no" type="button" class="btn">Cancelar</button>
+          </div>
+        </div>
+        <p id="ga-error" hidden role="alert" class="band band-danger"></p>
+      </div>
+      <footer class="flex flex-wrap gap-3 border-t border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3">
+        <button id="ga-save" type="submit" class="btn btn-primary">Guardar</button>
+        <button id="ga-cancel" type="button" class="btn">Cancelar</button>
+        <button id="ga-delete" type="button" hidden class="btn btn-danger ml-auto">Borrar</button>
+      </footer>
+    </form>
+  </dialog>
+</PanelLayout>
+
+<script>
+  import { initGastos } from "../lib/gastos-app";
+  void initGastos();
+</script>
