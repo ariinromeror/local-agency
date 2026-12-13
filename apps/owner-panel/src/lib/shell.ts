@@ -1,5 +1,6 @@
 import { apiErrorText, OwnerApiError, ownerFetch } from "./api";
 import { disableAlerts, registerServiceWorker } from "./push-client";
+import { cachedGet } from "./read-cache";
 import { requireSession, signOut } from "./session";
 
 export type Me = {
@@ -24,14 +25,23 @@ export function businessZone(me: Me): string {
 }
 
 let pendingMe: Promise<Me> | null = null;
+let lastMe: { me: Me; fresh: boolean } | null = null;
+const meListeners = new Set<(me: Me, fresh: boolean) => void>();
 
 /**
  * `GET /me`. Sin `fresh`, el marco y la pantalla comparten la misma petición;
  * con `fresh` se vuelve a preguntar (p. ej. por si el plan pasó a solo lectura).
+ * Lo último que se vio queda guardado en el móvil (ver `loadMeCached`).
  */
 export function loadMe(fresh = false): Promise<Me> {
   if (fresh || !pendingMe) {
-    const request = ownerFetch<Me>("/me");
+    const request = new Promise<Me>((resolve, reject) => {
+      cachedGet<Me>("/me", (me, isFresh) => {
+        lastMe = { me, fresh: isFresh };
+        for (const listener of meListeners) listener(me, isFresh);
+        if (isFresh) resolve(me);
+      }).catch(reject);
+    });
     pendingMe = request;
     // Si falla, la siguiente llamada lo intenta de nuevo.
     request.catch(() => {
@@ -41,12 +51,41 @@ export function loadMe(fresh = false): Promise<Me> {
   return pendingMe;
 }
 
+/**
+ * Como `loadMe`, pero `onMe` se llama también con lo guardado (fresh = false) en cuanto se tiene,
+ * y otra vez con lo nuevo. Devuelve lo nuevo.
+ */
+export function loadMeCached(
+  onMe: (me: Me, fresh: boolean) => void,
+  fresh = false,
+): Promise<Me> {
+  const request = loadMe(fresh);
+  if (lastMe && !fresh) onMe(lastMe.me, lastMe.fresh);
+  meListeners.add(onMe);
+  const done = () => meListeners.delete(onMe);
+  request.then(done, done);
+  return request;
+}
+
 /** Pone un mensaje en la caja de error del marco (arriba de la pantalla). */
 export function showShellError(text: string): void {
   const box = document.getElementById("shell-error");
   if (!box) return;
   box.textContent = text;
   box.hidden = false;
+}
+
+/** Pone el nombre de la tienda y enseña/esconde el menú según el rubro. */
+function applyMe(me: Me): void {
+  for (const node of document.querySelectorAll("[data-store-name]")) {
+    node.textContent = me.tenant.name;
+  }
+  // Secciones de un solo rubro (p. ej. «Mi cocina»): salen escondidas y se muestran solo a ese rubro.
+  for (const node of document.querySelectorAll<HTMLElement>(
+    "[data-only-vertical]",
+  )) {
+    node.hidden = node.dataset["onlyVertical"] !== me.tenant.vertical;
+  }
 }
 
 /** Marco de las pantallas con sesión: pide la sesión, pone el nombre de la tienda y activa «Salir». */
@@ -73,16 +112,8 @@ export async function initShell(): Promise<void> {
 
   try {
     await requireSession();
-    const me = await loadMe();
-    for (const node of document.querySelectorAll("[data-store-name]")) {
-      node.textContent = me.tenant.name;
-    }
-    // Secciones de un solo rubro (p. ej. «Mi cocina»): salen escondidas y se muestran solo a ese rubro.
-    for (const node of document.querySelectorAll<HTMLElement>(
-      "[data-only-vertical]",
-    )) {
-      node.hidden = node.dataset["onlyVertical"] !== me.tenant.vertical;
-    }
+    // El nombre y el menú salen al momento con lo guardado y se corrigen cuando llega lo nuevo.
+    await loadMeCached((me) => applyMe(me));
   } catch (err) {
     const code = err instanceof OwnerApiError ? err.code : "request_failed";
     if (code === "unauthorized") return; // ya se está yendo a /entrar

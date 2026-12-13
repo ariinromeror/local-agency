@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { clearReadCache } from "./cache-clear";
 
 let client: SupabaseClient | null = null;
 
@@ -40,5 +41,7 @@ export async function requireSession(): Promise<string> {
 }
 
 export async function signOut(): Promise<void> {
+  // Lo guardado es de este negocio: no debe verlo la cuenta siguiente.
+  clearReadCache();
   await getSupabase().auth.signOut({ scope: "local" });
 }
