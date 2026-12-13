@@ -6,18 +6,26 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Mejora del panel del dueño: Paso 1 de 8 hecho y desplegado (2026-12-13). Toca el Paso 2: velocidad en el servidor y páginas guardadas.**
+**Mejora del panel del dueño: Pasos 1 y 2 de 8 hechos y desplegados (2026-12-13). Toca el Paso 3: ingredientes (base de datos, core y owner-api).**
 Diseño: `docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md`. Plan: `docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md`.
 
 **Prompt para la ventana nueva (Opus):**
 
 ```
-Lee BITACORA.md, docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md. Ejecuta SOLO el Paso 2 del plan (velocidad en el servidor y páginas guardadas, tareas 2.1 a 2.3) con superpowers:executing-plans y TDD. Antes de desplegar owner-api o el panel pídeme permiso. Ojo: el service worker (2.2) nunca debe guardar respuestas de owner-api ni de Supabase, y una versión nueva del panel debe llegar sola. Al acabar: entrada en BITACORA.md, prompt del Paso 3 en «CONTINUAR AQUÍ», y no empieces el Paso 3.
+Lee BITACORA.md, docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md. Ejecuta SOLO el Paso 3 del plan (ingredientes: migración, core y owner-api, tareas 3.1 a 3.4) con superpowers:executing-plans y TDD. Antes de aplicar la migración y antes de desplegar owner-api pídeme permiso. Ojo: ingrediente sin precio o con aprovecho < 100 nunca da error (coste 0 el que falta). Para desplegar el panel hacen falta PUBLIC_* sacadas de .env.local (ver entrada del Paso 2). Al acabar: entrada en BITACORA.md, prompt del Paso 4 en «CONTINUAR AQUÍ», y no empieces el Paso 4.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
-> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas, 3 base de datos de ingredientes, 4 pantalla Ingredientes, 5 lista de la compra (PDF, WhatsApp, «Ya compré»), 6 Platos, 7 Reservas, 8 cierre y prueba de Arin.
-> **Para el Paso 2:** el panel ya guarda lecturas en el móvil (`read-cache.ts`); falta que las páginas y archivos también se abran sin red (service worker) y acelerar owner-api.
+> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes, 4 pantalla Ingredientes, 5 lista de la compra (PDF, WhatsApp, «Ya compré»), 6 Platos, 7 Reservas, 8 cierre y prueba de Arin.
+
+## 2026-12-13 — Mejora del panel, Paso 2: servidor más rápido y páginas guardadas (desplegado)
+
+- **2.1** `owner-api/auth.ts`: el token de sesión (ES256) se comprueba dentro del Worker con las claves públicas de Supabase (JWKS, en memoria 10 min; si llega una clave nueva se recarga, como mucho 1 vez por minuto). Ya no hay viaje a `/auth/v1/user` en cada sesión nueva. Token caducado, de otra audiencia o con firma mala → 401; si no es un JWT conocido, se pregunta a Auth como antes. `wrangler.toml`: Smart Placement. Comprobado: el proyecto `local-saas-engine` publica clave ES256.
+- **2.2** `public/sw.js`: caché `panel-pages-v1`. Archivos `/_astro/*` primero de la caché; páginas del panel (navegaciones) salen de lo guardado y se renuevan por detrás; no guarda errores ni reenvíos; **nunca toca otro origen ni peticiones que no sean GET** (owner-api, Supabase, fotos). Al activar se borran cachés de otra versión. Los avisos push siguen igual. Se quitó la prueba vieja «no maneja fetch».
+- **Verificado:** `pnpm test` 3214 verdes, typecheck, lint, knip y check:migrations en verde; format:check solo avisa de documentos antiguos. Pruebas nuevas vistas fallar antes (5 de auth, 7 del service worker).
+- **Desplegado** con permiso de Arin: owner-api (`bc7823c4`) y panel (`a1b1f283`). Para el panel hay que dar `PUBLIC_SUPABASE_URL` (= SUPABASE_URL), `PUBLIC_SUPABASE_PUBLISHABLE_KEY` (= SUPABASE_ANON_KEY) y `PUBLIC_OWNER_API_URL` (https://owner-api.ariin-romeror.workers.dev), tomadas de `.env.local`, y luego `pnpm run deploy:pages`. En vivo: `sw.js` nuevo servido; `/platos` ≈ 0,19 s; owner-api sin sesión 403 ≈ 0,19 s.
+- **No medido:** la meta (visita repetida < 100 ms, datos frescos < 500 ms) pide sesión; entrar al panel pide código por correo. Hay que mirarlo en el móvil de Arin (Paso 8).
+- **Ojo:** `panel.mimbri.com/sw.js` sale con `max-age=14400` (la zona de Cloudflare impone 4 h; el `_headers` pide `no-cache`). Los navegadores no usan esa caché para buscar un `sw.js` nuevo, así que la actualización llega igual; si algún día no llega, revisar «Browser Cache TTL» en Cloudflare.
 
 ## 2026-12-13 — Mejora del panel, Paso 1: velocidad del panel y menú plano (desplegado)
 
