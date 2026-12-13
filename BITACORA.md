@@ -6,19 +6,24 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Auditoría del panel del dueño hecha (2026-12-13). Toca diseñar la mejora: Platos fácil, calendario en Reservas y velocidad.**
-Auditoría: `docs/superpowers/specs/2026-12-13-auditoria-panel-dueno.md`.
-
-**Arin:** elegir el orden en la próxima ventana (recomendado: primero la velocidad, que es rápida; luego Platos; luego Reservas).
+**Mejora del panel del dueño: diseño y plan hechos (2026-12-13). Toca el Paso 1 de 8: velocidad en el panel y menú plano.**
+Diseño: `docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md`. Plan: `docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md`.
 
 **Prompt para la ventana nueva (Opus):**
 
 ```
-Lee BITACORA.md y docs/superpowers/specs/2026-12-13-auditoria-panel-dueno.md. Con superpowers:brainstorming diseña la mejora del panel del dueño: velocidad (sección 4), Platos como tabla con ingredientes escritos dentro del plato (sección 1) y calendario en Reservas (sección 2). Pregúntame lo que haga falta, una pregunta cada vez y en lenguaje simple. Al final escribe el spec y el plan por pasos (una ventana por paso) y NO programes nada en esta ventana. Al acabar: entrada en BITACORA.md.
+Lee BITACORA.md, docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md. Ejecuta SOLO el Paso 1 del plan (velocidad en el panel y menú plano, tareas 1.1 a 1.5) con superpowers:executing-plans y TDD. Antes de desplegar pídeme permiso. Al acabar: entrada en BITACORA.md, prompt del Paso 2 en «CONTINUAR AQUÍ», y no empieces el Paso 2.
 ```
 
-> **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos.
-> **Orden:** 1) brainstorming (hecho), 2) plan (hecho), 3) una fase por ventana: 1 semáforo, 2 reservas, 3 inventario+Vender, 4 Hoy+resumen, 5 web, 6 CRM (código hecho, falta aplicar y desplegar).
+> **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
+> **Orden del plan:** 1 velocidad panel + menú, 2 velocidad servidor + páginas guardadas, 3 base de datos de ingredientes, 4 pantalla Ingredientes, 5 lista de la compra (PDF, WhatsApp, «Ya compré»), 6 Platos, 7 Reservas, 8 cierre y prueba de Arin.
+
+## 2026-12-13 — Mejora del panel del dueño: diseño y plan (sin código)
+
+- Brainstorming con Arin. Decidido: «Tengo» se calcula solo (compras − ventas) y se corrige con «Contar lo que hay»; las compras se apuntan desde la lista de la compra (✔ en el mercado + «Ya compré», con «+ Algo más que compré»); ingrediente nuevo dentro del plato sin precio obligatorio (plato ámbar «Falta el precio de X»); «Aprovecho %» por ingrediente (cebolla 1 kg a 5 $ aprovecho 70 % → 7,14 $/kg); «Dónde lo compro» y lista separada por tienda, en PDF y WhatsApp; pantalla propia «Ingredientes» (sustituye a Compras); menú plano para restaurante; Reservas con semana, calendario, comida/cena, fecha en el formulario y cliente que repite; velocidad lo más rápida posible.
+- Ideas buscadas en la web (Apicbase, Gstock, tSpoonLab, MarginEdge, Toast, Guestplan, CoverManager, Eat App, Resmio). Para más adelante: aforo, recordatorio por WhatsApp, aviso de subida de precio, facturas por foto, recetas dentro de recetas.
+- Llamadas mías a revisar: corte comida/cena a las 17:00; cantidad sugerida = doble del mínimo; contar no es compra; PDF = página imprimible.
+- Commits: `3925857` (diseño), `f26fb2f` (plan). No se tocó código.
 
 ## 2026-12-13 — Auditoría del panel del dueño (pedido de Arin)
 
