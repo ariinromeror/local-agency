@@ -6,19 +6,25 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Platos de ejemplo para restaurante nuevo: paso 1 de 2 hecho (2026-12-13). Falta el paso 2 (otra ventana).**
-Diseño: `docs/superpowers/specs/2026-12-13-platos-de-ejemplo-design.md`. Plan: `docs/superpowers/plans/2026-12-13-platos-de-ejemplo.md`.
+**Platos de ejemplo: código listo (pasos 1 y 2). Falta solo APLICAR Y DESPLEGAR (2026-12-13).**
 
-**Paso 2 de 2 — prompt para la ventana nueva (Sonnet):**
+**Arin:** responde «sí, aplica y despliega» (o «no todavía»). Ojo: las migraciones `20261213120000_mi_cocina` y `20261213130000_owner_memberships_vertical` siguen sin seguir en git; la `20261220120000_kitchen_sample` depende de las tablas de Mi Cocina, así que hay que ver si ya están en el Supabase real.
+
+**Prompt para la ventana nueva (Sonnet):**
 
 ```
-Lee BITACORA.md y el plan docs/superpowers/plans/2026-12-13-platos-de-ejemplo.md. Ejecuta SOLO la Tarea 2 (agency-api llama a kitchen_seed_sample al crear un restaurante) con superpowers:executing-plans, en la rama actual. Pruebas, typecheck y lint en verde. Antes del Step 5 (aplicar la migración 20261220120000 al Supabase real y desplegar agency-api) confirma conmigo. Al acabar: entrada en BITACORA.md.
+Lee BITACORA.md y el plan docs/superpowers/plans/2026-12-13-platos-de-ejemplo.md. Ejecuta SOLO el Step 5 de la Tarea 2: comprobar qué migraciones faltan en el Supabase real, aplicar las necesarias (incluida 20261220120000_kitchen_sample), comprobar que kitchen_seed_sample existe, desplegar agency-api, crear un restaurante de prueba, ver los 6 platos y borrar ese negocio. Arin ya autorizó aplicar y desplegar. Al acabar: entrada en BITACORA.md.
 ```
-
-**Arin:** nada por ahora; en el paso 2 te pediré permiso antes de aplicar y desplegar.
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos.
 > **Orden:** 1) brainstorming (hecho), 2) plan (hecho), 3) una fase por ventana: 1 semáforo, 2 reservas, 3 inventario+Vender, 4 Hoy+resumen, 5 web, 6 CRM (código hecho, falta aplicar y desplegar).
+
+## 2026-12-13 — Platos de ejemplo, paso 2: agency-api (sin desplegar)
+
+- Hecho: `createTenant` llama a `kitchen_seed_sample` solo si `template_id === "restaurante"`; si falla, `console.error` y el negocio se crea igual. 3 pruebas nuevas en `tenants.test.ts`. Commit `eea226d`.
+- Verificado: pruebas nuevas en rojo antes y en verde después; `pnpm test` 3185 bien, typecheck y lint bien.
+- Pendiente (Step 5): aplicar la migración al Supabase real y desplegar. Esperando permiso de Arin.
+- Sin revisión final aparte (revisión propia).
 
 ## 2026-12-13 — Platos de ejemplo, paso 1: función SQL (sin aplicar)
 
