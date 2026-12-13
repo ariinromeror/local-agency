@@ -10,6 +10,8 @@ export type Me = {
     currency: string;
     /** Zona horaria del negocio (IANA); null si el servidor no la sabe. */
     timezone: string | null;
+    /** Rubro del negocio (p. ej. "restaurante"); null si no lo tiene. */
+    vertical: string | null;
     /** Dirección pública de la tienda (`https://<código>.mimbri.com` o `https://<proyecto>.pages.dev`); null si aún no está publicada. */
     storeUrl: string | null;
   };
@@ -74,6 +76,12 @@ export async function initShell(): Promise<void> {
     const me = await loadMe();
     for (const node of document.querySelectorAll("[data-store-name]")) {
       node.textContent = me.tenant.name;
+    }
+    // Secciones de un solo rubro (p. ej. «Mi cocina»): salen escondidas y se muestran solo a ese rubro.
+    for (const node of document.querySelectorAll<HTMLElement>(
+      "[data-only-vertical]",
+    )) {
+      node.hidden = node.dataset["onlyVertical"] !== me.tenant.vertical;
     }
   } catch (err) {
     const code = err instanceof OwnerApiError ? err.code : "request_failed";

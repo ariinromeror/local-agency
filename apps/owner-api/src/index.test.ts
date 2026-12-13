@@ -65,6 +65,7 @@ describe("owner-api handler", () => {
         slug: "panaderia-sol",
         currency: "USD",
         timezone: "America/Guayaquil",
+        vertical: null,
         storeUrl: STORE_URL,
       },
       readOnly: true,
@@ -72,6 +73,16 @@ describe("owner-api handler", () => {
     expect(res.headers.get("access-control-allow-origin")).toBe(ORIGIN);
     expect(res.headers.get("vary")).toBe("Origin");
     expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("GET /me tells the rubro of the business", async () => {
+    const { fetchImpl } = storeFetch();
+    const auth: Auth = {
+      resolve: async () => ({ ...CTX, verticalId: "restaurante" }),
+    };
+    const res = await createHandler({ auth, fetchImpl })(get("/me"), env);
+    const body = (await res.json()) as { tenant: { vertical: string | null } };
+    expect(body.tenant.vertical).toBe("restaurante");
   });
 
   it("GET /me with an Origin outside the list → 403 origin_not_allowed, no CORS, auth untouched", async () => {
@@ -246,6 +257,7 @@ describe("owner-api handler", () => {
         slug: "cafe-luz",
         currency: "USD",
         timezone: "America/Bogota",
+        vertical: null,
         storeUrl: "https://cafe-luz.pages.dev",
       },
       readOnly: false,

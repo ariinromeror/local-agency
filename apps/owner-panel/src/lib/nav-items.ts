@@ -5,7 +5,9 @@ export type NavKey =
   | "pedidos"
   | "catalogo"
   | "ventas"
+  | "vender"
   | "platos"
+  | "compras"
   | "gastos"
   | "reservas"
   | "mi-tienda"
@@ -62,22 +64,34 @@ export const NAV_GROUPS: NavGroup[] = [
     onlyVertical: "restaurante",
     items: [
       {
+        key: "vender",
+        href: "/vender",
+        label: "Vender",
+        icon: '<path d="M4 7h16l-1.5 11a2 2 0 0 1-2 1.7H7.5a2 2 0 0 1-2-1.7z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+      },
+      {
         key: "platos",
         href: "/platos",
         label: "Platos",
         icon: '<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10"/><path d="M17 21V3c-2.5 1.5-4 4.5-4 8h4"/>',
       },
       {
-        key: "gastos",
-        href: "/gastos",
-        label: "Gastos",
-        icon: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+        key: "compras",
+        href: "/compras",
+        label: "Compras",
+        icon: '<path d="M3 4h2l2.4 11h10.2L20 8H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/>',
       },
       {
         key: "reservas",
         href: "/reservas",
         label: "Reservas",
         icon: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+      },
+      {
+        key: "gastos",
+        href: "/gastos",
+        label: "Gastos",
+        icon: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
       },
     ],
   },

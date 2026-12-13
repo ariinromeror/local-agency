@@ -585,26 +585,71 @@ function nextMonth(month: string): string {
 const SALES_PAGE = 1000;
 const SALES_MAX_PAGES = 100;
 
-/** Raciones vendidas en un mes (`YYYY-MM`): suma de `qty`, leyendo por páginas para no cortar en 1000 filas. */
+/** Filas de ventas que cumplen un filtro, leídas por páginas para no cortar en 1000. */
+async function salesRows(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  filter: string,
+  select: string,
+  fetchImpl: typeof fetch,
+): Promise<Record<string, unknown>[]> {
+  const all: Record<string, unknown>[] = [];
+  for (let page = 0; page < SALES_MAX_PAGES; page++) {
+    const res = await supabaseFetch(
+      fetchImpl,
+      env,
+      `${table("kitchen_sales", ctx)}&${filter}&select=${select}` +
+        `&order=sold_on.asc,created_at.asc,id.asc&limit=${SALES_PAGE}&offset=${page * SALES_PAGE}`,
+    );
+    const list = await rows(res, "kitchen_sales_list");
+    for (const raw of list) {
+      const row = asRecord(raw);
+      if (!row) throw new Error("kitchen: bad sale");
+      all.push(row);
+    }
+    if (list.length < SALES_PAGE) return all;
+  }
+  throw new Error("kitchen_sales_list: too many pages");
+}
+
+/** Raciones vendidas en un mes (`YYYY-MM`): suma de `qty`. */
 async function dishesSoldInMonth(
   env: OwnerApiEnv,
   ctx: OwnerContext,
   month: string,
   fetchImpl: typeof fetch,
 ): Promise<number> {
-  let total = 0;
-  for (let page = 0; page < SALES_MAX_PAGES; page++) {
-    const res = await supabaseFetch(
-      fetchImpl,
-      env,
-      `${table("kitchen_sales", ctx)}&sold_on=gte.${month}-01&sold_on=lt.${nextMonth(month)}-01` +
-        `&select=qty&order=sold_on.asc,created_at.asc,id.asc&limit=${SALES_PAGE}&offset=${page * SALES_PAGE}`,
-    );
-    const list = await rows(res, "kitchen_sales_month");
-    for (const raw of list) total += int(asRecord(raw)?.["qty"], "qty");
-    if (list.length < SALES_PAGE) return total;
+  const list = await salesRows(
+    env,
+    ctx,
+    `sold_on=gte.${month}-01&sold_on=lt.${nextMonth(month)}-01`,
+    "qty",
+    fetchImpl,
+  );
+  return list.reduce((sum, row) => sum + int(row["qty"], "qty"), 0);
+}
+
+/** Raciones vendidas de cada plato un día (`YYYY-MM-DD`); los platos ya borrados no cuentan. */
+export async function salesCountsOfDay(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  day: string,
+  fetchImpl: typeof fetch,
+): Promise<{ day: string; counts: Record<string, number> }> {
+  const list = await salesRows(
+    env,
+    ctx,
+    `sold_on=eq.${day}`,
+    "dish_id,qty",
+    fetchImpl,
+  );
+  const counts: Record<string, number> = {};
+  for (const row of list) {
+    const dish = row["dish_id"];
+    if (typeof dish !== "string") continue;
+    counts[dish] = (counts[dish] ?? 0) + int(row["qty"], "qty");
   }
-  throw new Error("kitchen_sales_month: too many pages");
+  return { day, counts };
 }
 
 /** `2026-01` → `2025-12`. */

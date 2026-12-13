@@ -1,0 +1,54 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+
+const dialog =
+  "m-auto w-[min(34rem,calc(100%-1rem))] max-h-[92dvh] rounded-xl bg-[var(--color-paper)] p-0 backdrop:bg-black/40";
+const head = "flex items-center justify-between gap-3 border-b border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3";
+const close = "inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--color-paper)]";
+---
+
+<PanelLayout title="Compras" nav="compras">
+  <StatusBands />
+
+  <p id="co-status" class="card t-body text-[var(--color-ink-soft)]">Cargando…</p>
+
+  <div id="co-content" hidden class="flex flex-col gap-6">
+    <button id="co-new" type="button" class="btn btn-primary min-h-14 text-lg">Compré</button>
+
+    <div class="flex gap-2" role="group" aria-label="Qué ver">
+      <button id="co-tab-have" type="button" class="btn" aria-pressed="true">Lo que tengo</button>
+      <button id="co-tab-buy" type="button" class="btn" aria-pressed="false">Qué comprar</button>
+    </div>
+
+    <p id="co-empty" hidden class="t-secondary"></p>
+    <ul id="co-list" class="list-frame"></ul>
+  </div>
+
+  <dialog id="co-dialog" class={dialog}>
+    <form id="co-form" novalidate class="flex flex-col">
+      <header class={head}>
+        <h2 class="t-heading">Compré</h2>
+        <button id="co-close" type="button" aria-label="Cerrar sin guardar" class={close}>✕</button>
+      </header>
+      <div class="flex flex-col gap-4 px-4 py-5">
+        <div><label for="co-ingredient" class="label">¿Qué compraste?</label><select id="co-ingredient" class="field"></select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label for="co-qty" class="label">¿Cuánto?</label><input id="co-qty" class="field num" inputmode="decimal" autocomplete="off" /></div>
+          <div><label for="co-unit" class="label">En</label><select id="co-unit" class="field"></select></div>
+        </div>
+        <div><label for="co-paid" class="label">¿Cuánto pagaste en total?</label><input id="co-paid" class="field num" inputmode="decimal" autocomplete="off" /></div>
+        <p id="co-error" hidden role="alert" class="band band-danger"></p>
+      </div>
+      <footer class="flex flex-wrap gap-3 border-t border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3">
+        <button id="co-save" type="submit" class="btn btn-primary">Guardar</button>
+        <button id="co-cancel" type="button" class="btn">Cancelar</button>
+      </footer>
+    </form>
+  </dialog>
+</PanelLayout>
+
+<script>
+  import { initCompras } from "../lib/compras-app";
+  void initCompras();
+</script>

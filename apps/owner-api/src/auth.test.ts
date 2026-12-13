@@ -19,6 +19,7 @@ const ROW = {
   slug: "panaderia-sol",
   currency: "USD",
   timezone: "America/Guayaquil",
+  template_id: "restaurante",
   entitlements: { messaging_enabled: true },
 };
 
@@ -109,6 +110,7 @@ describe("createAuth.resolve", () => {
       tenantSlug: ROW.slug,
       currency: "USD",
       timezone: "America/Guayaquil",
+      verticalId: "restaurante",
       readOnly: false,
     });
   });
@@ -120,6 +122,15 @@ describe("createAuth.resolve", () => {
     });
     const ctx = await createAuth({ fetchImpl }).resolve(req(), env);
     expect(ctx.timezone).toBeNull();
+  });
+
+  it("verticalId is null when the business has no rubro", async () => {
+    const { template_id: _omit, ...rowWithoutVertical } = ROW;
+    const { fetchImpl } = supabase({
+      rows: () => jsonResponse([rowWithoutVertical]),
+    });
+    const ctx = await createAuth({ fetchImpl }).resolve(req(), env);
+    expect(ctx.verticalId).toBeNull();
   });
 
   it("403 account_not_linked when the user has no business", async () => {

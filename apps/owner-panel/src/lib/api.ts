@@ -5,6 +5,8 @@ export class OwnerApiError extends Error {
   constructor(
     readonly code: string,
     readonly status: number,
+    /** Texto en español que el servidor manda a propósito (p. ej. ingredient_in_use). */
+    readonly serverMessage?: string,
   ) {
     super(code);
     this.name = "OwnerApiError";
@@ -70,13 +72,17 @@ export async function ownerFetch<T>(
   if (res.status === 401) return leaveToLogin(deps);
   if (!res.ok) {
     let code = "request_failed";
+    let message: string | undefined;
     try {
-      const body = (await res.json()) as { error?: unknown };
+      const body = (await res.json()) as { error?: unknown; message?: unknown };
       if (typeof body.error === "string" && body.error) code = body.error;
+      if (typeof body.message === "string" && body.message) {
+        message = body.message;
+      }
     } catch {
       // Cuerpo que no es JSON: se queda request_failed.
     }
-    throw new OwnerApiError(code, res.status);
+    throw new OwnerApiError(code, res.status, message);
   }
   return (await res.json()) as T;
 }
@@ -123,6 +129,16 @@ const API_ERROR_TEXT = new Map<string, string>([
   [
     "invalid_subscription",
     "Este navegador no pudo activar los avisos. Prueba con Chrome o Safari actualizado.",
+  ],
+  ["name_in_use", "Ya tienes uno con ese nombre. Usa otro."],
+  ["ingredient_not_found", "Ese ingrediente ya no existe. Actualiza la lista."],
+  ["dish_not_found", "Ese plato ya no existe. Actualiza la lista."],
+  ["sale_not_found", "Esa venta ya no existe. Actualiza la lista."],
+  ["expense_not_found", "Ese gasto ya no existe. Actualiza la lista."],
+  ["invalid_month", "Ese mes no es válido. Elige otro."],
+  [
+    "invalid_kitchen",
+    "Revisa los datos: nombre, precio y cantidades deben ser válidos.",
   ],
   [
     "push_unavailable",

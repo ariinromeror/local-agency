@@ -70,6 +70,23 @@ describe("ownerFetch", () => {
     expect(deps.redirect).toHaveBeenCalledWith("/entrar");
   });
 
+  it("guarda el «message» en español que manda la API (ingredient_in_use)", async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse(409, {
+        error: "ingredient_in_use",
+        message: "No se puede borrar: se usa en Pan.",
+      }),
+    );
+    const deps = makeDeps(fetchImpl as unknown as typeof fetch);
+    await expect(
+      ownerFetch("/kitchen/ingredients/x", { method: "DELETE" }, deps),
+    ).rejects.toMatchObject({
+      code: "ingredient_in_use",
+      status: 409,
+      serverMessage: "No se puede borrar: se usa en Pan.",
+    });
+  });
+
   it("lanza el código que contesta la API", async () => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse(403, { error: "tenant_read_only" }),
@@ -144,6 +161,18 @@ describe("apiErrorText", () => {
       "Revisa las fechas: “Desde” debe ser antes de “Hasta” y el rango no puede pasar de 1 año.",
     ],
     ["invalid_day", "Revisa la fecha: ese día no existe."],
+    ["name_in_use", "Ya tienes uno con ese nombre. Usa otro."],
+    [
+      "ingredient_not_found",
+      "Ese ingrediente ya no existe. Actualiza la lista.",
+    ],
+    ["dish_not_found", "Ese plato ya no existe. Actualiza la lista."],
+    ["expense_not_found", "Ese gasto ya no existe. Actualiza la lista."],
+    ["invalid_month", "Ese mes no es válido. Elige otro."],
+    [
+      "invalid_kitchen",
+      "Revisa los datos: nombre, precio y cantidades deben ser válidos.",
+    ],
     [
       "service_unavailable",
       "Algo falló de nuestro lado. Vuelve a intentarlo en un momento.",

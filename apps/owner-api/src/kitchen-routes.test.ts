@@ -883,6 +883,27 @@ describe("kitchen routes", () => {
       expect(miss.status).toBe(404);
     });
 
+    it("GET /kitchen/sales counts today's servings per dish (business day, deleted dishes ignored)", async () => {
+      const { fetchImpl, calls } = fakeFetch(() =>
+        jsonResponse([
+          { dish_id: DISH, qty: 2 },
+          { dish_id: DISH, qty: 1 },
+          { dish_id: null, qty: 4 },
+        ]),
+      );
+      const res = await createHandler({
+        auth: auth({ ...CTX, timezone: "Europe/Madrid" }),
+        fetchImpl,
+        now: () => Date.UTC(2026, 11, 31, 23, 30),
+      })(req("GET", "/kitchen/sales"), env);
+      expect(await res.json()).toEqual({
+        day: "2027-01-01",
+        counts: { [DISH]: 3 },
+      });
+      expect(calls[0]!.url).toContain("sold_on=eq.2027-01-01");
+      expect(calls[0]!.url).toContain(`tenant_id=eq.${T}`);
+    });
+
     it("DELETE /kitchen/sales/:id of an unknown sale is 404; a bad id too", async () => {
       const { fetchImpl } = fakeFetch(() =>
         jsonResponse({ status: "not_found" }),
@@ -900,13 +921,13 @@ describe("kitchen routes", () => {
       const db = inventoryDb();
       const handle = run(db.fetchImpl);
       const get = async (path: string) =>
-        (await (await handle(req("GET", path), env)).json()) as Record<
-          string,
-          any
-        >;
+        (await (await handle(req("GET", path), env)).json()) as {
+          dishes: { verdict: { ingredientsMinor: number } }[];
+          items: { onHand: number }[];
+        };
 
       expect(
-        (await get("/kitchen/verdicts"))["dishes"][0].verdict.ingredientsMinor,
+        (await get("/kitchen/verdicts")).dishes[0]!.verdict.ingredientsMinor,
       ).toBe(50);
       const bought = await handle(
         req("POST", "/kitchen/purchases", {
@@ -919,9 +940,9 @@ describe("kitchen routes", () => {
       expect(bought.status).toBe(200);
       // 5 kg por 10,00 → 2,00 el kilo → media ración de arroz cuesta 1,00.
       expect(
-        (await get("/kitchen/verdicts"))["dishes"][0].verdict.ingredientsMinor,
+        (await get("/kitchen/verdicts")).dishes[0]!.verdict.ingredientsMinor,
       ).toBe(100);
-      expect((await get("/kitchen/stock"))["items"][0].onHand).toBe(5);
+      expect((await get("/kitchen/stock")).items[0]!.onHand).toBe(5);
 
       const ids: string[] = [];
       for (let i = 0; i < 3; i++) {
@@ -937,14 +958,14 @@ describe("kitchen routes", () => {
         expect(out.shortage).toEqual([]);
         ids.push(out.saleId);
       }
-      expect((await get("/kitchen/stock"))["items"][0].onHand).toBe(3.5);
+      expect((await get("/kitchen/stock")).items[0]!.onHand).toBe(3.5);
 
       const undone = await handle(
         req("DELETE", `/kitchen/sales/${ids[2]}`),
         env,
       );
       expect(undone.status).toBe(200);
-      expect((await get("/kitchen/stock"))["items"][0].onHand).toBe(4);
+      expect((await get("/kitchen/stock")).items[0]!.onHand).toBe(4);
     });
 
     it("selling with less than a serving left answers with the shortage (sale still saved)", async () => {

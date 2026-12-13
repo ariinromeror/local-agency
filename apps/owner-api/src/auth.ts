@@ -12,6 +12,8 @@ export type OwnerContext = {
   currency: string;
   /** IANA zone of the business (countries.timezone), e.g. "America/Guayaquil". null only if it has no country. */
   timezone: string | null;
+  /** Rubro del negocio (id de packages/templates, p. ej. "restaurante"); null si no lo tiene. */
+  verticalId?: string | null;
   /** True when the business has no messaging entitlement: the panel only looks, never changes. */
   readOnly: boolean;
 };
@@ -111,6 +113,7 @@ function toContext(
     tenantSlug: slug,
     currency: str(row["currency"]) ?? "",
     timezone: str(row["timezone"]),
+    verticalId: str(row["template_id"]),
     readOnly: asRecord(row["entitlements"])?.["messaging_enabled"] !== true,
   };
 }

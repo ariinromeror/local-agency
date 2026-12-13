@@ -7,8 +7,10 @@ export class ApiError extends Error {
   constructor(
     readonly code: string,
     readonly status: number,
-    /** The form field a 400 is about (only `invalid_product` uses it). */
+    /** The form field a 400 is about (`invalid_product`, `invalid_kitchen`). */
     readonly field?: string,
+    /** Text in Spanish for the owner, when the code alone is not enough (e.g. which dishes use an ingredient). */
+    readonly userMessage?: string,
   ) {
     super(code);
     this.name = "ApiError";
@@ -32,16 +34,17 @@ export function safeErrorMessage(err: unknown): string {
  */
 export function errorResponse(err: unknown): {
   status: number;
-  body: { error: string; field?: string };
+  body: { error: string; field?: string; message?: string };
 } {
   if (err instanceof ApiError) {
     if (err.status >= 500) console.error("[owner-api]", err.code);
     return {
       status: err.status,
-      body:
-        err.field === undefined
-          ? { error: err.code }
-          : { error: err.code, field: err.field },
+      body: {
+        error: err.code,
+        ...(err.field === undefined ? {} : { field: err.field }),
+        ...(err.userMessage === undefined ? {} : { message: err.userMessage }),
+      },
     };
   }
   console.error("[owner-api]", safeErrorMessage(err));

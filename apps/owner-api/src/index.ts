@@ -45,6 +45,7 @@ import {
   updateIngredient,
   listStock,
   recordPurchase,
+  salesCountsOfDay,
   sellDish,
   setIngredientMin,
   undoSale,
@@ -472,6 +473,16 @@ const ROUTES: Record<string, Route> = {
       200,
     );
   },
+  "GET /kitchen/sales": async ({ request, env, owner, fetchImpl, now }) =>
+    json(
+      await salesCountsOfDay(
+        env,
+        owner,
+        dayParam(request, owner, now),
+        fetchImpl,
+      ),
+      200,
+    ),
   "POST /kitchen/sales": async ({ env, owner, rawBody, fetchImpl, now }) => {
     if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
     const input = parseSaleInput(parseJson(rawBody));

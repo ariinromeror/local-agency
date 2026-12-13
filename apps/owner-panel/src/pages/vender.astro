@@ -1,0 +1,26 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+---
+
+<PanelLayout title="Vender" nav="vender">
+  <StatusBands />
+
+  <p id="ve-status" class="card t-body text-[var(--color-ink-soft)]">Cargando…</p>
+
+  <div id="ve-content" hidden class="flex flex-col gap-4">
+    <p id="ve-empty" hidden class="t-secondary">Aún no tienes platos. Créalos en «Platos».</p>
+    <div id="ve-grid" class="grid grid-cols-2 gap-3 md:grid-cols-3"></div>
+
+    <div id="ve-toast" hidden role="status" aria-live="polite" class="card flex flex-wrap items-center justify-between gap-3">
+      <span id="ve-toast-text" class="font-medium"></span>
+      <button id="ve-undo" type="button" class="btn">Deshacer</button>
+    </div>
+    <p id="ve-error" hidden role="alert" class="band band-danger"></p>
+  </div>
+</PanelLayout>
+
+<script>
+  import { initVender } from "../lib/vender-app";
+  void initVender();
+</script>
