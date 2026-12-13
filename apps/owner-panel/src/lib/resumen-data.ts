@@ -1,4 +1,3 @@
-import { ownerFetch } from "./api";
 import type { Summary } from "./hoy-data";
 
 export const monthPath = (month: string): string =>

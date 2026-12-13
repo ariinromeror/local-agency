@@ -1,4 +1,4 @@
-import { apiErrorText, OwnerApiError, ownerFetch } from "./api";
+import { apiErrorText, OwnerApiError } from "./api";
 import { disableAlerts, registerServiceWorker } from "./push-client";
 import { cachedGet } from "./read-cache";
 import { requireSession, signOut } from "./session";
