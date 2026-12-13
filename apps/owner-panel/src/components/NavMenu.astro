@@ -24,6 +24,7 @@ const link = (key: NavKey) =>
             <li>
               <a
                 href={item.href}
+                data-astro-prefetch="viewport"
                 aria-current={nav === item.key ? "page" : undefined}
                 class={`flex min-h-11 items-center gap-3 rounded-lg px-3 ${link(item.key)}`}
               >

@@ -21,6 +21,10 @@ const requirePublicEnv = {
 /** Panel del dueño → Cloudflare Pages `panel-negocios` (estático). */
 export default defineConfig({
   output: "static",
+  // /platos.html se sirve como /platos: sin el reenvío a /platos/ (ahorra una vuelta por clic).
+  build: { format: "file" },
+  // Precarga la página siguiente al pasar el ratón; el menú la precarga al verse (móvil).
+  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
   integrations: [requirePublicEnv],
   vite: {
     server: {
