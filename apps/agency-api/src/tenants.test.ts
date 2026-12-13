@@ -5,7 +5,12 @@ import {
   broadcastDryRun,
   getProvisioning,
 } from "./provisioning.js";
-import { listTenants, parsePatchTenant, patchTenant } from "./tenants.js";
+import {
+  createTenant,
+  listTenants,
+  parsePatchTenant,
+  patchTenant,
+} from "./tenants.js";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -827,5 +832,83 @@ describe("grace days come from the database, never assumed (DB-05)", () => {
     await expect(patchTenant(fakeEnv, TENANT, { name: "X" })).rejects.toThrow(
       "invalid_entitlements",
     );
+  });
+});
+
+describe("createTenant — platos de ejemplo", () => {
+  const BASE = {
+    slug: "casa-pepe",
+    name: "Casa Pepe",
+    country_code: "ES",
+    order_channel: "telegram_ops" as const,
+    fulfillment_methods: "pickup" as const,
+    trial_days: 14,
+  };
+
+  function stubCreate(seedStatus = 200) {
+    const calls: Call[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        const u = String(url);
+        const body = init?.body ? JSON.parse(String(init.body)) : null;
+        calls.push({ method: init?.method ?? "GET", url: u, body });
+        if (u.includes("/rpc/kitchen_seed_sample"))
+          return new Response(seedStatus === 200 ? "null" : "boom", {
+            status: seedStatus,
+          });
+        if (u.includes("/rpc/tenant_entitlements"))
+          return Response.json({ ...VALID_ENTITLEMENTS });
+        return Response.json([
+          {
+            id: TENANT,
+            slug: BASE.slug,
+            name: BASE.name,
+            country_code: "ES",
+            status: "trialing",
+            paid_until: null,
+            order_channel: "telegram_ops",
+            fulfillment_methods: "pickup",
+            trial_days: 14,
+            plan_days: null,
+            branding: {},
+            tenant_integrations: [],
+          },
+        ]);
+      }),
+    );
+    return calls;
+  }
+  const seedCalls = (calls: Call[]) =>
+    calls.filter((c) => c.url.includes("/rpc/kitchen_seed_sample"));
+
+  it("llama a kitchen_seed_sample con el id cuando template_id es restaurante", async () => {
+    const calls = stubCreate();
+    await createTenant(fakeEnv, { ...BASE, template_id: "restaurante" });
+    const seeds = seedCalls(calls);
+    expect(seeds).toHaveLength(1);
+    expect(seeds[0]?.body).toEqual({ p_tenant: TENANT });
+  });
+
+  it("no la llama con otro template_id ni sin él", async () => {
+    const calls = stubCreate();
+    await createTenant(fakeEnv, { ...BASE, template_id: "panaderia" });
+    await createTenant(fakeEnv, { ...BASE });
+    expect(seedCalls(calls)).toHaveLength(0);
+  });
+
+  it("devuelve el negocio aunque falle (500) y registra el error", async () => {
+    stubCreate(500);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const out = await createTenant(fakeEnv, {
+      ...BASE,
+      template_id: "restaurante",
+    });
+    expect(out.id).toBe(TENANT);
+    expect(err).toHaveBeenCalledWith(
+      "kitchen_seed_sample failed",
+      expect.anything(),
+    );
+    err.mockRestore();
   });
 });

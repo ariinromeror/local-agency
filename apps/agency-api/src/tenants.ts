@@ -427,6 +427,27 @@ export async function createTenant(
   const rows = (await res.json()) as TenantDbRow[];
   const row = rows[0];
   if (!row) throw new Error("tenant create returned empty");
+  if (input.template_id === "restaurante") {
+    // Sample dishes are a nicety: if they fail, the business is still created.
+    try {
+      const seed = await supabaseFetch(
+        env,
+        "/rest/v1/rpc/kitchen_seed_sample",
+        {
+          method: "POST",
+          body: JSON.stringify({ p_tenant: row.id }),
+        },
+      );
+      if (!seed.ok) {
+        console.error("kitchen_seed_sample failed", {
+          status: seed.status,
+          detail: (await seed.text()).slice(0, 200),
+        });
+      }
+    } catch (e) {
+      console.error("kitchen_seed_sample failed", e);
+    }
+  }
   const ent = await fetchEntitlements(env, row.id);
   return enrich(row, ent, integrationsFromRows(row.tenant_integrations));
 }
