@@ -1,4 +1,4 @@
-import { createAuth, type OwnerContext } from "./auth.js";
+import { createAuth, requireTimezone, type OwnerContext } from "./auth.js";
 import type { OwnerApiEnv } from "./env.js";
 import {
   createProduct,
@@ -23,6 +23,32 @@ import { publishStore } from "./publish.js";
 import { getPublishStatus } from "./publish-status.js";
 import { fetchStoreUrl } from "./site.js";
 import { getSettings, parseSettingsInput, saveSettings } from "./settings.js";
+import {
+  createDish,
+  createExpense,
+  createIngredient,
+  deleteDish,
+  deleteExpense,
+  deleteIngredient,
+  expenseSummary,
+  getKitchenSettings,
+  listDishes,
+  listExpenses,
+  listIngredients,
+  listVerdicts,
+  saveKitchenSettings,
+  updateDish,
+  updateExpense,
+  updateIngredient,
+} from "./kitchen.js";
+import {
+  isUuid,
+  parseDishInput,
+  parseExpenseInput,
+  parseIngredientInput,
+  parseMonth,
+  parseSettingsInput as parseKitchenSettingsInput,
+} from "./kitchen-schema.js";
 
 const RATE_WINDOW_MS = 60_000;
 const DEFAULT_RATE_MAX = 120;
@@ -101,6 +127,31 @@ function skuParam(params: Record<string, string>): string {
   return sku;
 }
 
+/** The body as JSON; not JSON → 400 `invalid_body`. */
+function parseJson(rawBody: string): unknown {
+  try {
+    return JSON.parse(rawBody);
+  } catch {
+    throw new ApiError("invalid_body", 400);
+  }
+}
+
+/** An `:id` that is not a UUID cannot exist: "not found" without asking the database. */
+function idParam(params: Record<string, string>, notFound: string): string {
+  const id = params["id"] ?? "";
+  if (!isUuid(id)) throw new ApiError(notFound, 404);
+  return id.toLowerCase();
+}
+
+/** `?month=YYYY-MM`, or this month in the business's timezone. */
+function monthParam(request: Request, owner: OwnerContext, now: () => number) {
+  return parseMonth(
+    new URL(request.url).searchParams.get("month"),
+    requireTimezone(owner),
+    now(),
+  );
+}
+
 /**
  * Routes that need the owner's session, by "METHOD /path"; `:name` segments are parameters.
  * The business always comes from the session (`owner`): a `tenant_id` in the URL or the body is ignored.
@@ -115,6 +166,7 @@ const ROUTES: Record<string, Route> = {
           slug: owner.tenantSlug,
           currency: owner.currency,
           timezone: owner.timezone,
+          vertical: owner.verticalId ?? null,
           storeUrl: await fetchStoreUrl(env, owner, fetchImpl),
         },
         readOnly: owner.readOnly,
@@ -223,6 +275,125 @@ const ROUTES: Record<string, Route> = {
       await deleteProduct(env, owner, skuParam(params), fetchImpl),
       200,
     );
+  },
+  // Mi Cocina (rubro Restaurante). Las escrituras rechazan el solo lectura antes de leer el cuerpo.
+  "GET /kitchen/ingredients": async ({ env, owner, fetchImpl }) =>
+    json(await listIngredients(env, owner, fetchImpl), 200),
+  "POST /kitchen/ingredients": async ({ env, owner, rawBody, fetchImpl }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const input = parseIngredientInput(parseJson(rawBody));
+    return json(await createIngredient(env, owner, input, fetchImpl), 200);
+  },
+  "PUT /kitchen/ingredients/:id": async ({
+    env,
+    owner,
+    rawBody,
+    params,
+    fetchImpl,
+  }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const id = idParam(params, "ingredient_not_found");
+    const input = parseIngredientInput(parseJson(rawBody));
+    return json(await updateIngredient(env, owner, id, input, fetchImpl), 200);
+  },
+  "DELETE /kitchen/ingredients/:id": async ({
+    env,
+    owner,
+    params,
+    fetchImpl,
+  }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const id = idParam(params, "ingredient_not_found");
+    return json(await deleteIngredient(env, owner, id, fetchImpl), 200);
+  },
+  "GET /kitchen/dishes": async ({ env, owner, fetchImpl }) =>
+    json(await listDishes(env, owner, fetchImpl), 200),
+  "POST /kitchen/dishes": async ({ env, owner, rawBody, fetchImpl }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const input = parseDishInput(parseJson(rawBody));
+    return json(await createDish(env, owner, input, fetchImpl), 200);
+  },
+  "PUT /kitchen/dishes/:id": async ({
+    env,
+    owner,
+    rawBody,
+    params,
+    fetchImpl,
+  }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const id = idParam(params, "dish_not_found");
+    const input = parseDishInput(parseJson(rawBody));
+    return json(await updateDish(env, owner, id, input, fetchImpl), 200);
+  },
+  "DELETE /kitchen/dishes/:id": async ({ env, owner, params, fetchImpl }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const id = idParam(params, "dish_not_found");
+    return json(await deleteDish(env, owner, id, fetchImpl), 200);
+  },
+  "GET /kitchen/expenses": async ({ request, env, owner, fetchImpl, now }) =>
+    json(
+      await listExpenses(
+        env,
+        owner,
+        monthParam(request, owner, now),
+        fetchImpl,
+      ),
+      200,
+    ),
+  "GET /kitchen/expenses/summary": async ({
+    request,
+    env,
+    owner,
+    fetchImpl,
+    now,
+  }) =>
+    json(
+      await expenseSummary(
+        env,
+        owner,
+        monthParam(request, owner, now),
+        fetchImpl,
+      ),
+      200,
+    ),
+  "GET /kitchen/settings": async ({ env, owner, fetchImpl }) =>
+    json(await getKitchenSettings(env, owner, fetchImpl), 200),
+  "PUT /kitchen/settings": async ({ env, owner, rawBody, fetchImpl }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const input = parseKitchenSettingsInput(parseJson(rawBody));
+    return json(
+      await saveKitchenSettings(
+        env,
+        owner,
+        input.monthlyDishesEstimate,
+        fetchImpl,
+      ),
+      200,
+    );
+  },
+  "GET /kitchen/verdicts": async ({ env, owner, fetchImpl, now }) =>
+    json(await listVerdicts(env, owner, now(), fetchImpl), 200),
+  "POST /kitchen/expenses": async ({ env, owner, rawBody, fetchImpl }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const input = parseExpenseInput(parseJson(rawBody));
+    return json(await createExpense(env, owner, input, fetchImpl), 200);
+  },
+  "PUT /kitchen/expenses/:id": async ({
+    env,
+    owner,
+    rawBody,
+    params,
+    fetchImpl,
+  }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const id = idParam(params, "expense_not_found");
+    const input = parseExpenseInput(parseJson(rawBody));
+    return json(await updateExpense(env, owner, id, input, fetchImpl), 200);
+  },
+  "DELETE /kitchen/expenses/:id": async ({ env, owner, params, fetchImpl }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const id = idParam(params, "expense_not_found");
+    return json(await deleteExpense(env, owner, id, fetchImpl), 200);
   },
 };
 

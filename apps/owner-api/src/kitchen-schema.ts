@@ -1,0 +1,175 @@
+import { dayInZone, isDay } from "@local-saas-engine/core/local-day";
+import { ApiError } from "./http.js";
+
+/** Mi Cocina: validación de los cuerpos de /kitchen/*. Límites copiados de la migración 20261213120000. */
+
+const UNITS = ["kg", "l", "ud"] as const;
+export const EXPENSE_KINDS = [
+  "luz",
+  "agua",
+  "gas",
+  "nominas",
+  "otros",
+] as const;
+type Unit = (typeof UNITS)[number];
+export type ExpenseKind = (typeof EXPENSE_KINDS)[number];
+
+export type IngredientInput = { name: string; unit: Unit; priceMinor: number };
+type DishItemInput = { ingredientId: string; quantity: number };
+export type DishInput = {
+  name: string;
+  salePriceMinor: number;
+  items: DishItemInput[];
+};
+export type ExpenseInput = {
+  kind: ExpenseKind;
+  amountMinor: number;
+  spentOn: string;
+  note: string | null;
+};
+
+const MAX_PRICE_MINOR = 100_000_000;
+const MAX_AMOUNT_MINOR = 1_000_000_000;
+const MAX_QUANTITY = 100_000;
+const MAX_NAME = 80;
+const MAX_NOTE = 200;
+/** Líneas por plato: con 4 KB de cuerpo caben de sobra. */
+const MAX_ITEMS = 40;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+export function isUuid(v: string): boolean {
+  return UUID_RE.test(v);
+}
+
+function bad(field: string): never {
+  throw new ApiError("invalid_kitchen", 400, field);
+}
+
+function object(raw: unknown): Record<string, unknown> {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new ApiError("invalid_body", 400);
+  }
+  return raw as Record<string, unknown>;
+}
+
+function name(v: unknown): string {
+  if (typeof v !== "string") bad("name");
+  const out = v.trim();
+  if (out.length < 1 || out.length > MAX_NAME) bad("name");
+  return out;
+}
+
+function intIn(v: unknown, min: number, max: number, field: string): number {
+  if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) {
+    bad(field);
+  }
+  return v;
+}
+
+function oneOf<T extends string>(
+  v: unknown,
+  list: readonly T[],
+  field: string,
+): T {
+  if (typeof v !== "string" || !(list as readonly string[]).includes(v)) {
+    bad(field);
+  }
+  return v as T;
+}
+
+/** Cantidad > 0, ≤ 100000 y con 3 decimales como mucho (la columna es numeric(12,3)). */
+function quantity(v: unknown): number {
+  if (typeof v !== "number" || !Number.isFinite(v)) bad("items");
+  const thousandths = Math.round(v * 1000);
+  if (Math.abs(v * 1000 - thousandths) > 1e-6) bad("items");
+  if (thousandths <= 0 || v > MAX_QUANTITY) bad("items");
+  return thousandths / 1000;
+}
+
+export function parseIngredientInput(raw: unknown): IngredientInput {
+  const o = object(raw);
+  return {
+    name: name(o["name"]),
+    unit: oneOf(o["unit"], UNITS, "unit"),
+    priceMinor: intIn(o["priceMinor"], 0, MAX_PRICE_MINOR, "priceMinor"),
+  };
+}
+
+export function parseDishInput(raw: unknown): DishInput {
+  const o = object(raw);
+  const list = o["items"];
+  if (!Array.isArray(list) || list.length > MAX_ITEMS) bad("items");
+  const seen = new Set<string>();
+  const items = list.map((entry): DishItemInput => {
+    if (entry === null || typeof entry !== "object") bad("items");
+    const e = entry as Record<string, unknown>;
+    const id = e["ingredientId"];
+    if (typeof id !== "string" || !isUuid(id)) bad("items");
+    const key = id.toLowerCase();
+    if (seen.has(key)) bad("items");
+    seen.add(key);
+    return { ingredientId: key, quantity: quantity(e["quantity"]) };
+  });
+  return {
+    name: name(o["name"]),
+    salePriceMinor: intIn(
+      o["salePriceMinor"],
+      0,
+      MAX_PRICE_MINOR,
+      "salePriceMinor",
+    ),
+    items,
+  };
+}
+
+export function parseExpenseInput(raw: unknown): ExpenseInput {
+  const o = object(raw);
+  const spentOn = o["spentOn"];
+  if (typeof spentOn !== "string" || !isDay(spentOn)) bad("spentOn");
+  const rawNote = o["note"];
+  let note: string | null = null;
+  if (rawNote !== undefined && rawNote !== null) {
+    if (typeof rawNote !== "string") bad("note");
+    const trimmed = rawNote.trim();
+    if (trimmed.length > MAX_NOTE) bad("note");
+    note = trimmed === "" ? null : trimmed;
+  }
+  return {
+    kind: oneOf(o["kind"], EXPENSE_KINDS, "kind"),
+    amountMinor: intIn(o["amountMinor"], 1, MAX_AMOUNT_MINOR, "amountMinor"),
+    spentOn,
+    note,
+  };
+}
+
+const MAX_MONTHLY_DISHES = 1_000_000;
+
+/** «Platos al mes» que estima el dueño: entero de 1 a 1 000 000. */
+export function parseSettingsInput(raw: unknown): {
+  monthlyDishesEstimate: number;
+} {
+  const o = object(raw);
+  return {
+    monthlyDishesEstimate: intIn(
+      o["monthlyDishesEstimate"],
+      1,
+      MAX_MONTHLY_DISHES,
+      "monthlyDishesEstimate",
+    ),
+  };
+}
+
+/** `?month=YYYY-MM`; sin él, el mes de hoy en la zona horaria del negocio. */
+export function parseMonth(
+  value: string | null,
+  timezone: string,
+  now: number,
+): string {
+  if (value === null) return dayInZone(now, timezone).slice(0, 7);
+  if (!MONTH_RE.test(value) || !isDay(`${value}-01`)) {
+    throw new ApiError("invalid_month", 400);
+  }
+  return value;
+}
