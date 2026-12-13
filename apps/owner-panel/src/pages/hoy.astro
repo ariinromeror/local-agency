@@ -1,0 +1,34 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+---
+
+<PanelLayout title="Hoy" nav="inicio">
+  <StatusBands />
+
+  <p id="hoy-status" class="card t-body text-[var(--color-ink-soft)]">Cargando…</p>
+
+  <div id="hoy-content" hidden class="flex flex-col gap-4">
+    <p id="hoy-hello" class="t-body break-words text-[var(--color-ink-soft)]"></p>
+
+    <div id="hoy-numbers" class="grid grid-cols-3 gap-3"></div>
+
+    <ul id="hoy-alerts" class="flex flex-col gap-2 empty:hidden"></ul>
+
+    <section aria-labelledby="hoy-res-h" class="flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="hoy-res-h" class="t-heading">Reservas de hoy</h2>
+        <a href="/reservas" class="link inline-flex min-h-11 items-center">Ver reservas</a>
+      </div>
+      <p id="hoy-res-empty" hidden class="t-secondary">Hoy no hay reservas.</p>
+      <ul id="hoy-res-list" class="list-frame empty:hidden"></ul>
+    </section>
+
+    <a href="/vender" class="btn btn-primary flex min-h-16 items-center justify-center text-lg">Vender</a>
+  </div>
+</PanelLayout>
+
+<script>
+  import { initHoy } from "../lib/hoy-app";
+  void initHoy();
+</script>

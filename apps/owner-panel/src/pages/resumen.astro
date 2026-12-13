@@ -1,0 +1,26 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+---
+
+<PanelLayout title="Resumen del mes" nav="resumen">
+  <StatusBands />
+
+  <p id="re-status" class="card t-body text-[var(--color-ink-soft)]">Cargando…</p>
+
+  <div id="re-content" hidden class="flex flex-col gap-4">
+    <div class="flex items-center justify-between gap-3">
+      <button id="re-prev" type="button" aria-label="Mes anterior" class="btn">←</button>
+      <h2 id="re-month" class="t-heading" aria-live="polite"></h2>
+      <button id="re-next" type="button" aria-label="Mes siguiente" class="btn">→</button>
+    </div>
+
+    <div id="re-numbers" class="grid grid-cols-3 gap-3" aria-live="polite"></div>
+    <p id="re-bought" class="t-secondary"></p>
+  </div>
+</PanelLayout>
+
+<script>
+  import { initResumen } from "../lib/resumen-app";
+  void initResumen();
+</script>

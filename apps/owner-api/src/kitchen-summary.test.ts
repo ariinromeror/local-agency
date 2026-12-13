@@ -4,6 +4,7 @@ import type { createAuth } from "./auth.js";
 import type { OwnerApiEnv } from "./env.js";
 import { fakeFetch, jsonResponse } from "./fake-fetch.js";
 import { createHandler } from "./index.js";
+import type { Summary } from "./kitchen-summary.js";
 
 const ORIGIN = "https://panel.example";
 const env: OwnerApiEnv = {
@@ -30,6 +31,7 @@ const ARROZ = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const SAL = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const D1 = "d1000000-0000-4000-8000-000000000001";
 const D2 = "d2000000-0000-4000-8000-000000000002";
+const ID_SALE = "5a1e0000-0000-4000-8000-000000000001";
 const D3 = "d3000000-0000-4000-8000-000000000003";
 
 function req(path: string): Request {
@@ -304,5 +306,110 @@ describe("GET /kitchen/month", () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "invalid_month" });
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("prueba de conexión de la fase 4", () => {
+  it("vendo 2 platos y anoto un gasto → «Hoy» y «Resumen del mes» cambian solos", async () => {
+    const sales: { day: string; price: number; cost: number }[] = [];
+    const expenses: { day: string; amount: number }[] = [];
+    const inRange = (d: string, from: string, to: string) =>
+      d >= from && d <= to;
+    const { fetchImpl } = fakeFetch((call) => {
+      const body = call.init?.body ? JSON.parse(String(call.init.body)) : {};
+      if (call.url.includes("/rpc/sell_kitchen_dish")) {
+        sales.push({ day: body.p_day, price: 1200, cost: 500 });
+        return jsonResponse({
+          status: "sold",
+          sale_id: ID_SALE,
+          shortage: [],
+        });
+      }
+      if (
+        call.url.includes("kitchen_expenses") &&
+        call.init?.method === "POST"
+      ) {
+        expenses.push({ day: body.spent_on, amount: body.amount_minor });
+        return jsonResponse([
+          {
+            id: ID_SALE,
+            kind: body.kind,
+            amount_minor: body.amount_minor,
+            spent_on: body.spent_on,
+            note: null,
+            updated_at: UPDATED,
+          },
+        ]);
+      }
+      if (call.url.includes("/rpc/kitchen_period_summary")) {
+        const sold = sales.filter((s) =>
+          inRange(s.day, body.p_from, body.p_to),
+        );
+        const spent = expenses.filter((e) =>
+          inRange(e.day, body.p_from, body.p_to),
+        );
+        const soldMinor = sold.reduce((n, s) => n + s.price, 0);
+        const cost = sold.reduce((n, s) => n + s.cost, 0);
+        const expensesMinor = spent.reduce((n, e) => n + e.amount, 0);
+        return jsonResponse({
+          soldMinor,
+          dishesSold: sold.length,
+          ingredientsCostMinor: cost,
+          expensesMinor,
+          boughtMinor: 0,
+          earnedMinor: soldMinor - cost - expensesMinor,
+          reservations: 0,
+        });
+      }
+      if (call.url.includes("kitchen_reservations")) return jsonResponse([]);
+      if (call.url.includes("kitchen_stock")) return jsonResponse([]);
+      if (call.url.includes("kitchen_settings")) return jsonResponse([]);
+      return jsonResponse([]);
+    });
+    const handle = createHandler({
+      auth: auth(CTX),
+      fetchImpl,
+      now: () => NOW,
+    });
+    const get = async (path: string) =>
+      (await (await handle(req(path), env)).json()) as {
+        summary: Summary;
+      };
+    const post = (path: string, body: unknown) =>
+      handle(
+        new Request(`https://owner.example${path}`, {
+          method: "POST",
+          headers: { origin: ORIGIN },
+          body: JSON.stringify(body),
+        }),
+        env,
+      );
+
+    expect((await get("/kitchen/today")).summary.earnedMinor).toBe(0);
+    expect((await get("/kitchen/month")).summary.soldMinor).toBe(0);
+
+    expect((await post("/kitchen/sales", { dishId: D1 })).status).toBe(200);
+    expect((await post("/kitchen/sales", { dishId: D1 })).status).toBe(200);
+    expect(
+      (
+        await post("/kitchen/expenses", {
+          kind: "luz",
+          amountMinor: 700,
+          spentOn: "2026-12-15",
+        })
+      ).status,
+    ).toBe(200);
+
+    // Hoy: vendí 2×1200 = 2400, ingredientes 1000, gasto 700 → gané 700.
+    const day = (await get("/kitchen/today")).summary;
+    expect(day.soldMinor).toBe(2400);
+    expect(day.earnedMinor).toBe(700);
+    // Mes de diciembre: las mismas cifras, sin escribir nada más.
+    const month = (await get("/kitchen/month?month=2026-12")).summary;
+    expect(month).toMatchObject({
+      soldMinor: 2400,
+      expensesMinor: 700,
+      earnedMinor: 700,
+    });
   });
 });

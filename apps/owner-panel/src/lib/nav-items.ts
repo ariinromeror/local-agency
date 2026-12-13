@@ -9,6 +9,7 @@ export type NavKey =
   | "platos"
   | "compras"
   | "gastos"
+  | "resumen"
   | "reservas"
   | "mi-tienda"
   | "publicar"
@@ -92,6 +93,12 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/gastos",
         label: "Gastos",
         icon: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+      },
+      {
+        key: "resumen",
+        href: "/resumen",
+        label: "Resumen",
+        icon: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
       },
     ],
   },

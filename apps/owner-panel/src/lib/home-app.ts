@@ -19,6 +19,7 @@ import {
 import { syncBadge } from "./badge";
 import { initPushCard } from "./push-card";
 import { loadMe, type Me, businessZone } from "./shell";
+import { homeTarget } from "./hoy-view";
 
 /** Cuántos pedidos nuevos se listan en Inicio (el resto, en «Ver todos»). */
 const RECENT = 5;
@@ -124,6 +125,12 @@ export async function initHome(): Promise<void> {
         return;
       }
       const me = await loadMe(loaded);
+      // Un restaurante entra por «Hoy»; las demás tiendas siguen aquí.
+      const target = homeTarget(me.tenant.vertical);
+      if (target !== null) {
+        location.replace(target);
+        return;
+      }
       const day = presetRange("today", Date.now(), businessZone(me)).from;
       const [page, sales, lowNames] = await Promise.all([
         fetchOrders("status=new&sort=newest"),

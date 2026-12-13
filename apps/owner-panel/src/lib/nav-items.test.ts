@@ -28,7 +28,7 @@ describe("menú del panel", () => {
     ]);
   });
 
-  it("Mi cocina lleva Vender, Platos, Compras, Reservas y Gastos y es solo del rubro restaurante", () => {
+  it("Mi cocina lleva Vender, Platos, Compras, Reservas, Gastos y Resumen y es solo del rubro restaurante", () => {
     expect(NAV_GROUPS[1]!.onlyVertical).toBe("restaurante");
     expect(NAV_GROUPS[1]!.items.map((i) => i.href)).toEqual([
       "/vender",
@@ -36,6 +36,7 @@ describe("menú del panel", () => {
       "/compras",
       "/reservas",
       "/gastos",
+      "/resumen",
     ]);
     expect(NAV_GROUPS[1]!.items.map((i) => i.key)).toContain("reservas");
   });
