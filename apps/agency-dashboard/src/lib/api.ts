@@ -400,6 +400,21 @@ export async function fetchDeleteSummary(
   return api(`/tenants/${encodeURIComponent(tenantId)}/delete-summary`);
 }
 
+/** Ficha de solo lectura de un restaurante: el mes actual y la última entrada del dueño. */
+export type RestaurantCard = {
+  soldMinor: number;
+  earnedMinor: number;
+  reservations: number;
+  currency: string;
+  lastSeenAt: string | null;
+};
+
+export async function fetchRestaurantCard(
+  tenantId: string,
+): Promise<RestaurantCard> {
+  return api(`/tenants/${encodeURIComponent(tenantId)}/restaurant`);
+}
+
 /** Deletes the business for good; `confirm` is the exact name the person typed. */
 export async function deleteTenant(
   tenantId: string,

@@ -54,6 +54,7 @@ import {
   getDeleteSummary,
   parseDeleteTenant,
 } from "./tenant-delete.js";
+import { getRestaurantCard } from "./restaurant-card.js";
 import { createUsageReader } from "./usage.js";
 
 const readUsage = createUsageReader();
@@ -234,6 +235,19 @@ export default {
           const payment = await registerPayment(env, tenantId, input);
           const tenant = await getTenant(env, tenantId);
           return json(request, env, 201, { payment, tenant });
+        }
+
+        if (
+          request.method === "GET" &&
+          parts[2] === "restaurant" &&
+          parts.length === 3
+        ) {
+          return json(
+            request,
+            env,
+            200,
+            await getRestaurantCard(env, tenantId),
+          );
         }
 
         if (

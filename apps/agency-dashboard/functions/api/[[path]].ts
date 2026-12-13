@@ -42,6 +42,7 @@ const ALLOWED_ROUTES: RouteRule[] = [
     method: "GET",
     pattern: new RegExp(`^/tenants/${UUID}/delete-summary$`),
   },
+  { method: "GET", pattern: new RegExp(`^/tenants/${UUID}/restaurant$`) },
   { method: "GET", pattern: new RegExp(`^/tenants/${UUID}/payments$`) },
   { method: "POST", pattern: new RegExp(`^/tenants/${UUID}/payments$`) },
   { method: "GET", pattern: new RegExp(`^/tenants/${UUID}/owner$`) },

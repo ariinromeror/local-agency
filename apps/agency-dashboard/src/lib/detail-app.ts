@@ -1,6 +1,7 @@
 import { createAltaPanel } from "./alta-panel";
 import { publishBlock } from "./alta-view";
 import { initOwnerAccessPanel } from "./owner-access-panel";
+import { initRestaurantCard } from "./restaurant-card-panel";
 import { initTenantDelete, type DangerZone } from "./tenant-delete-app";
 import { createPaymentKey } from "./payment-key";
 import {
@@ -387,6 +388,8 @@ export async function initDetailPage(): Promise<void> {
     }
     fillDetail(t);
     panel.classList.remove("hidden");
+    // Not awaited: the card is optional and only for restaurants.
+    void initRestaurantCard(id, t.template_id);
     alta = createAltaPanel(id, {
       slug: t.slug,
       onView: onAltaView,

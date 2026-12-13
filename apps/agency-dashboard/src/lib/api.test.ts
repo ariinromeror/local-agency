@@ -5,6 +5,7 @@ import {
   deleteProducts,
   deleteTenant,
   fetchDeleteSummary,
+  fetchRestaurantCard,
   fetchTenantCatalog,
   importCatalog,
   requestR2PhotoUpload,
@@ -184,6 +185,23 @@ describe("fetchDeleteSummary", () => {
     expect(await fetchDeleteSummary("t-1")).toEqual(summary);
     const [url, init] = fn.mock.calls[0]!;
     expect(String(url)).toMatch(/\/tenants\/t-1\/delete-summary$/);
+    expect(init?.method).toBeUndefined();
+  });
+});
+
+describe("fetchRestaurantCard", () => {
+  it("GETs the restaurant card of the business", async () => {
+    const card = {
+      soldMinor: 3600,
+      earnedMinor: -27900,
+      reservations: 2,
+      currency: "USD",
+      lastSeenAt: null,
+    };
+    const fn = stubFetch(200, card);
+    expect(await fetchRestaurantCard("t-1")).toEqual(card);
+    const [url, init] = fn.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/tenants\/t-1\/restaurant$/);
     expect(init?.method).toBeUndefined();
   });
 });
