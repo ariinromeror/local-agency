@@ -48,6 +48,10 @@
       "types": "./src/local-day.ts",
       "import": "./src/local-day.ts"
     },
+    "./kitchen-verdict": {
+      "types": "./src/kitchen-verdict.ts",
+      "import": "./src/kitchen-verdict.ts"
+    },
     "./order": {
       "types": "./src/order.ts",
       "import": "./src/order.ts"
