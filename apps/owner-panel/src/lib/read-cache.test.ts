@@ -160,4 +160,31 @@ describe("cachedGet", () => {
     expect(storage.getItem("otra")).toBe("1");
     expect(storage.length).toBe(1);
   });
+
+  it("clearReadCache también borra el borrador de la lista de la compra", () => {
+    const storage = fakeStorage();
+    storage.setItem("shopping-draft:v1:u1", "{}");
+    storage.setItem("otra", "1");
+    clearReadCache(storage);
+    expect(storage.getItem("shopping-draft:v1:u1")).toBeNull();
+    expect(storage.getItem("otra")).toBe("1");
+  });
+
+  it("una respuesta que llega después de salir no vuelve a guardar nada", async () => {
+    const storage = fakeStorage();
+    let release: (v: string) => void = () => {};
+    const slow = () => new Promise<string>((r) => (release = r));
+    const calls: unknown[] = [];
+    const p = cachedGet(
+      "/x",
+      (d) => calls.push(d),
+      makeDeps(storage, "u1", slow),
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    clearReadCache(storage); // el usuario sale de la cuenta
+    release("TARDE");
+    await p;
+    expect(storage.length).toBe(0);
+    expect(calls).toEqual([]);
+  });
 });

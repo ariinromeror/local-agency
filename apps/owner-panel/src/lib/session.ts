@@ -33,6 +33,7 @@ export async function getAccessToken(): Promise<string | null> {
 export async function requireSession(): Promise<string> {
   const token = await getAccessToken();
   if (!token) {
+    clearReadCache(); // sesión caducada: no dejar datos del negocio en el móvil
     location.replace("/entrar");
     // La página ya se está yendo; esta promesa no debe resolverse con nada.
     return new Promise<string>(() => {});

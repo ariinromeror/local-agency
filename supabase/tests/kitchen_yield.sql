@@ -140,6 +140,31 @@ begin
     insert into ky_results values ('KY7', v_ok, 'agotado usa cantidad bruta');
   end;
 
+  -- KY9: venta con rendimiento 30 %: bruto 0,1/0,30 = 0,3333… y dos lotes (0,333 + 5) → sin error y sin tomas de 0.
+  begin
+    declare v_perejil uuid; v_salsa uuid; v_zero bigint; v_rem2 numeric;
+    begin
+      insert into public.kitchen_ingredients (tenant_id, name, unit, price_minor, yield_pct)
+      values (v_a, 'Perejil', 'kg', 100, 30) returning id into v_perejil;
+      insert into public.kitchen_dishes (tenant_id, name, sale_price_minor)
+      values (v_a, 'Salsa', 500) returning id into v_salsa;
+      insert into public.kitchen_dish_items (tenant_id, dish_id, ingredient_id, quantity)
+      values (v_a, v_salsa, v_perejil, 0.1);
+      perform public.record_kitchen_purchases(v_a,
+        jsonb_build_array(jsonb_build_object('ingredient_id', v_perejil, 'quantity', 0.333)), current_date - 1);
+      perform public.record_kitchen_purchases(v_a,
+        jsonb_build_array(jsonb_build_object('ingredient_id', v_perejil, 'quantity', 5)), current_date);
+      v_out := public.sell_kitchen_dish(v_a, v_salsa, 1, 'panel', null, current_date);
+      select count(*) into v_zero from public.kitchen_sale_draws d
+        join public.kitchen_sales s on s.id = d.sale_id where s.dish_id = v_salsa and d.quantity <= 0;
+      select sum(remaining) into v_rem2 from public.kitchen_purchases where ingredient_id = v_perejil;
+      insert into ky_results values ('KY9',
+        v_out ->> 'status' = 'sold' and v_zero = 0 and v_out -> 'shortage' = '[]'::jsonb
+          and abs(v_rem2 - (5.333 - 0.333)) <= 0.0011,
+        format('venta con rendimiento: %s, quedan %s', v_out ->> 'status', v_rem2));
+    end;
+  end;
+
   -- KY8: solo service_role ejecuta las funciones nuevas.
   begin
     v_ok := true;

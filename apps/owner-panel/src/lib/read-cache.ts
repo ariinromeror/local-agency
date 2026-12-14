@@ -1,5 +1,5 @@
 import { OwnerApiError, ownerFetch } from "./api";
-import { CACHE_PREFIX as PREFIX } from "./cache-clear";
+import { CACHE_PREFIX as PREFIX, currentExitCount } from "./cache-clear";
 import { getSupabase } from "./session";
 
 /**
@@ -46,6 +46,7 @@ export async function cachedGet<T>(
   /** `ignoreStored`: la pantalla ya muestra datos; no se vuelve a enseñar lo guardado (puede estar viejo). */
   opts: { ignoreStored?: boolean } = {},
 ): Promise<void> {
+  const exitAtStart = currentExitCount();
   const userId = await deps.getUserId();
   const key = userId ? `${PREFIX}${userId}:${path}` : null;
   const stored =
@@ -53,6 +54,8 @@ export async function cachedGet<T>(
   if (stored !== undefined) onData(stored, false);
   try {
     const fresh = await deps.fetchJson<T>(path);
+    // Se salió de la cuenta mientras llegaba: no guardar ni pintar nada.
+    if (currentExitCount() !== exitAtStart) return;
     if (key && deps.storage) {
       try {
         deps.storage.setItem(key, JSON.stringify(fresh));
