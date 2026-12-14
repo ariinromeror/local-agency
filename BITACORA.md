@@ -6,17 +6,26 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Mejora del panel del dueño: Pasos 1, 2 y 3 de 8 hechos y desplegados (2026-12-14). Toca el Paso 4: pantalla Ingredientes (tabla y «Contar lo que hay»).**
+**Mejora del panel del dueño: Pasos 1 a 4 de 8 hechos (2026-12-14). El Paso 4 está hecho y commiteado, pero la pantalla Ingredientes NO está desplegada (falta el permiso de Arin). Toca el Paso 5: lista de la compra (PDF, WhatsApp, «Ya compré»).**
 Diseño: `docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md`. Plan: `docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md`.
 
 **Prompt para la ventana nueva (Sonnet, esfuerzo bajo):**
 
 ```
-Lee BITACORA.md (sección CONTINUAR AQUÍ) y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md, Paso 4 (tareas 4.1, 4.2, 4.3 y las que siga el plan en ese paso). El Paso 3 ya está aplicado y desplegado (owner-api tiene ingredientes con aprovecho y «dónde lo compro», POST /kitchen/stock/count y POST /kitchen/purchases/batch). Haz solo el Paso 4, con pruebas primero (TDD), un commit por tarea, y corre pnpm test, typecheck, lint, knip, format:check y check:migrations. No despliegues el panel sin preguntarme. Al acabar: entrada en BITACORA.md y prompt del Paso 5 en «CONTINUAR AQUÍ». No empieces el Paso 5.
+Lee BITACORA.md (sección CONTINUAR AQUÍ) y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md, Paso 5 (tareas 5.1, 5.2 y las que siga el plan en ese paso). El Paso 4 ya está hecho: pantalla /ingredientes con tabla editable y «Contar lo que hay» (ingredientes-app.ts, ingredientes-view.ts, ingredientes-data.ts, cell-save.ts); en ingredientes-data.ts hay que añadir fetch/savePurchases (POST /kitchen/purchases/batch) cuando se necesiten. Haz solo el Paso 5, con pruebas primero (TDD), un commit por tarea, y corre pnpm test, typecheck, lint, knip, format:check y check:migrations. No despliegues sin preguntarme (el panel con el Paso 4 sigue sin desplegar: pregúntame si lo despliegas ahora). Al acabar: entrada en BITACORA.md y prompt del Paso 6 en «CONTINUAR AQUÍ». No empieces el Paso 6.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
-> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes, 4 pantalla Ingredientes, 5 lista de la compra (PDF, WhatsApp, «Ya compré»), 6 Platos, 7 Reservas, 8 cierre y prueba de Arin.
+> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO, sin desplegar), 5 lista de la compra (PDF, WhatsApp, «Ya compré»), 6 Platos, 7 Reservas, 8 cierre y prueba de Arin.
+
+## 2026-12-14 — Mejora del panel, Paso 4: pantalla Ingredientes (hecha, sin desplegar)
+
+- **4.1** `ingredientes-view.ts` (+prueba) y `ingredientes-data.ts`: filas ordenadas, precio real (cebolla 500 al 70 % → 714), «en platos», «falta precio», «Tengo» vacío si no se lleva, sitios sugeridos. Commit «panel: vista de ingredientes».
+- **4.2** `cell-save.ts` (+prueba): casilla que se guarda sola al salir, solo si cambió; ✓ 2 s, o el error junto a la casilla conservando lo escrito; Escape vuelve al valor anterior. Commit «panel: casilla que se guarda sola».
+- **4.3** `/ingredientes` (`ingredientes.astro`, `ingredientes-app.ts`): tabla con primera columna fija y desplazamiento lateral, fila «Escribe un ingrediente nuevo» (kg), «Borrar» con «¿Borrar X?» y el mensaje del servidor, «Dónde lo compro» con sugerencias, «Contar lo que hay» / «Guardar el conteo» (solo envía lo cambiado) / «Cancelar». Menú del restaurante: «Compras» → «Ingredientes». `/compras` sigue existiendo hasta el Paso 5. Commit «panel: pantalla Ingredientes».
+- Verificado: `pnpm test` 3238 verdes, typecheck, lint, knip y check:migrations en verde; format:check solo avisa de 6 documentos antiguos. Pruebas vistas fallar antes (vista y casilla).
+- **No hecho:** captura a 375 y 1280 px (entrar al panel pide código por correo, no hay sesión) y despliegue del panel (pide permiso de Arin). Pruebas de la casilla sin navegador (sin jsdom en el proyecto): se probó con un campo simulado.
+- Decisiones: el aviso de la casilla va en `data-saved` / `data-error` (✓ por CSS); `savePurchases` se añadirá en el Paso 5 (knip no deja exportar lo que no se usa).
 
 ## 2026-12-14 — Mejora del panel, Paso 3: ingredientes en base de datos, core y owner-api (aplicado y desplegado)
 
