@@ -6,22 +6,37 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Mejora del panel del dueño: Pasos 1 a 8 hechos y desplegados; Arin probó en el móvil y todo funcionó (2026-12-14). La revisión final de la rama dice «con arreglos»: NO fusionar a `main` todavía.**
+**Panel DESPLEGADO con los arreglos 1 y 2 (2026-12-14). La rama está lista para fusionar a `main`; falta el sí de Arin.**
 
-**Arreglos pendientes (de la revisión final):**
-1. **Importante — venta con rendimiento (ej. 30 %):** en `sell_kitchen_dish` (`supabase/migrations/20261221120000_kitchen_ingredients_plus.sql`) la cantidad bruta no se redondea a 3 decimales; una venta puede dar error 500. Arreglo: `round(v_need, 3)` y saltar tomas < 0,001. Necesita migración NUEVA y aplicarla (pedir permiso a Arin) + prueba SQL que falle antes.
-2. **Importante — salir de sesión:** al caducar la sesión o cerrar la pestaña, `panel-cache:v1:<uid>:*` y `shopping-draft:v1:<uid>` quedan en el móvil; una respuesta tardía reescribe la caché tras «Salir». Arreglo: limpiar también el borrador y proteger `cachedGet` con un contador de «salida».
-3. **Decidir/anotar:** el token se valida sin preguntar a Auth (`verifyLocally`): un usuario dado de baja sigue entrando hasta 1 h (solo si sigue siendo miembro). Aceptar o acortar la vida del token.
-4. Menores (después): reintento del JWKS sin freno, `listReservationDays` con límite 1000 de PostgREST, teléfono con +34 no coincide, `sw.js` no limpia versiones viejas, compra con cantidad mínima puede dar 500 en vez de 400.
+Falta (con permiso de Arin): 1) fusionar `mini-horeca-fase-1` a `main` (avance rápido, sin choques: `main` no tiene nada nuevo) y subir `main` a GitHub; 2) decidir si `URLS.md` se guarda en el repo (lleva el correo del usuario de prueba; hoy no está guardado).
+
+**Decisión (3), Arin 2026-12-14: ACEPTAR.** El token se valida sin preguntar a Auth (`verifyLocally`): un usuario dado de baja sigue entrando hasta 1 h (solo si sigue siendo miembro). Se deja así.
+
+**Menores (después):** reintento del JWKS sin freno, `listReservationDays` con límite 1000 de PostgREST, teléfono con +34 no coincide, `sw.js` no limpia versiones viejas, compra con cantidad mínima puede dar 500 en vez de 400.
 
 **Prompt para la ventana nueva (Sonnet, esfuerzo bajo):**
 
 ```
-Lee BITACORA.md (sección CONTINUAR AQUÍ). Haz solo los arreglos 1 y 2 de la revisión final, cada uno con prueba que falle antes. Para el 1, crea una migración nueva y PREGÚNTAME antes de aplicarla a la base real. Anota el 3 como decisión (pregúntame si acepto o acorto el token). Verifica (pnpm test, typecheck, lint), pregúntame antes de desplegar, y al final dime si ya se puede fusionar a main (pregúntame antes de fusionar). Entrada en BITACORA.md al terminar.
+Lee BITACORA.md (sección CONTINUAR AQUÍ). Si Arin ya dio el sí: fusiona mini-horeca-fase-1 a main con avance rápido, sube main a GitHub y comprueba que la CI pasa. Si no, pregúntale antes. No toques URLS.md salvo que Arin lo diga. Entrada en BITACORA.md al terminar.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
-> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO), 7 Reservas (HECHO), 8 cierre (desplegado y medido; falta prueba de Arin y revisión final).
+> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO), 7 Reservas (HECHO), 8 cierre (HECHO: desplegado, probado por Arin, revisión final y arreglos desplegados). Solo queda fusionar a `main`.
+
+## 2026-12-14 — Despliegue de los arreglos y revisión para fusionar
+
+- **Desplegado** el panel (`deploy:pages`, rama de producción `phase/3-sheets-catalog`, despliegue `0b11fe18`). `/`, `/platos`, `/reservas`, `/ingredientes` responden 200 en 0,3–0,4 s; la política de seguridad ya lleva las direcciones reales; el arreglo de «salir» (`shopping-draft`) está en el archivo publicado de sesión.
+- **Venta con rendimiento en la base real:** caso KY9 (perejil al 30 %, dos compras 0,333 + 5, vender 1 salsa) dentro de una transacción deshecha al final (no dejó datos): vendido, sin tomas en cero, quedan 5. Script en el scratchpad, no en el repo.
+- **Guardado en la rama** (2 commits): los arreglos 1 y 2 (`366bf96`) y archivos que nunca se habían guardado (`b2be2c9`): migraciones `20261213120000_mi_cocina` y `20261213130000_owner_memberships_vertical` (ya aplicadas en la base real; sin ellas `main` no tendría las tablas base), sus pruebas, `ops/fix-dist-headers.mjs` (lo usa `deploy:pages`) y specs/planes.
+- **Comprobado:** la base real tiene las 11 migraciones `202612*` del repo. Prueba `read-cache` 10/10.
+- **Para fusionar:** `main` no tiene nada nuevo → avance rápido sin choques. La rama no está subida a GitHub. La CI solo pasa pruebas (no despliega). `URLS.md` queda fuera a propósito (lleva un correo).
+
+## 2026-12-14 — Arreglos 1 y 2 de la revisión final
+
+- **Arreglo 1 (venta con rendimiento):** nueva migración `20261222120000_sell_dish_round_qty.sql` (`sell_kitchen_dish`: cantidad bruta redondeada a 3 decimales, tomas < 0,001 saltadas). Prueba KY9 en `supabase/tests/kitchen_yield.sql`: falló antes (check `quantity > 0`), pasa después. **Migración aplicada a la base real (con permiso de Arin).**
+- **Arreglo 2 (salir de sesión):** `clearReadCache` ahora borra también `shopping-draft:v1:*` y sube un contador de «salida»; `cachedGet` ignora respuestas que llegan después de salir; `requireSession` limpia al no haber sesión. 2 pruebas nuevas en `read-cache.test.ts`, fallaron antes.
+- **Verificación:** base Postgres local en Docker (`run-sql-tests --bootstrap`): 390 pruebas SQL OK; `pnpm test` 3282 OK; typecheck y eslint sin errores.
+- **Punto 3 (token 1 h):** Arin decidió aceptarlo tal cual.
 
 ## 2026-12-14 — Mejora del panel, cierre: prueba de Arin y revisión final
 
