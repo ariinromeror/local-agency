@@ -12,13 +12,9 @@ Pendiente de Arin: decidir si `URLS.md` se guarda en el repo (lleva el correo de
 
 **Decisión (3), Arin 2026-12-14: ACEPTAR.** El token se valida sin preguntar a Auth (`verifyLocally`): un usuario dado de baja sigue entrando hasta 1 h (solo si sigue siendo miembro). Se deja así.
 
-**Menores: ARREGLADOS (2026-12-14) en la rama `arreglos-menores`, sin desplegar ni fusionar.** Falta que Arin diga si se despliega y se fusiona a `main`.
+**Menores: ARREGLADOS, desplegados y fusionados a `main` (2026-12-14).** Nada pendiente. Ahora se trabaja desde `main`.
 
-**Prompt para la ventana nueva:**
-
-```
-Lee BITACORA.md (sección CONTINUAR AQUÍ). La rama `arreglos-menores` está lista. Si Arin dice que sí: despliega owner-api y panel (deploy), comprueba que responden, fusiona a `main` con avance rápido, sube a GitHub y confirma que la CI queda en verde. Entrada en BITACORA.md al terminar.
-```
+**Prompt para la ventana nueva:** no hay paso pendiente; abre `/estado` y dime qué sigue.
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
 > **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO), 7 Reservas (HECHO), 8 cierre (HECHO: desplegado, probado por Arin, revisión final y arreglos desplegados). Fusionado a `main`.
@@ -31,7 +27,8 @@ Cada uno con prueba primero (falló antes, pasa después):
 - **Teléfono con +34:** «600112233» y «+34 600112233» ahora son el mismo (coincide si uno termina en el otro, mínimo 6 dígitos) (`kitchen.ts`).
 - **`sw.js` y archivos viejos:** la caché guarda como mucho 150 archivos `/_astro/`; al pasar, salen los más antiguos. Las páginas no se tocan.
 - **Compra con cantidad mínima:** total ÷ cantidad por encima de 100 000 000 (tope de la base) daba 500; ahora es 400 en «Compré» y «Ya compré» (`kitchen-schema.ts`).
-- **Verificación:** `pnpm test` 3289 OK, typecheck, eslint, prettier y knip sin errores. No se desplegó ni se fusionó. `URLS.md` sigue fuera.
+- **Verificación:** `pnpm test` 3289 OK, typecheck, eslint, prettier y knip sin errores.
+- **Desplegado** con el sí de Arin: owner-api (versión `9c5e7f72`) y panel (`1b23e3ba`, producción `panel-negocios.pages.dev`; el `sw.js` nuevo ya se sirve). `/`, `/reservas` 200; sin sesión el owner-api responde bien. Sin migración nueva. `URLS.md` sigue fuera.
 
 ## 2026-12-14 — Fusión a main
 
