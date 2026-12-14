@@ -47,6 +47,8 @@ const ING_ROW = {
   name: "Harina",
   unit: "kg",
   price_minor: 120,
+  yield_pct: 100,
+  buy_at: null,
   updated_at: UPDATED,
 };
 const EXP_ROW = {
@@ -83,6 +85,8 @@ describe("ingredients", () => {
           name: "Harina",
           unit: "kg",
           priceMinor: 120,
+          yieldPct: 100,
+          buyAt: null,
           updatedAt: UPDATED,
         },
       ],
@@ -98,7 +102,13 @@ describe("ingredients", () => {
     const out = await createIngredient(
       env,
       ctx,
-      { name: "Harina", unit: "kg", priceMinor: 120 },
+      {
+        name: "Harina",
+        unit: "kg",
+        priceMinor: 120,
+        yieldPct: 100,
+        buyAt: null,
+      },
       fetchImpl,
     );
     expect(out.id).toBe(ING);
@@ -108,6 +118,8 @@ describe("ingredients", () => {
       name: "Harina",
       unit: "kg",
       price_minor: 120,
+      yield_pct: 100,
+      buy_at: null,
     });
   });
 
@@ -119,7 +131,13 @@ describe("ingredients", () => {
       createIngredient(
         env,
         ctx,
-        { name: "Harina", unit: "kg", priceMinor: 1 },
+        {
+          name: "Harina",
+          unit: "kg",
+          priceMinor: 1,
+          yieldPct: 100,
+          buyAt: null,
+        },
         fetchImpl,
       ),
     );
@@ -142,7 +160,13 @@ describe("ingredients", () => {
         env,
         ctx,
         ING,
-        { name: "Harina", unit: "kg", priceMinor: 130 },
+        {
+          name: "Harina",
+          unit: "kg",
+          priceMinor: 130,
+          yieldPct: 100,
+          buyAt: null,
+        },
         fetchImpl,
       ),
     );
@@ -187,7 +211,13 @@ describe("ingredients", () => {
 
   it("read-only panel cannot write (nothing is sent)", async () => {
     const { fetchImpl, calls } = fakeFetch(() => jsonResponse([]));
-    const input = { name: "Sal", unit: "kg" as const, priceMinor: 1 };
+    const input = {
+      name: "Sal",
+      unit: "kg" as const,
+      priceMinor: 1,
+      yieldPct: 100,
+      buyAt: null,
+    };
     for (const p of [
       createIngredient(env, RO, input, fetchImpl),
       updateIngredient(env, RO, ING, input, fetchImpl),

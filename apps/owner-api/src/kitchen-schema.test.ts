@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "./http.js";
 import {
+  parseCountInput,
+  parsePurchasesInput,
   isUuid,
   parseDishInput,
   parseExpenseInput,
@@ -31,7 +33,39 @@ describe("parseIngredientInput", () => {
   it("trims the name and keeps unit and price", () => {
     expect(
       parseIngredientInput({ name: "  Harina ", unit: "kg", priceMinor: 120 }),
-    ).toEqual({ name: "Harina", unit: "kg", priceMinor: 120 });
+    ).toEqual({
+      name: "Harina",
+      unit: "kg",
+      priceMinor: 120,
+      yieldPct: 100,
+      buyAt: null,
+    });
+  });
+
+  it("accepts yield, where to buy and no price", () => {
+    expect(
+      parseIngredientInput({
+        name: "Cebolla",
+        unit: "kg",
+        priceMinor: null,
+        yieldPct: 70,
+        buyAt: "  Mercado ",
+      }),
+    ).toEqual({
+      name: "Cebolla",
+      unit: "kg",
+      priceMinor: null,
+      yieldPct: 70,
+      buyAt: "Mercado",
+    });
+    expect(
+      parseIngredientInput({
+        name: "Sal",
+        unit: "kg",
+        priceMinor: 1,
+        buyAt: "  ",
+      }).buyAt,
+    ).toBeNull();
   });
 
   it("rejects a bad field with invalid_kitchen + field", () => {
@@ -42,6 +76,14 @@ describe("parseIngredientInput", () => {
       [{ name: "Sal", unit: "kg", priceMinor: -1 }, "priceMinor"],
       [{ name: "Sal", unit: "kg", priceMinor: 1.5 }, "priceMinor"],
       [{ name: "Sal", unit: "kg", priceMinor: 100_000_001 }, "priceMinor"],
+      [{ name: "Sal", unit: "kg", priceMinor: 1, yieldPct: 0 }, "yieldPct"],
+      [{ name: "Sal", unit: "kg", priceMinor: 1, yieldPct: 101 }, "yieldPct"],
+      [{ name: "Sal", unit: "kg", priceMinor: 1, yieldPct: 70.5 }, "yieldPct"],
+      [
+        { name: "Sal", unit: "kg", priceMinor: 1, buyAt: "x".repeat(41) },
+        "buyAt",
+      ],
+      [{ name: "Sal", unit: "kg", priceMinor: 1, buyAt: 3 }, "buyAt"],
     ];
     for (const [body, field] of cases) {
       const err = rejection(() => parseIngredientInput(body));
@@ -57,6 +99,54 @@ describe("parseIngredientInput", () => {
     for (const body of [null, [], "x", 3]) {
       expect(rejection(() => parseIngredientInput(body)).code).toBe(
         "invalid_body",
+      );
+    }
+  });
+});
+
+describe("parseCountInput / parsePurchasesInput", () => {
+  const ING = "33333333-3333-4333-8333-333333333333";
+  it("count: quantity 0 is allowed, lines 1–200", () => {
+    expect(
+      parseCountInput({ counts: [{ ingredientId: ING, quantity: 0 }] }),
+    ).toEqual({ counts: [{ ingredientId: ING, quantity: 0 }] });
+    expect(rejection(() => parseCountInput({ counts: [] })).field).toBe(
+      "counts",
+    );
+    expect(
+      rejection(() =>
+        parseCountInput({ counts: [{ ingredientId: ING, quantity: -1 }] }),
+      ).field,
+    ).toBe("counts");
+    expect(
+      rejection(() =>
+        parseCountInput({
+          counts: Array.from({ length: 201 }, () => ({
+            ingredientId: ING,
+            quantity: 1,
+          })),
+        }),
+      ).field,
+    ).toBe("counts");
+  });
+  it("purchases: total may be null; 1–100 lines; quantity > 0", () => {
+    expect(
+      parsePurchasesInput({
+        items: [
+          { ingredientId: ING, quantity: 2, totalMinor: 500 },
+          { ingredientId: ING, quantity: 1.5, totalMinor: null },
+        ],
+      }).items.map((i) => i.totalMinor),
+    ).toEqual([500, null]);
+    for (const items of [
+      [],
+      [{ ingredientId: ING, quantity: 0, totalMinor: 1 }],
+      [{ ingredientId: "x", quantity: 1, totalMinor: 1 }],
+      [{ ingredientId: ING, quantity: 1, totalMinor: -1 }],
+      [{ ingredientId: ING, quantity: 1 }],
+    ]) {
+      expect(rejection(() => parsePurchasesInput({ items })).field).toBe(
+        "items",
       );
     }
   });

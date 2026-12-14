@@ -5,6 +5,10 @@ import {
   shareOfFixedCosts,
   type Verdict,
 } from "@local-saas-engine/core/kitchen-verdict";
+import {
+  grossQuantity,
+  lineCostMinor,
+} from "@local-saas-engine/core/kitchen-yield";
 import type { OwnerContext } from "./auth.js";
 import type { OwnerApiEnv } from "./env.js";
 import { ApiError } from "./http.js";
@@ -13,7 +17,9 @@ import {
   type DishInput,
   type ExpenseInput,
   type ExpenseKind,
+  type CountInput,
   type IngredientInput,
+  type PurchasesInput,
   type PurchaseInput,
   type ReservationInput,
   type ReservationStatus,
@@ -33,7 +39,9 @@ export type Ingredient = {
   id: string;
   name: string;
   unit: string;
-  priceMinor: number;
+  priceMinor: number | null;
+  yieldPct: number;
+  buyAt: string | null;
   updatedAt: string;
 };
 export type Dish = {
@@ -70,7 +78,7 @@ export type DishSaveResult = {
 /** Más que suficiente para un restaurante; Supabase corta en 1000 filas de todos modos. */
 const LIST_LIMIT = 500;
 const MONTH_LIMIT = 1000;
-const ING_SELECT = "id,name,unit,price_minor,updated_at";
+const ING_SELECT = "id,name,unit,price_minor,yield_pct,buy_at,updated_at";
 const DISH_SELECT =
   "id,name,sale_price_minor,show_on_web,updated_at," +
   "kitchen_dish_items!kitchen_dish_items_dish_fk(ingredient_id,quantity)";
@@ -139,7 +147,13 @@ function toIngredient(raw: unknown): Ingredient {
     id: text(row["id"], "id"),
     name: text(row["name"], "name"),
     unit: text(row["unit"], "unit"),
-    priceMinor: int(row["price_minor"], "price_minor"),
+    priceMinor:
+      row["price_minor"] === null || row["price_minor"] === undefined
+        ? null
+        : int(row["price_minor"], "price_minor"),
+    yieldPct:
+      row["yield_pct"] === undefined ? 100 : int(row["yield_pct"], "yield_pct"),
+    buyAt: typeof row["buy_at"] === "string" ? row["buy_at"] : null,
     updatedAt: text(row["updated_at"], "updated_at"),
   };
 }
@@ -149,6 +163,8 @@ function ingredientRow(input: IngredientInput): Record<string, unknown> {
     name: input.name,
     unit: input.unit,
     price_minor: input.priceMinor,
+    yield_pct: input.yieldPct,
+    buy_at: input.buyAt,
   };
 }
 
@@ -690,13 +706,34 @@ function previousMonth(month: string): string {
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
 }
 
-/** Coste de los ingredientes de un plato: suma de cantidad × precio, redondeada a céntimos. */
-function ingredientsCost(dish: Dish, priceById: Map<string, number>): number {
+/** Coste de los ingredientes de un plato con aprovecho; sin precio cuenta 0. Redondeado a céntimos. */
+function ingredientsCost(
+  dish: Dish,
+  byId: Map<string, { priceMinor: number | null; yieldPct: number }>,
+): number {
   let total = 0;
   for (const line of dish.items) {
-    total += line.quantity * (priceById.get(line.ingredientId) ?? 0);
+    const ing = byId.get(line.ingredientId);
+    total += lineCostMinor(
+      line.quantity,
+      ing?.priceMinor ?? null,
+      ing?.yieldPct ?? 100,
+    );
   }
   return Math.round(total);
+}
+
+/** Primer ingrediente (por orden alfabético) del plato que no tiene precio. */
+function firstMissingPrice(
+  dish: Dish,
+  byId: Map<string, { name: string; priceMinor: number | null }>,
+): string | null {
+  const names = dish.items
+    .map((line) => byId.get(line.ingredientId))
+    .filter((i) => i !== undefined && i.priceMinor === null)
+    .map((i) => i!.name)
+    .sort((a, b) => a.localeCompare(b, "es"));
+  return names[0] ?? null;
 }
 
 /**
@@ -728,9 +765,7 @@ export async function listVerdicts(
     settings.monthlyDishesEstimate,
   );
   const shareMinor = shareOfFixedCosts(fixedCostsMinor, dishesPerMonth);
-  const priceById = new Map(
-    ingredients.ingredients.map((i) => [i.id, i.priceMinor]),
-  );
+  const byId = new Map(ingredients.ingredients.map((i) => [i.id, i]));
   return {
     fixedCostsMinor,
     dishesPerMonth,
@@ -741,8 +776,9 @@ export async function listVerdicts(
       salePriceMinor: d.salePriceMinor,
       verdict: dishVerdict(
         d.salePriceMinor,
-        ingredientsCost(d, priceById),
+        ingredientsCost(d, byId),
         shareMinor,
+        firstMissingPrice(d, byId),
       ),
     })),
   };
@@ -892,6 +928,63 @@ export async function recordPurchase(
   return { id: text(out["id"], "id") };
 }
 
+/** «Ya compré» de la lista: varias compras de golpe (todo o nada). */
+export async function recordPurchasesBatch(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  input: PurchasesInput,
+  now: number,
+  fetchImpl: typeof fetch,
+): Promise<{ ids: string[] }> {
+  writable(ctx);
+  const out = asRecord(
+    await callRpc(fetchImpl, env, "record_kitchen_purchases", {
+      p_tenant: ctx.tenantId,
+      p_items: input.items.map((i) => ({
+        ingredient_id: i.ingredientId,
+        quantity: i.quantity,
+        total_minor: i.totalMinor,
+      })),
+      p_day: dayInZone(now, requireTimezone(ctx)),
+    }),
+  );
+  if (out?.["status"] === "not_found") {
+    throw new ApiError("ingredient_not_found", 404);
+  }
+  if (out?.["status"] !== "saved" || !Array.isArray(out["ids"])) {
+    throw new Error("record_kitchen_purchases: bad answer");
+  }
+  return { ids: out["ids"].map((id) => text(id, "id")) };
+}
+
+/** «Contar lo que hay»: lo contado pasa a ser lo que queda (no toca precios ni «Compré»). */
+export async function countStock(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  input: CountInput,
+  now: number,
+  fetchImpl: typeof fetch,
+): Promise<{ status: "saved" }> {
+  writable(ctx);
+  const out = asRecord(
+    await callRpc(fetchImpl, env, "count_kitchen_stock", {
+      p_tenant: ctx.tenantId,
+      p_counts: input.counts.map((c) => ({
+        ingredient_id: c.ingredientId,
+        quantity: c.quantity,
+      })),
+      p_day: dayInZone(now, requireTimezone(ctx)),
+    }),
+  );
+  if (out?.["status"] === "not_found") {
+    throw new ApiError("ingredient_not_found", 404);
+  }
+  if (out?.["status"] !== "saved") {
+    throw new Error("count_kitchen_stock: bad answer");
+  }
+  return { status: "saved" };
+}
+
 /**
  * Lo que hay de cada ingrediente. `toBuy` solo si lo llevan (hay compras anotadas) y queda
  * igual o menos que el mínimo del dueño, o no llega para una ración del plato que más lo usa.
@@ -905,7 +998,7 @@ export async function listStock(
     supabaseFetch(
       fetchImpl,
       env,
-      `${table("kitchen_ingredients", ctx)}&select=id,name,unit,min_quantity` +
+      `${table("kitchen_ingredients", ctx)}&select=id,name,unit,min_quantity,yield_pct` +
         `&order=name.asc&limit=${LIST_LIMIT}`,
     ),
     supabaseFetch(
@@ -943,7 +1036,13 @@ export async function listStock(
       const toBuy =
         stock.tracked &&
         (stock.onHand <= (minQuantity ?? 0) ||
-          stock.onHand < (biggestServing.get(id) ?? 0));
+          stock.onHand <
+            grossQuantity(
+              biggestServing.get(id) ?? 0,
+              row?.["yield_pct"] === undefined
+                ? 100
+                : int(row["yield_pct"], "yield_pct"),
+            ));
       return {
         ingredientId: id,
         name: text(row?.["name"], "name"),

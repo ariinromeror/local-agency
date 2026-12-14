@@ -328,9 +328,74 @@ describe("kitchen routes", () => {
             shareMinor: 30,
             leavesMinor: 670,
             suggestedMinor: null,
+            missingPrice: null,
           },
         },
       ],
+    });
+  });
+
+  it("GET /kitchen/verdicts: con aprovecho 50 % el coste sube; sin precio avisa cuál falta", async () => {
+    const base = kitchenFake({ estimate: 1000, expenses: {} });
+    const yieldFetch = fakeFetch((call) => {
+      if (call.url.includes("kitchen_ingredients")) {
+        return jsonResponse([
+          {
+            id: OTHER,
+            name: "Harina",
+            unit: "kg",
+            price_minor: 500,
+            yield_pct: 50,
+            buy_at: null,
+            updated_at: UPDATED,
+          },
+          {
+            id: ID,
+            name: "Huevos",
+            unit: "ud",
+            price_minor: null,
+            yield_pct: 100,
+            buy_at: null,
+            updated_at: UPDATED,
+          },
+        ]);
+      }
+      if (call.url.includes("kitchen_dishes")) {
+        return jsonResponse([
+          {
+            id: ID,
+            name: "Pizza",
+            sale_price_minor: 5000,
+            updated_at: UPDATED,
+            kitchen_dish_items: [
+              { ingredient_id: OTHER, quantity: 1 },
+              { ingredient_id: ID, quantity: 2 },
+            ],
+          },
+        ]);
+      }
+      return base.fetchImpl(call.url, call.init);
+    });
+    const res = await createHandler({
+      auth: auth(CTX),
+      fetchImpl: yieldFetch.fetchImpl,
+      now: () => verdictsAt,
+    })(req("GET", "/kitchen/verdicts"), env);
+    const body = (await res.json()) as {
+      dishes: {
+        verdict: {
+          ingredientsMinor: number;
+          missingPrice: string | null;
+          light: string;
+          suggestedMinor: number | null;
+        };
+      }[];
+    };
+    expect(body.dishes[0]!.verdict).toMatchObject({
+      ingredientsMinor: 1000,
+      missingPrice: "Huevos",
+      light: "amarillo",
+      suggestedMinor: null,
     });
   });
 
@@ -518,6 +583,8 @@ describe("kitchen routes", () => {
       ["PUT", `/kitchen/expenses/${ID}`],
       ["DELETE", `/kitchen/expenses/${ID}`],
       ["POST", "/kitchen/purchases"],
+      ["POST", "/kitchen/purchases/batch"],
+      ["POST", "/kitchen/stock/count"],
       ["PUT", `/kitchen/ingredients/${ID}/min`],
       ["POST", "/kitchen/sales"],
       ["DELETE", `/kitchen/sales/${ID}`],
@@ -793,6 +860,69 @@ describe("kitchen routes", () => {
         p_ingredient: ING,
         p_quantity: 5,
         p_total_minor: 1000,
+        p_day: "2026-12-15",
+      });
+    });
+
+    it("POST /kitchen/purchases/batch sends every line with the session tenant and business day", async () => {
+      const { fetchImpl, calls } = fakeFetch(() =>
+        jsonResponse({ status: "saved", ids: ["l1", "l2"] }),
+      );
+      const res = await run(fetchImpl)(
+        req("POST", "/kitchen/purchases/batch", {
+          items: [
+            { ingredientId: ING, quantity: 5, totalMinor: 1000 },
+            { ingredientId: ING, quantity: 2, totalMinor: null },
+          ],
+          tenant_id: OTHER,
+        }),
+        env,
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ids: ["l1", "l2"] });
+      expect(calls[0]!.url).toContain("/rpc/record_kitchen_purchases");
+      expect(JSON.parse(String(calls[0]!.init?.body))).toEqual({
+        p_tenant: T,
+        p_items: [
+          { ingredient_id: ING, quantity: 5, total_minor: 1000 },
+          { ingredient_id: ING, quantity: 2, total_minor: null },
+        ],
+        p_day: "2026-12-15",
+      });
+    });
+
+    it("a batch with an ingredient of another business is 404 ingredient_not_found", async () => {
+      const { fetchImpl } = fakeFetch(() =>
+        jsonResponse({ status: "not_found" }),
+      );
+      const res = await run(fetchImpl)(
+        req("POST", "/kitchen/purchases/batch", {
+          items: [{ ingredientId: ING, quantity: 1, totalMinor: 1 }],
+        }),
+        env,
+      );
+      expect(res.status).toBe(404);
+      expect(((await res.json()) as { error: string }).error).toBe(
+        "ingredient_not_found",
+      );
+    });
+
+    it("POST /kitchen/stock/count sends the counts to the RPC", async () => {
+      const { fetchImpl, calls } = fakeFetch(() =>
+        jsonResponse({ status: "saved" }),
+      );
+      const res = await run(fetchImpl)(
+        req("POST", "/kitchen/stock/count", {
+          counts: [{ ingredientId: ING, quantity: 3 }],
+        }),
+        env,
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ status: "saved" });
+      expect(calls[0]!.url).toContain("/rpc/count_kitchen_stock");
+      expect(JSON.parse(String(calls[0]!.init?.body))).toEqual({
+        p_tenant: T,
+        p_counts: [{ ingredient_id: ING, quantity: 3 }],
         p_day: "2026-12-15",
       });
     });

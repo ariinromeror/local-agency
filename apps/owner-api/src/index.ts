@@ -44,7 +44,9 @@ import {
   updateExpense,
   updateIngredient,
   listStock,
+  countStock,
   recordPurchase,
+  recordPurchasesBatch,
   salesCountsOfDay,
   sellDish,
   setIngredientMin,
@@ -55,7 +57,9 @@ import {
   isUuid,
   parseDishInput,
   parseExpenseInput,
+  parseCountInput,
   parseIngredientInput,
+  parsePurchasesInput,
   parseDayParam,
   parseMinInput,
   parseMonth,
@@ -494,6 +498,31 @@ const ROUTES: Record<string, Route> = {
     if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
     const input = parsePurchaseInput(parseJson(rawBody));
     return json(await recordPurchase(env, owner, input, now(), fetchImpl), 200);
+  },
+  "POST /kitchen/purchases/batch": async ({
+    env,
+    owner,
+    rawBody,
+    fetchImpl,
+    now,
+  }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const input = parsePurchasesInput(parseJson(rawBody));
+    return json(
+      await recordPurchasesBatch(env, owner, input, now(), fetchImpl),
+      200,
+    );
+  },
+  "POST /kitchen/stock/count": async ({
+    env,
+    owner,
+    rawBody,
+    fetchImpl,
+    now,
+  }) => {
+    if (owner.readOnly) throw new ApiError("tenant_read_only", 403);
+    const input = parseCountInput(parseJson(rawBody));
+    return json(await countStock(env, owner, input, now(), fetchImpl), 200);
   },
   "PUT /kitchen/ingredients/:id/min": async ({
     env,

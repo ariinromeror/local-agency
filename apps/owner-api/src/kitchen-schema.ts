@@ -18,7 +18,16 @@ export const EXPENSE_KINDS = [
 type Unit = (typeof UNITS)[number];
 export type ExpenseKind = (typeof EXPENSE_KINDS)[number];
 
-export type IngredientInput = { name: string; unit: Unit; priceMinor: number };
+export type IngredientInput = {
+  name: string;
+  unit: Unit;
+  /** null = todavía sin precio (cuenta como coste 0 y la pantalla avisa). */
+  priceMinor: number | null;
+  /** % que se aprovecha, 1–100. */
+  yieldPct: number;
+  /** Dónde se compra (1–40 letras) o null. */
+  buyAt: string | null;
+};
 type DishItemInput = { ingredientId: string; quantity: number };
 export type DishInput = {
   name: string;
@@ -113,8 +122,25 @@ export function parseIngredientInput(raw: unknown): IngredientInput {
   return {
     name: name(o["name"]),
     unit: oneOf(o["unit"], UNITS, "unit"),
-    priceMinor: intIn(o["priceMinor"], 0, MAX_PRICE_MINOR, "priceMinor"),
+    priceMinor:
+      o["priceMinor"] === null
+        ? null
+        : intIn(o["priceMinor"], 0, MAX_PRICE_MINOR, "priceMinor"),
+    yieldPct:
+      o["yieldPct"] === undefined
+        ? 100
+        : intIn(o["yieldPct"], 1, 100, "yieldPct"),
+    buyAt: buyAt(o["buyAt"]),
   };
+}
+
+function buyAt(v: unknown): string | null {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "string") bad("buyAt");
+  const out = v.trim();
+  if (out.length === 0) return null;
+  if (out.length > 40) bad("buyAt");
+  return out;
 }
 
 export function parseDishInput(raw: unknown): DishInput {
@@ -259,4 +285,62 @@ export function parseMinInput(raw: unknown): { minQuantity: number | null } {
   const v = object(raw)["minQuantity"];
   if (v === null) return { minQuantity: null };
   return { minQuantity: quantity(v, "minQuantity") };
+}
+
+export type CountInput = {
+  counts: { ingredientId: string; quantity: number }[];
+};
+
+/** Cantidad ≥ 0 con 3 decimales como mucho (0 = «ya no queda nada»). */
+function quantityOrZero(v: unknown, field: string): number {
+  if (v === 0) return 0;
+  return quantity(v, field);
+}
+
+/** «Contar lo que hay»: una cantidad por ingrediente (1–200 líneas). */
+export function parseCountInput(raw: unknown): CountInput {
+  const list = object(raw)["counts"];
+  if (!Array.isArray(list) || list.length < 1 || list.length > 200) {
+    bad("counts");
+  }
+  return {
+    counts: list.map((entry) => {
+      if (entry === null || typeof entry !== "object") bad("counts");
+      const e = entry as Record<string, unknown>;
+      return {
+        ingredientId: uuidField(e["ingredientId"], "counts"),
+        quantity: quantityOrZero(e["quantity"], "counts"),
+      };
+    }),
+  };
+}
+
+export type PurchasesInput = {
+  items: {
+    ingredientId: string;
+    quantity: number;
+    totalMinor: number | null;
+  }[];
+};
+
+/** «Ya compré» de la lista: varias compras de golpe; el total puede quedar sin poner. */
+export function parsePurchasesInput(raw: unknown): PurchasesInput {
+  const list = object(raw)["items"];
+  if (!Array.isArray(list) || list.length < 1 || list.length > 100) {
+    bad("items");
+  }
+  return {
+    items: list.map((entry) => {
+      if (entry === null || typeof entry !== "object") bad("items");
+      const e = entry as Record<string, unknown>;
+      return {
+        ingredientId: uuidField(e["ingredientId"], "items"),
+        quantity: quantity(e["quantity"], "items"),
+        totalMinor:
+          e["totalMinor"] === null
+            ? null
+            : intIn(e["totalMinor"], 0, MAX_AMOUNT_MINOR, "items"),
+      };
+    }),
+  };
 }
