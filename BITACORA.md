@@ -6,17 +6,24 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Mejora del panel del dueño: Pasos 1 y 2 de 8 hechos y desplegados (2026-12-13). Toca el Paso 3: ingredientes (base de datos, core y owner-api).**
+**Mejora del panel del dueño: Pasos 1, 2 y 3 de 8 hechos y desplegados (2026-12-14). Toca el Paso 4: pantalla Ingredientes (tabla y «Contar lo que hay»).**
 Diseño: `docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md`. Plan: `docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md`.
 
-**Prompt para la ventana nueva (Opus):**
+**Prompt para la ventana nueva (Sonnet, esfuerzo bajo):**
 
 ```
-Lee BITACORA.md, docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md. Ejecuta SOLO el Paso 3 del plan (ingredientes: migración, core y owner-api, tareas 3.1 a 3.4) con superpowers:executing-plans y TDD. Antes de aplicar la migración y antes de desplegar owner-api pídeme permiso. Ojo: ingrediente sin precio o con aprovecho < 100 nunca da error (coste 0 el que falta). Para desplegar el panel hacen falta PUBLIC_* sacadas de .env.local (ver entrada del Paso 2). Al acabar: entrada en BITACORA.md, prompt del Paso 4 en «CONTINUAR AQUÍ», y no empieces el Paso 4.
+Lee BITACORA.md (sección CONTINUAR AQUÍ) y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md, Paso 4 (tareas 4.1, 4.2, 4.3 y las que siga el plan en ese paso). El Paso 3 ya está aplicado y desplegado (owner-api tiene ingredientes con aprovecho y «dónde lo compro», POST /kitchen/stock/count y POST /kitchen/purchases/batch). Haz solo el Paso 4, con pruebas primero (TDD), un commit por tarea, y corre pnpm test, typecheck, lint, knip, format:check y check:migrations. No despliegues el panel sin preguntarme. Al acabar: entrada en BITACORA.md y prompt del Paso 5 en «CONTINUAR AQUÍ». No empieces el Paso 5.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
 > **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes, 4 pantalla Ingredientes, 5 lista de la compra (PDF, WhatsApp, «Ya compré»), 6 Platos, 7 Reservas, 8 cierre y prueba de Arin.
+
+## 2026-12-14 — Mejora del panel, Paso 3: ingredientes en base de datos, core y owner-api (aplicado y desplegado)
+
+- **3.1** migración `20261221120000_kitchen_ingredients_plus.sql` (aprovecho, dónde lo compro, precio opcional, conteo) + prueba `kitchen_yield.sql`. **3.2** `packages/core/src/kitchen-yield.ts`. **3.3** owner-api: ingredientes con `yieldPct`/`buyAt`/precio null, `POST /kitchen/stock/count`, `POST /kitchen/purchases/batch`, veredicto «falta el precio de X». Commit `c3c4672`.
+- **3.4** Con el «sí» de Arin: migración aplicada con `ops/apply-migrations.mjs` (era la única pendiente); `kitchen_yield` y las anteriores (`inventory`, `web`, `summary`, `sample`) en verde sobre la base real (0 fallos). owner-api desplegado (`caee174b`); sin sesión responde 403 como antes.
+- Verificado: `pnpm test` 3226 verdes, typecheck, lint, knip y check:migrations en verde; format:check solo avisa de 6 documentos antiguos.
+- Docker: no tengo permiso para verlo; no sé si ky-pg corre (no lo arranqué yo).
 
 ## 2026-12-13 — Mejora del panel, Paso 2: servidor más rápido y páginas guardadas (desplegado)
 
