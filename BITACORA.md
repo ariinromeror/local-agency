@@ -12,16 +12,26 @@ Pendiente de Arin: decidir si `URLS.md` se guarda en el repo (lleva el correo de
 
 **Decisión (3), Arin 2026-12-14: ACEPTAR.** El token se valida sin preguntar a Auth (`verifyLocally`): un usuario dado de baja sigue entrando hasta 1 h (solo si sigue siendo miembro). Se deja así.
 
-**Menores (después):** reintento del JWKS sin freno, `listReservationDays` con límite 1000 de PostgREST, teléfono con +34 no coincide, `sw.js` no limpia versiones viejas, compra con cantidad mínima puede dar 500 en vez de 400.
+**Menores: ARREGLADOS (2026-12-14) en la rama `arreglos-menores`, sin desplegar ni fusionar.** Falta que Arin diga si se despliega y se fusiona a `main`.
 
-**Prompt para la ventana nueva (Sonnet, esfuerzo medio):**
+**Prompt para la ventana nueva:**
 
 ```
-Lee BITACORA.md (sección CONTINUAR AQUÍ). Crea una rama nueva desde main y arregla los «Menores» de la lista, uno a uno con prueba primero (skill test-driven-development). No despliegues ni fusiones: al terminar dime qué cambió y pregúntame. Entrada en BITACORA.md al terminar.
+Lee BITACORA.md (sección CONTINUAR AQUÍ). La rama `arreglos-menores` está lista. Si Arin dice que sí: despliega owner-api y panel (deploy), comprueba que responden, fusiona a `main` con avance rápido, sube a GitHub y confirma que la CI queda en verde. Entrada en BITACORA.md al terminar.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
 > **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO), 7 Reservas (HECHO), 8 cierre (HECHO: desplegado, probado por Arin, revisión final y arreglos desplegados). Fusionado a `main`.
+
+## 2026-12-14 — Arreglo de los 5 «Menores» (rama `arreglos-menores`)
+
+Cada uno con prueba primero (falló antes, pasa después):
+- **JWKS sin freno:** si las claves públicas no respondían, cada petición esperaba hasta 5 s y volvía a pedirlas. Ahora se pide como mucho 1 vez por minuto, también cuando falla (`auth.ts`).
+- **Días de reservas con más de 1000:** PostgREST corta en 1000 filas; ahora `listReservationDays` pide por páginas de 1000 hasta que una venga corta (`kitchen.ts`).
+- **Teléfono con +34:** «600112233» y «+34 600112233» ahora son el mismo (coincide si uno termina en el otro, mínimo 6 dígitos) (`kitchen.ts`).
+- **`sw.js` y archivos viejos:** la caché guarda como mucho 150 archivos `/_astro/`; al pasar, salen los más antiguos. Las páginas no se tocan.
+- **Compra con cantidad mínima:** total ÷ cantidad por encima de 100 000 000 (tope de la base) daba 500; ahora es 400 en «Compré» y «Ya compré» (`kitchen-schema.ts`).
+- **Verificación:** `pnpm test` 3289 OK, typecheck, eslint, prettier y knip sin errores. No se desplegó ni se fusionó. `URLS.md` sigue fuera.
 
 ## 2026-12-14 — Fusión a main
 

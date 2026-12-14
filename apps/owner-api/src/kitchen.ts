@@ -837,6 +837,7 @@ export async function listReservations(
 }
 
 const MAX_RANGE_DAYS = 62;
+const DAYS_PAGE = 1000;
 
 function dayNumber(day: string): number {
   return Date.parse(`${day}T00:00:00Z`) / 86_400_000;
@@ -856,14 +857,22 @@ export async function listReservationDays(
 }> {
   const span = dayNumber(to) - dayNumber(from) + 1;
   if (span < 1 || span > MAX_RANGE_DAYS) throw new ApiError("invalid_day", 400);
-  const res = await supabaseFetch(
-    fetchImpl,
-    env,
-    `${table("kitchen_reservations", ctx)}&day=gte.${from}&day=lte.${to}` +
-      `&status=neq.cancelada&select=day,people,status&order=day.asc&limit=5000`,
-  );
+  // PostgREST corta cada respuesta en 1000 filas: se pide por páginas hasta que una venga corta.
+  const found: unknown[] = [];
+  for (let offset = 0; ; offset += DAYS_PAGE) {
+    const res = await supabaseFetch(
+      fetchImpl,
+      env,
+      `${table("kitchen_reservations", ctx)}&day=gte.${from}&day=lte.${to}` +
+        `&status=neq.cancelada&select=day,people,status&order=day.asc,id.asc` +
+        `&limit=${DAYS_PAGE}&offset=${offset}`,
+    );
+    const page = await rows(res, "kitchen_reservations");
+    found.push(...page);
+    if (page.length < DAYS_PAGE) break;
+  }
   const byDay = new Map<string, { reservations: number; people: number }>();
-  for (const raw of await rows(res, "kitchen_reservations")) {
+  for (const raw of found) {
     const row = asRecord(raw);
     if (!row) throw new Error("kitchen: bad reservation");
     if (row["status"] === "cancelada") continue;
@@ -899,7 +908,12 @@ export async function findGuestName(
   for (const raw of await rows(res, "kitchen_reservations")) {
     const row = asRecord(raw);
     if (!row) throw new Error("kitchen: bad reservation");
-    if (text(row["phone"], "phone").replace(/\D/g, "") === digits) {
+    const saved = text(row["phone"], "phone").replace(/\D/g, "");
+    // Con o sin prefijo de país («+34 600…» y «600…») es el mismo teléfono.
+    if (
+      saved.length >= 6 &&
+      (saved.endsWith(digits) || digits.endsWith(saved))
+    ) {
       return { name: text(row["name"], "name") };
     }
   }

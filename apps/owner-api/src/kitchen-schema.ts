@@ -258,13 +258,21 @@ function uuidField(v: unknown, field: string): string {
   return v.toLowerCase();
 }
 
+/** El precio por unidad (total ÷ cantidad) no puede pasar del tope de la base: si no, sería un 500. */
+function unitPriceOk(totalMinor: number, qty: number, field: string): void {
+  if (Math.round(totalMinor / qty) > MAX_PRICE_MINOR) bad(field);
+}
+
 /** «Compré»: qué ingrediente, cuánto y cuánto pagué en total. */
 export function parsePurchaseInput(raw: unknown): PurchaseInput {
   const o = object(raw);
+  const qty = quantity(o["quantity"], "quantity");
+  const totalMinor = intIn(o["totalMinor"], 0, MAX_AMOUNT_MINOR, "totalMinor");
+  unitPriceOk(totalMinor, qty, "totalMinor");
   return {
     ingredientId: uuidField(o["ingredientId"], "ingredientId"),
-    quantity: quantity(o["quantity"], "quantity"),
-    totalMinor: intIn(o["totalMinor"], 0, MAX_AMOUNT_MINOR, "totalMinor"),
+    quantity: qty,
+    totalMinor,
   };
 }
 
@@ -333,13 +341,16 @@ export function parsePurchasesInput(raw: unknown): PurchasesInput {
     items: list.map((entry) => {
       if (entry === null || typeof entry !== "object") bad("items");
       const e = entry as Record<string, unknown>;
+      const qty = quantity(e["quantity"], "items");
+      const totalMinor =
+        e["totalMinor"] === null
+          ? null
+          : intIn(e["totalMinor"], 0, MAX_AMOUNT_MINOR, "items");
+      if (totalMinor !== null) unitPriceOk(totalMinor, qty, "items");
       return {
         ingredientId: uuidField(e["ingredientId"], "items"),
-        quantity: quantity(e["quantity"], "items"),
-        totalMinor:
-          e["totalMinor"] === null
-            ? null
-            : intIn(e["totalMinor"], 0, MAX_AMOUNT_MINOR, "items"),
+        quantity: qty,
+        totalMinor,
       };
     }),
   };

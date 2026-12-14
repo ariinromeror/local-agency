@@ -55,6 +55,8 @@ function loadSw(
         put: async (r: { url: string }, res: unknown) => {
           m.set(r.url, res);
         },
+        keys: async () => [...m.keys()].map((url) => ({ url })),
+        delete: async (r: { url: string }) => m.delete(r.url),
       };
     },
     keys: async () => [...stores.keys()],
@@ -333,6 +335,26 @@ describe("sw.js", () => {
       const { res } = await ask(sw, url);
       expect(res?.body).toBe("nuevo:" + url);
       expect(sw.stores.get("panel-pages-v1")?.has(url)).toBe(true);
+    });
+
+    it("los archivos /_astro/ de versiones viejas no se acumulan: pasado el tope, salen los más antiguos", async () => {
+      const old = Array.from(
+        { length: 150 },
+        (_, i) => `${ORIGIN}/_astro/viejo${i}.js`,
+      );
+      const page = ORIGIN + "/platos";
+      const fresh = ORIGIN + "/_astro/nuevo.js";
+      const sw = loadSw({
+        existingCaches: { "panel-pages-v1": [page, ...old] },
+        network: { [fresh]: {} },
+      });
+      await ask(sw, fresh);
+      const kept = [...sw.stores.get("panel-pages-v1")!.keys()];
+      expect(kept.filter((u) => u.includes("/_astro/"))).toHaveLength(150);
+      expect(kept).toContain(fresh);
+      expect(kept).not.toContain(old[0]);
+      expect(kept).toContain(old[1]);
+      expect(kept).toContain(page);
     });
 
     it("una página del panel se sirve de la caché y se renueva por detrás", async () => {

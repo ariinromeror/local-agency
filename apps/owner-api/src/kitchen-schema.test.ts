@@ -384,6 +384,43 @@ describe("parsePurchaseInput", () => {
   });
 });
 
+describe("compra: precio por unidad demasiado alto", () => {
+  it("cantidad mínima con un total enorme es 400 (no 500 en la base)", () => {
+    expect(
+      rejection(() =>
+        parsePurchaseInput({
+          ingredientId: I1,
+          quantity: 0.001,
+          totalMinor: 1_000_000,
+        }),
+      ).status,
+    ).toBe(400);
+    expect(
+      rejection(() =>
+        parsePurchasesInput({
+          items: [{ ingredientId: I1, quantity: 0.001, totalMinor: 1_000_000 }],
+        }),
+      ).status,
+    ).toBe(400);
+  });
+  it("el límite exacto pasa (precio por unidad de 100 000 000)", () => {
+    expect(
+      parsePurchaseInput({
+        ingredientId: I1,
+        quantity: 0.01,
+        totalMinor: 1_000_000,
+      }).quantity,
+    ).toBe(0.01);
+  });
+  it("un total sin poner no se comprueba", () => {
+    expect(
+      parsePurchasesInput({
+        items: [{ ingredientId: I1, quantity: 0.001, totalMinor: null }],
+      }).items,
+    ).toHaveLength(1);
+  });
+});
+
 describe("parseSaleInput", () => {
   it("qty defaults to 1", () => {
     expect(parseSaleInput({ dishId: I1 })).toEqual({ dishId: I1, qty: 1 });

@@ -214,7 +214,8 @@ export function createAuth(deps: Deps = {}): {
     const missing =
       fresh && kid !== undefined && !jwks!.keys.some((k) => k.kid === kid);
     if (fresh && !missing) return jwks!.keys;
-    if (missing && t - lastReload < JWKS_RELOAD_MIN_MS) return jwks!.keys;
+    // Sin freno, un JWKS caído se pediría (con 5 s de espera) en cada petición.
+    if (t - lastReload < JWKS_RELOAD_MIN_MS) return jwks?.keys ?? [];
     lastReload = t;
     try {
       const base = (env.SUPABASE_URL ?? "").trim().replace(/\/+$/, "");

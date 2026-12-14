@@ -461,6 +461,27 @@ describe("createAuth.resolve — sesión comprobada en local (JWKS)", () => {
     expect(calls.some((c) => c.url.endsWith("/auth/v1/user"))).toBe(false);
   });
 
+  it("si el JWKS no responde, no se vuelve a pedir en cada petición (1 vez por minuto)", async () => {
+    const k = await newKey("k1");
+    const fetchImpl = fakeFetch((call: FakeCall) => {
+      if (call.url === JWKS_URL) return jsonResponse({}, 500);
+      if (call.url.endsWith("/auth/v1/user")) return jsonResponse(USER);
+      if (call.url.endsWith("/rest/v1/rpc/owner_memberships")) {
+        return jsonResponse([ROW]);
+      }
+      return jsonResponse(true);
+    });
+    let t = NOW_MS;
+    const auth = createAuth({ fetchImpl: fetchImpl.fetchImpl, now: () => t });
+    await auth.resolve(req(await sign(k, "k1", claims())), env);
+    await auth.resolve(req(await sign(k, "k1", claims({ jti: "a" }))), env);
+    await auth.resolve(req(await sign(k, "k1", claims({ jti: "b" }))), env);
+    expect(fetchImpl.calls.filter((c) => c.url === JWKS_URL)).toHaveLength(1);
+    t += 61_000;
+    await auth.resolve(req(await sign(k, "k1", claims({ jti: "c" }))), env);
+    expect(fetchImpl.calls.filter((c) => c.url === JWKS_URL)).toHaveLength(2);
+  });
+
   it("un token que no es JWT sigue pasando por /auth/v1/user", async () => {
     const { fetchImpl, calls } = supabase();
     await createAuth({ fetchImpl }).resolve(req(), env);

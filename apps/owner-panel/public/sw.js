@@ -30,13 +30,32 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/** Tope de archivos /_astro/ guardados: cada versión nueva trae otros nombres y los viejos no se usan más. */
+const MAX_ASSETS = 150;
+
+/** Si hay más archivos /_astro/ que el tope, borra los más antiguos (la caché los lista por orden de entrada). */
+function trimAssets(cache) {
+  return cache.keys().then((requests) => {
+    const assets = requests.filter(
+      (r) => new URL(r.url).pathname.indexOf("/_astro/") === 0,
+    );
+    return Promise.all(
+      assets
+        .slice(0, Math.max(0, assets.length - MAX_ASSETS))
+        .map((r) => cache.delete(r)),
+    );
+  });
+}
+
 /** Solo guarda lo que salió bien y sin reenvío (una página con reenvío no se puede servir de la caché). */
 function remember(request, response) {
   if (!response || !response.ok || response.redirected)
     return Promise.resolve();
   return self.caches
     .open(PAGES_CACHE)
-    .then((cache) => cache.put(request, response.clone()))
+    .then((cache) =>
+      cache.put(request, response.clone()).then(() => trimAssets(cache)),
+    )
     .catch(() => {});
 }
 

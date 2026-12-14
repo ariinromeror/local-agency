@@ -746,6 +746,39 @@ describe("kitchen routes", () => {
       expect(url).toContain("status=neq.cancelada");
     });
 
+    it("days: con más de 1000 reservas pide por páginas y las suma todas", async () => {
+      const page = (n: number, day: string) =>
+        Array.from({ length: n }, () => ({
+          day,
+          people: 2,
+          status: "confirmada",
+        }));
+      const { fetchImpl, calls } = fakeFetch((call) =>
+        jsonResponse(
+          call.url.includes("offset=1000")
+            ? page(5, "2026-12-15")
+            : page(1000, "2026-12-14"),
+        ),
+      );
+      const res = await createHandler({
+        auth: auth(CTX),
+        fetchImpl,
+        now: () => Date.UTC(2026, 11, 14, 12),
+      })(
+        req("GET", "/kitchen/reservations/days?from=2026-12-14&to=2026-12-20"),
+        env,
+      );
+      expect(await res.json()).toEqual({
+        today: expect.any(String),
+        days: [
+          { day: "2026-12-14", reservations: 1000, people: 2000 },
+          { day: "2026-12-15", reservations: 5, people: 10 },
+        ],
+      });
+      expect(calls).toHaveLength(2);
+      expect(calls.every((c) => c.url.includes("limit=1000"))).toBe(true);
+    });
+
     it("days: rango de 63 días, fechas mal o al revés son 400 sin tocar la base", async () => {
       const { fetchImpl, calls } = reservationDb();
       const handle = createHandler({ auth: auth(CTX), fetchImpl });
@@ -796,6 +829,21 @@ describe("kitchen routes", () => {
         env,
       );
       expect(await none.json()).toEqual({ name: null });
+    });
+
+    it("guest: «600 11 22 33» encuentra «+34 600112233» guardado, y al revés", async () => {
+      const stored = (phone: string) =>
+        fakeFetch(() => jsonResponse([{ name: "Ana López", phone }])).fetchImpl;
+      for (const [saved, typed] of [
+        ["34600112233", "600112233"],
+        ["600112233", "%2B34%20600112233"],
+      ] as const) {
+        const res = await createHandler({
+          auth: auth(CTX),
+          fetchImpl: stored(saved),
+        })(req("GET", `/kitchen/reservations/guest?phone=${typed}`), env);
+        expect(await res.json()).toEqual({ name: "Ana López" });
+      }
     });
 
     it("guest: teléfono corto o ausente no consulta y devuelve name null", async () => {
