@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { dishVerdict } from "@local-saas-engine/core/kitchen-verdict";
-import { dishRows, lowMarginText, verdictLine } from "./platos-view";
+import {
+  dishRows,
+  lowMarginText,
+  sortDishRows,
+  verdictLine,
+} from "./platos-view";
 import type { Dish, Verdicts } from "./platos-data";
 import type { Ingredient } from "./ingredientes-data";
 
@@ -82,6 +87,34 @@ describe("dishRows", () => {
   it("sin veredicto del servidor se calcula en el momento", () => {
     const only = dishRows([dish("Nuevo", 500, "t")], null, ingredients);
     expect(only[0]).toMatchObject({ light: "verde", costMinor: 200 });
+  });
+});
+
+describe("sortDishRows", () => {
+  const rows = dishRows(dishes, verdicts, ingredients);
+  it("por nombre, de la A a la Z y al revés", () => {
+    expect(sortDishRows(rows, "name", 1).map((r) => r.id)).toEqual([
+      "Ensalada",
+      "Hamburguesa",
+      "Revuelto",
+      "Tortilla",
+    ]);
+    expect(sortDishRows(rows, "name", -1)[0]!.id).toBe("Tortilla");
+  });
+  it("por ganancia: menos primero; sin cálculo delante", () => {
+    expect(sortDishRows(rows, "profit", 1).map((r) => r.id)).toEqual([
+      "Revuelto",
+      "Hamburguesa",
+      "Ensalada",
+      "Tortilla",
+    ]);
+  });
+  it("por porcentaje", () => {
+    expect(sortDishRows(rows, "percent", -1)[0]!.id).toBe("Tortilla");
+  });
+  it("no cambia la lista original", () => {
+    sortDishRows(rows, "name", 1);
+    expect(rows[0]!.id).toBe("Hamburguesa");
   });
 });
 

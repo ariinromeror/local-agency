@@ -84,6 +84,23 @@ export function dishRows(
   );
 }
 
+export type SortKey = "name" | "profit" | "percent";
+
+/** Ordena al tocar una cabecera (1 = de menos a más, -1 = al revés). Las filas sin cálculo van delante. */
+export function sortDishRows(
+  rows: DishRow[],
+  key: SortKey,
+  dir: 1 | -1,
+): DishRow[] {
+  const value = (r: DishRow): number =>
+    (key === "profit" ? r.profitMinor : r.percent) ?? -Infinity;
+  return [...rows].sort((a, b) =>
+    key === "name"
+      ? dir * a.name.localeCompare(b.name, "es")
+      : dir * (value(a) - value(b)) || a.name.localeCompare(b.name, "es"),
+  );
+}
+
 /** «1 plato deja poca ganancia» / «3 platos dejan poca ganancia»; null si ninguno. */
 export function lowMarginText(rows: DishRow[]): string | null {
   const n = rows.filter((r) => r.light !== "verde").length;

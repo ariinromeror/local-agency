@@ -28,57 +28,24 @@ const close = "inline-flex size-11 shrink-0 items-center justify-center rounded-
         <h2 id="pl-dish-h" class="t-heading">Mis platos</h2>
         <button id="pl-dish-new" type="button" class="btn btn-primary">Nuevo plato</button>
       </div>
-      <p id="pl-dish-empty" hidden class="t-secondary">Aún no tienes platos. Primero agrega tus ingredientes y luego crea el plato.</p>
-      <ul id="pl-dish-list" class="list-frame"></ul>
+      <p id="pl-low" hidden class="band band-warn" role="status"></p>
+      <p id="pl-dish-empty" hidden class="t-secondary">Aún no tienes platos. Pulsa «Nuevo plato» y escribe sus ingredientes.</p>
+      <div id="pl-table-wrap" class="pl-wrap">
+        <table class="pl-table">
+          <thead>
+            <tr>
+              <th scope="col"><button type="button" data-sort="name" class="pl-sort">Plato</button></th>
+              <th scope="col" class="pl-wide num">Cuesta</th>
+              <th scope="col" class="pl-wide num">Vendes a</th>
+              <th scope="col" class="num"><button type="button" data-sort="profit" class="pl-sort">Gano</button></th>
+              <th scope="col" class="num"><button type="button" data-sort="percent" class="pl-sort">%</button></th>
+            </tr>
+          </thead>
+          <tbody id="pl-dish-list"></tbody>
+        </table>
+      </div>
     </section>
-
-    <details class="flex flex-col gap-3">
-      <summary id="pl-ing-h" class="t-heading min-h-11 cursor-pointer">Mis ingredientes</summary>
-      <div class="mt-3 flex flex-col gap-3">
-        <div><button id="pl-ing-new" type="button" class="btn btn-primary">Nuevo ingrediente</button></div>
-        <p id="pl-ing-empty" hidden class="t-secondary">Aún no tienes ingredientes. Agrega el primero: nombre, unidad y precio.</p>
-        <ul id="pl-ing-list" class="list-frame"></ul>
-      </div>
-    </details>
   </div>
-
-  <!-- Ingrediente -->
-  <dialog id="pl-ing-dialog" class={dialog}>
-    <form id="pl-ing-form" novalidate class="flex flex-col">
-      <header class={head}>
-        <h2 id="pl-ing-title" class="t-heading">Nuevo ingrediente</h2>
-        <button id="pl-ing-close" type="button" aria-label="Cerrar sin guardar" class={close}>✕</button>
-      </header>
-      <div class="flex flex-col gap-4 px-4 py-5">
-        <div><label for="pl-ing-name" class="label">Nombre</label><input id="pl-ing-name" class="field" maxlength="80" autocomplete="off" /></div>
-        <div>
-          <label for="pl-ing-unit" class="label">Se compra por</label>
-          <select id="pl-ing-unit" class="field">
-            <option value="kg">Kilo (kg)</option>
-            <option value="l">Litro (l)</option>
-            <option value="ud">Unidad (ud)</option>
-          </select>
-        </div>
-        <div>
-          <label for="pl-ing-price" class="label">Precio por esa unidad</label>
-          <input id="pl-ing-price" class="field num" inputmode="decimal" autocomplete="off" />
-        </div>
-        <div id="pl-ing-confirm" hidden class="band band-danger flex flex-col gap-3">
-          <p class="font-semibold">¿Borrar este ingrediente?</p>
-          <div class="flex flex-wrap gap-2">
-            <button id="pl-ing-confirm-yes" type="button" class="btn border-[var(--color-danger)] bg-[var(--color-danger)] text-white">Borrar</button>
-            <button id="pl-ing-confirm-no" type="button" class="btn">Cancelar</button>
-          </div>
-        </div>
-        <p id="pl-ing-error" hidden role="alert" class="band band-danger"></p>
-      </div>
-      <footer class="flex flex-wrap gap-3 border-t border-[var(--color-line)] bg-[var(--color-panel)] px-4 py-3">
-        <button id="pl-ing-save" type="submit" class="btn btn-primary">Guardar</button>
-        <button id="pl-ing-cancel" type="button" class="btn">Cancelar</button>
-        <button id="pl-ing-delete" type="button" hidden class="btn btn-danger ml-auto">Borrar</button>
-      </footer>
-    </form>
-  </dialog>
 
   <!-- Plato -->
   <dialog id="pl-dish-dialog" class={dialog}>
@@ -93,9 +60,9 @@ const close = "inline-flex size-11 shrink-0 items-center justify-center rounded-
         <label class="flex items-center gap-3"><input id="pl-dish-web" type="checkbox" class="h-5 w-5" checked /><span>Se ve en la web</span></label>
         <div class="flex flex-col gap-2">
           <p class="label">Ingredientes del plato</p>
-          <p id="pl-dish-noing" hidden class="hint">Primero agrega ingredientes arriba.</p>
+          <p class="hint">Escribe el nombre y la cantidad, por ejemplo «200 g». Si no existe, lo creas ahí mismo.</p>
           <ul id="pl-dish-lines" class="flex flex-col gap-3"></ul>
-          <div><button id="pl-dish-add-line" type="button" class="btn">Agregar ingrediente</button></div>
+          <div><button id="pl-dish-add-line" type="button" class="btn">Agregar otro ingrediente</button></div>
         </div>
         <dl class="card grid grid-cols-3 gap-2 text-center" aria-live="polite">
           <div><dt class="t-meta">Cuesta</dt><dd id="pl-dish-cost" class="num font-semibold"></dd></div>
@@ -119,6 +86,20 @@ const close = "inline-flex size-11 shrink-0 items-center justify-center rounded-
     </form>
   </dialog>
 </PanelLayout>
+
+<style is:global>
+  .pl-wrap { overflow-x: auto; border: 1px solid var(--color-line); border-radius: 0.75rem; background: var(--color-panel); }
+  .pl-table { width: 100%; border-collapse: collapse; }
+  .pl-table th, .pl-table td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+  .pl-table th.num, .pl-table td.num { text-align: right; white-space: nowrap; }
+  .pl-table tbody tr { cursor: pointer; }
+  .pl-table tbody tr:hover { background: var(--color-paper); }
+  .pl-sort { min-height: 2.75rem; font-weight: 600; }
+  .pl-wide { display: none; }
+  @media (min-width: 768px) { .pl-wide { display: table-cell; } }
+  .pl-sugg { border: 1px solid var(--color-line); border-radius: 0.5rem; background: var(--color-panel); }
+  .pl-sugg button { display: block; width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; text-align: left; }
+</style>
 
 <script>
   import { initPlatos } from "../lib/platos-app";
