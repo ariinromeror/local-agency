@@ -7,6 +7,7 @@ import {
   updateProduct,
 } from "./catalog.js";
 import { isSkuShape, parseProductInput } from "./catalog-schema.js";
+import { isDay } from "@local-saas-engine/core/local-day";
 import { ApiError, errorResponse, json, readBody } from "./http.js";
 import { confirmOrder, listOrders, parseOrderFilters } from "./orders.js";
 import { getSales, parseSalesRange } from "./sales.js";
@@ -35,6 +36,8 @@ import {
   listDishes,
   listExpenses,
   listIngredients,
+  findGuestName,
+  listReservationDays,
   listReservations,
   listVerdicts,
   saveKitchenSettings,
@@ -438,6 +441,39 @@ const ROUTES: Record<string, Route> = {
         env,
         owner,
         dayParam(request, owner, now),
+        fetchImpl,
+      ),
+      200,
+    ),
+  "GET /kitchen/reservations/days": async ({
+    request,
+    env,
+    owner,
+    fetchImpl,
+    now,
+  }) => {
+    const q = new URL(request.url).searchParams;
+    const from = q.get("from");
+    const to = q.get("to");
+    if (from === null || to === null || !isDay(from) || !isDay(to)) {
+      throw new ApiError("invalid_day", 400);
+    }
+    return json(
+      await listReservationDays(env, owner, from, to, now(), fetchImpl),
+      200,
+    );
+  },
+  "GET /kitchen/reservations/guest": async ({
+    request,
+    env,
+    owner,
+    fetchImpl,
+  }) =>
+    json(
+      await findGuestName(
+        env,
+        owner,
+        new URL(request.url).searchParams.get("phone") ?? "",
         fetchImpl,
       ),
       200,

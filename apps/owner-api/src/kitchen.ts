@@ -836,6 +836,76 @@ export async function listReservations(
   };
 }
 
+const MAX_RANGE_DAYS = 62;
+
+function dayNumber(day: string): number {
+  return Date.parse(`${day}T00:00:00Z`) / 86_400_000;
+}
+
+/** Días con reservas entre `from` y `to` (máx. 62 días), sin canceladas, y el «hoy» del negocio. */
+export async function listReservationDays(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  from: string,
+  to: string,
+  now: number,
+  fetchImpl: typeof fetch,
+): Promise<{
+  today: string;
+  days: { day: string; reservations: number; people: number }[];
+}> {
+  const span = dayNumber(to) - dayNumber(from) + 1;
+  if (span < 1 || span > MAX_RANGE_DAYS) throw new ApiError("invalid_day", 400);
+  const res = await supabaseFetch(
+    fetchImpl,
+    env,
+    `${table("kitchen_reservations", ctx)}&day=gte.${from}&day=lte.${to}` +
+      `&status=neq.cancelada&select=day,people,status&order=day.asc&limit=5000`,
+  );
+  const byDay = new Map<string, { reservations: number; people: number }>();
+  for (const raw of await rows(res, "kitchen_reservations")) {
+    const row = asRecord(raw);
+    if (!row) throw new Error("kitchen: bad reservation");
+    if (row["status"] === "cancelada") continue;
+    const day = text(row["day"], "day");
+    const entry = byDay.get(day) ?? { reservations: 0, people: 0 };
+    entry.reservations += 1;
+    entry.people += int(row["people"], "people");
+    byDay.set(day, entry);
+  }
+  return {
+    today: dayInZone(now, requireTimezone(ctx)),
+    days: [...byDay.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([day, v]) => ({ day, ...v })),
+  };
+}
+
+/** Nombre de la reserva más reciente con ese teléfono (solo se comparan los dígitos). */
+export async function findGuestName(
+  env: OwnerApiEnv,
+  ctx: OwnerContext,
+  phone: string,
+  fetchImpl: typeof fetch,
+): Promise<{ name: string | null }> {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 6) return { name: null };
+  const res = await supabaseFetch(
+    fetchImpl,
+    env,
+    `${table("kitchen_reservations", ctx)}&select=name,phone` +
+      `&order=created_at.desc&limit=${LIST_LIMIT}`,
+  );
+  for (const raw of await rows(res, "kitchen_reservations")) {
+    const row = asRecord(raw);
+    if (!row) throw new Error("kitchen: bad reservation");
+    if (text(row["phone"], "phone").replace(/\D/g, "") === digits) {
+      return { name: text(row["name"], "name") };
+    }
+  }
+  return { name: null };
+}
+
 /** Crea (id null) o edita una reserva del panel. */
 export async function saveReservation(
   env: OwnerApiEnv,

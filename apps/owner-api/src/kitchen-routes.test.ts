@@ -714,6 +714,103 @@ describe("kitchen routes", () => {
       expect(calls[0]!.url).toContain("day=eq.2027-01-01");
     });
 
+    it("days: suma reservas y personas por día, sin canceladas, con hoy del negocio", async () => {
+      const { fetchImpl, calls } = fakeFetch(() =>
+        jsonResponse([
+          { day: "2026-12-14", people: 4, status: "confirmada" },
+          { day: "2026-12-14", people: 2, status: "llego" },
+          { day: "2026-12-14", people: 9, status: "cancelada" },
+          { day: "2026-12-16", people: 6, status: "pendiente" },
+        ]),
+      );
+      const res = await createHandler({
+        auth: auth({ ...CTX, timezone: "Europe/Madrid" }),
+        fetchImpl,
+        now: () => Date.UTC(2026, 11, 31, 23, 30),
+      })(
+        req("GET", "/kitchen/reservations/days?from=2026-12-14&to=2026-12-20"),
+        env,
+      );
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        today: "2027-01-01",
+        days: [
+          { day: "2026-12-14", reservations: 2, people: 6 },
+          { day: "2026-12-16", reservations: 1, people: 6 },
+        ],
+      });
+      const url = calls[0]!.url;
+      expect(url).toContain(`tenant_id=eq.${CTX.tenantId}`);
+      expect(url).toContain("day=gte.2026-12-14");
+      expect(url).toContain("day=lte.2026-12-20");
+      expect(url).toContain("status=neq.cancelada");
+    });
+
+    it("days: rango de 63 días, fechas mal o al revés son 400 sin tocar la base", async () => {
+      const { fetchImpl, calls } = reservationDb();
+      const handle = createHandler({ auth: auth(CTX), fetchImpl });
+      for (const q of [
+        "from=2026-01-01&to=2026-03-04",
+        "from=ayer&to=2026-03-04",
+        "from=2026-03-04&to=2026-03-01",
+        "from=2026-03-01",
+      ]) {
+        const res = await handle(
+          req("GET", `/kitchen/reservations/days?${q}`),
+          env,
+        );
+        expect(res.status).toBe(400);
+      }
+      expect(calls).toHaveLength(0);
+      const ok = await createHandler({
+        auth: auth(CTX),
+        fetchImpl: fakeFetch(() => jsonResponse([])).fetchImpl,
+      })(
+        req("GET", "/kitchen/reservations/days?from=2026-01-01&to=2026-03-03"),
+        env,
+      );
+      expect(ok.status).toBe(200);
+    });
+
+    it("guest: «+34 600 11 22 33» encuentra «34600112233» y devuelve el nombre más reciente", async () => {
+      const { fetchImpl, calls } = fakeFetch(() =>
+        jsonResponse([
+          { name: "Marta", phone: "600999999" },
+          { name: "Ana López", phone: "34600112233" },
+          { name: "Ana vieja", phone: "34600112233" },
+        ]),
+      );
+      const handle = createHandler({ auth: auth(CTX), fetchImpl });
+      const res = await handle(
+        req(
+          "GET",
+          "/kitchen/reservations/guest?phone=%2B34%20600%2011%2022%2033",
+        ),
+        env,
+      );
+      expect(await res.json()).toEqual({ name: "Ana López" });
+      expect(calls[0]!.url).toContain(`tenant_id=eq.${CTX.tenantId}`);
+      expect(calls[0]!.url).toContain("order=created_at.desc");
+      const none = await handle(
+        req("GET", "/kitchen/reservations/guest?phone=611000000"),
+        env,
+      );
+      expect(await none.json()).toEqual({ name: null });
+    });
+
+    it("guest: teléfono corto o ausente no consulta y devuelve name null", async () => {
+      const { fetchImpl, calls } = reservationDb();
+      const handle = createHandler({ auth: auth(CTX), fetchImpl });
+      for (const q of ["", "?phone=12"]) {
+        const res = await handle(
+          req("GET", `/kitchen/reservations/guest${q}`),
+          env,
+        );
+        expect(await res.json()).toEqual({ name: null });
+      }
+      expect(calls).toHaveLength(0);
+    });
+
     it("a bad id or day is 404 / 400 and never reaches the database", async () => {
       const { fetchImpl, calls } = reservationDb();
       const handle = createHandler({ auth: auth(CTX), fetchImpl });
