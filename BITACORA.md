@@ -6,17 +6,27 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Mejora del panel del dueño: Pasos 1 a 7 de 8 hechos (2026-12-14). Los Pasos 6 y 7 (Platos y Reservas) y los endpoints nuevos de reservas están commiteados pero SIN desplegar (lo desplegado llega hasta el Paso 5). Toca el Paso 8: cierre y prueba de Arin.**
+**Mejora del panel del dueño: Paso 8 casi cerrado (2026-12-14). Todo está DESPLEGADO (Pasos 1 a 7). Falta la prueba de Arin en su móvil y la revisión final de la rama.**
 Diseño: `docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md`. Plan: `docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md`.
+
+**Arin debe probar en su móvil (panel-negocios):** (1) abrir Ingredientes, Platos y Reservas; (2) crear un plato con «cebolla 200 g»; (3) en la lista de la compra marcar algo y tocar «Ya compré»; (4) reservar a 30 días. Y contarme qué falló o qué se ve raro.
 
 **Prompt para la ventana nueva (Sonnet, esfuerzo bajo):**
 
 ```
-Lee BITACORA.md (sección CONTINUAR AQUÍ) y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md, Paso 8. Los Pasos 6 y 7 (Platos y Reservas con semana/calendario/comida-cena; owner-api con /kitchen/reservations/days y /guest) están commiteados pero sin desplegar. Haz solo el Paso 8: (1) verificación global; (2) PREGÚNTAME antes de desplegar owner-api y panel (cd apps/owner-api && pnpm exec wrangler deploy; cd apps/owner-panel && pnpm run deploy:pages); no hay migración nueva en los pasos 6 y 7; (3) medición de velocidad antes/después en la bitácora; (4) revisión con vectorlab-ux-skills:ux-audit de Ingredientes, Platos y Reservas a 375 px y 1280 px; (5) dime qué probar en mi móvil (abrir pantallas, crear un plato con «cebolla 200 g», marcar la lista y «Ya compré», reservar a 30 días) y anota lo que diga; (6) revisión final con superpowers:requesting-code-review. Entrada en BITACORA.md al terminar.
+Lee BITACORA.md (sección CONTINUAR AQUÍ). Todo el panel está desplegado. Te cuento lo que vi al probar en mi móvil: <ESCRIBE AQUÍ QUÉ FUNCIONÓ Y QUÉ NO>. Haz solo esto: (1) anota mi resultado en la bitácora; (2) arregla lo que falló (con prueba que falle antes); (3) revisión final de la rama con superpowers:requesting-code-review; (4) dime si ya se puede cerrar la rama (pregúntame antes de fusionar a main). Entrada en BITACORA.md al terminar.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
-> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO, sin desplegar), 7 Reservas (HECHO, sin desplegar), 8 cierre y prueba de Arin.
+> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO), 7 Reservas (HECHO), 8 cierre (desplegado y medido; falta prueba de Arin y revisión final).
+
+## 2026-12-14 — Mejora del panel, Paso 8: despliegue y medición (falta prueba de Arin)
+
+- Verificación global: `pnpm test` 3280 verdes, typecheck y lint sin errores.
+- **Desplegado** con permiso de Arin: owner-api (versión `11bb3ec9`) y panel (`panel-negocios`, https://main.panel-negocios.pages.dev) con las 3 variables públicas tomadas de `.env.local`. Sin migración nueva.
+- **Velocidad (antes → ahora):** clic entre pantallas 0,8–1,6 s → páginas servidas en 0,19–0,27 s (`/platos` 0,27, `/reservas` 0,19, `/ingredientes` 0,19; owner-api sin sesión 0,19). Medido con curl sin sesión; no se midió el clic completo con datos.
+- **Revisión de diseño (ux-audit):** solo por código. Todos los campos tienen etiqueta visible, los botones de iconos tienen nombre accesible, las tablas se desplazan dentro de su marco (sin desbordar la página) y el formulario cierra con «Cerrar sin guardar». **No probado:** capturas a 375 y 1280 px (el panel pide código por correo), por eso color, tamaños y marcos quedan sin comprobar a la vista.
+- **Pendiente:** prueba de Arin en el móvil y revisión final con `requesting-code-review`.
 
 ## 2026-12-14 — Mejora del panel, Paso 7: Reservas con semana y calendario (hecho, sin desplegar)
 
