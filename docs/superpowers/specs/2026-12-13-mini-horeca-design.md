@@ -47,15 +47,15 @@ Cada fase debe terminar con una prueba que demuestre su conexión (ej. «cambio 
 
 ## Pantallas (el dueño toca poco)
 
-| Pantalla | Qué ve / hace |
-|---|---|
-| **Hoy** | Vendí, gané, reservas de hoy, qué comprar. Máximo 3 avisos. |
-| **Vender** | Platos en botones grandes. Un toque = un plato vendido; descuenta ingredientes. |
-| **Platos** | Semáforo 🟢🟡🔴, «ganas X por plato», precio sugerido. |
-| **Compras e inventario** | «Lo que tengo» y «qué comprar». «Compré» con precio actualiza costes. |
-| **Reservas** | Lista: nombre, teléfono, día, hora, personas, estado. Sin mesas. |
-| **Gastos** | Luz, agua, gas, nóminas, otros, por mes. |
-| **Resumen del mes** | Vendí, gané, gasté. |
+| Pantalla                 | Qué ve / hace                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| **Hoy**                  | Vendí, gané, reservas de hoy, qué comprar. Máximo 3 avisos.                     |
+| **Vender**               | Platos en botones grandes. Un toque = un plato vendido; descuenta ingredientes. |
+| **Platos**               | Semáforo 🟢🟡🔴, «ganas X por plato», precio sugerido.                          |
+| **Compras e inventario** | «Lo que tengo» y «qué comprar». «Compré» con precio actualiza costes.           |
+| **Reservas**             | Lista: nombre, teléfono, día, hora, personas, estado. Sin mesas.                |
+| **Gastos**               | Luz, agua, gas, nóminas, otros, por mes.                                        |
+| **Resumen del mes**      | Vendí, gané, gasté.                                                             |
 
 Boceto del semáforo:
 

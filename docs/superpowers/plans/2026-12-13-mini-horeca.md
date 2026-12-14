@@ -29,6 +29,7 @@
 ## Decisiones que el diseño dejó al constructor (fijadas aquí)
 
 **D1. Semáforo y precio sugerido** (función única `dishVerdict` en `packages/core/src/kitchen-verdict.ts`):
+
 - `costeIngredientes` = suma(cantidad × precio del ingrediente), redondeado a céntimos.
 - `reparto` = `ceil(gastosFijos / platosAlMes)`; si `platosAlMes` es 0 o null → `reparto = 0`.
 - `costeTotal = costeIngredientes + reparto`; `teDeja = precio − costeTotal`.
@@ -70,10 +71,12 @@
 ### Task 1.1: `dishVerdict` en core
 
 **Files:**
+
 - Create: `packages/core/src/kitchen-verdict.ts`, `packages/core/src/kitchen-verdict.test.ts`
 - Modify: `packages/core/package.json` (export `./kitchen-verdict`, igual que `./local-day`)
 
 **Interfaces:**
+
 - Produces:
   - `type Light = "verde" | "amarillo" | "rojo"`
   - `type Verdict = { light: Light; ingredientsMinor: number; shareMinor: number; leavesMinor: number; suggestedMinor: number | null }`
@@ -99,10 +102,12 @@
 ### Task 1.2: «Platos al mes» y datos del semáforo en la API
 
 **Files:**
+
 - Create: `supabase/migrations/20261214120000_kitchen_verdict.sql`, `supabase/tests/kitchen_verdict.sql`
 - Modify: `apps/owner-api/src/kitchen.ts`, `apps/owner-api/src/kitchen-schema.ts`, `apps/owner-api/src/index.ts`, `apps/owner-api/src/kitchen.test.ts`, `apps/owner-api/src/kitchen-routes.test.ts`
 
 **Interfaces:**
+
 - Consumes: Task 1.1.
 - Produces:
   - Tabla `kitchen_settings (tenant_id uuid pk → tenants, monthly_dishes_estimate integer null check (between 1 and 1000000), updated_at)`, RLS lectura miembro.
@@ -118,9 +123,11 @@
 ### Task 1.3: Pantalla Platos simplificada con semáforo
 
 **Files:**
+
 - Modify: `apps/owner-panel/src/pages/platos.astro`, `apps/owner-panel/src/lib/platos-app.ts`, `platos-data.ts`, `platos-view.ts`, `platos-view.test.ts`, `apps/owner-panel/src/lib/api.ts` (+ `api.test.ts`)
 
 **Interfaces:**
+
 - Consumes: `GET /kitchen/verdicts`, `GET|PUT /kitchen/settings`.
 - Produces: `verdictLine(v: Verdict, currency: string): { icon: "🟢"|"🟡"|"🔴"; text: string; hint: string | null }` en `platos-view.ts`.
 
@@ -164,6 +171,7 @@ Añadir un gasto = elegir tipo con 5 botones grandes con icono (Luz, Agua, Gas, 
 **Files:** Create `supabase/migrations/20261215120000_kitchen_reservations.sql`, `supabase/tests/kitchen_reservations.sql`.
 
 **Interfaces — Produces:**
+
 - Tabla `kitchen_reservations (id, tenant_id, name text 1..80, phone text 6..20, day date, time text check ~ '^([01]\d|2[0-3]):[0-5]\d$', people int 1..50, status text in ('pendiente','confirmada','llego','cancelada') default 'pendiente', note text ≤200 null, source text in ('panel','web') default 'panel', created_at, updated_at)`, índice `(tenant_id, day, time)`, RLS lectura miembro.
 - `save_kitchen_reservation(p_tenant, p_id uuid null, p_name, p_phone, p_day, p_time, p_people, p_note, p_source) returns jsonb` → `{status:'saved', id}` | `{status:'not_found'}`. Una reserva nueva desde el panel nace `confirmada`; desde la web, `pendiente`.
 - `set_kitchen_reservation_status(p_tenant, p_id, p_status) returns jsonb`.
@@ -206,6 +214,7 @@ Pantalla: arriba «‹ Hoy, sábado 14 ›» para cambiar de día; botón grande
 **Files:** Create `supabase/migrations/20261216120000_kitchen_inventory.sql`, `supabase/tests/kitchen_inventory.sql`.
 
 **Interfaces — Produces:**
+
 - `kitchen_ingredients` + columna `min_quantity numeric(12,3) null` («avísame cuando queden…»).
 - `kitchen_purchases (id, tenant_id, ingredient_id fk compuesta, quantity numeric(12,3) >0, remaining numeric(12,3) ≥0 ≤ quantity, total_minor int ≥0, bought_on date, created_at)`.
 - `kitchen_sales (id, tenant_id, dish_id uuid null on delete set null, dish_name text, qty int 1..100, unit_price_minor int, ingredients_cost_minor int, source text in ('panel','web'), order_id uuid null, shortage jsonb not null default '[]', sold_on date, created_at)`. Guarda nombre y precios del momento (Review Focus 5).
@@ -227,9 +236,10 @@ Pantalla: arriba «‹ Hoy, sábado 14 ›» para cambiar de día; botón grande
 
 ### Task 3.2: Rutas
 
-**Files:** Modify `kitchen-schema.ts`, `kitchen.ts`, `index.ts` (+ tests). 
+**Files:** Modify `kitchen-schema.ts`, `kitchen.ts`, `index.ts` (+ tests).
 
 **Interfaces — Produces:**
+
 - `POST /kitchen/purchases` `{ingredientId, quantity, totalMinor}` (día = hoy del negocio).
 - `GET /kitchen/stock` → `{ items: [{ ingredientId, name, unit, tracked, onHand, minQuantity, toBuy: boolean }] }`; `toBuy = tracked && (onHand <= (minQuantity ?? 0) || onHand < cantidad de una ración del plato que más lo usa)`.
 - `PUT /kitchen/ingredients/:id/min` `{minQuantity: number|null}`.
@@ -308,6 +318,7 @@ Pantalla: arriba «‹ Hoy, sábado 14 ›» para cambiar de día; botón grande
 **Files:** Create `supabase/migrations/20261218120000_kitchen_web.sql`, `supabase/tests/kitchen_web.sql`.
 
 **Interfaces — Produces:**
+
 - `kitchen_dishes` + `show_on_web boolean not null default true`.
 - Función interna `kitchen_sync_dish_to_catalog(p_tenant, p_dish)`: upsert/borra `catalog_items` con `sku 'plato-'||id`, categoría «Platos», `active = show_on_web and not agotado (D6)`; si `show_on_web` es false, borra el espejo.
 - Llamada desde `save_kitchen_dish`, borrar plato, `record_kitchen_purchase`, `sell_kitchen_dish`, `undo_kitchen_sale` (para cada plato que usa los ingredientes tocados). Migración de datos: crear el espejo de los platos que ya existen.

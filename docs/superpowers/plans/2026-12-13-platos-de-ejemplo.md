@@ -31,10 +31,12 @@
 ### Task 1: Función SQL `kitchen_seed_sample` + prueba
 
 **Files:**
+
 - Create: `supabase/migrations/20261220120000_kitchen_sample.sql`
 - Create: `supabase/tests/kitchen_sample.sql` (mismo estilo que `supabase/tests/owner_memberships_vertical.sql`: tabla temporal de resultados, `begin`/`rollback`)
 
 **Interfaces:**
+
 - Produces: `public.kitchen_seed_sample(p_tenant uuid) returns boolean` — `true` si cargó, `false` si el negocio ya tenía platos o ingredientes. `security definer`, `set search_path = public`, exige `auth.role() = 'service_role'` (copiar el patrón de `save_kitchen_dish` en `20261213120000_mi_cocina.sql`), `revoke` a public/anon/authenticated y `grant execute` a `service_role`.
 
 - [ ] **Step 1: Escribir la prueba SQL** `kitchen_sample.sql` con estas comprobaciones (ids `KS1`–`KS5`), usando `set local role service_role`/claims como hacen las pruebas de `mi_cocina.sql`:
@@ -54,10 +56,12 @@
 ### Task 2: agency-api llama a la función al crear un restaurante
 
 **Files:**
+
 - Modify: `apps/agency-api/src/tenants.ts` (`createTenant`, línea ~383)
 - Test: `apps/agency-api/src/tenants.test.ts`
 
 **Interfaces:**
+
 - Consumes: `kitchen_seed_sample(p_tenant uuid)` de la Tarea 1, vía `supabaseFetch(env, "/rest/v1/rpc/kitchen_seed_sample", { method: "POST", body: JSON.stringify({ p_tenant: row.id }) })` (mismo patrón que `tenant_entitlements`, línea ~129).
 - Produces: nada nuevo; `createTenant` sigue devolviendo `TenantListRow`.
 

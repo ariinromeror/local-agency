@@ -39,10 +39,12 @@
 ### Tarea 1.1: Lecturas guardadas en el móvil
 
 **Files:**
+
 - Create: `apps/owner-panel/src/lib/read-cache.ts`, `apps/owner-panel/src/lib/read-cache.test.ts`
 - Modify: `apps/owner-panel/src/lib/session.ts` (`signOut` borra la caché), `apps/owner-panel/src/lib/shell.ts` (`loadMe` usa la caché)
 
 **Interfaces:**
+
 - Produces: `cachedGet<T>(path: string, onData: (data: T, fresh: boolean) => void, deps?: CacheDeps): Promise<void>` — llama a `onData(guardado, false)` al momento si hay algo guardado y luego `onData(nuevo, true)`; si la red falla y había guardado, no lanza; si no había, lanza el error de `ownerFetch`. `clearReadCache(storage?: Storage): void`. Clave: `panel-cache:v1:<userId>:<path>` (userId = `session.user.id` de supabase-js, leído en local).
 
 - [ ] **Step 1: Pruebas** en `read-cache.test.ts` con `Storage` y `ownerFetch` falsos:
@@ -59,6 +61,7 @@
 ### Tarea 1.2: Pantallas al instante y datos a la vez que `/me`
 
 **Files:**
+
 - Modify: `load()` de `hoy-app.ts`, `vender-app.ts`, `platos-app.ts`, `compras-app.ts`, `reservas-app.ts`, `gastos-app.ts`, `resumen-app.ts`, `orders-app.ts`, `home-app.ts` (en `apps/owner-panel/src/lib/`)
 
 **Interfaces:** Consumes `cachedGet`, `loadMeCached` (1.1).
@@ -130,6 +133,7 @@
 **Files:** Create `supabase/migrations/20261221120000_kitchen_ingredients_plus.sql`, `supabase/tests/kitchen_yield.sql`.
 
 **Interfaces (Produces):**
+
 - `kitchen_ingredients.yield_pct smallint not null default 100 check (yield_pct between 1 and 100)`, `kitchen_ingredients.buy_at text null check (length(btrim(buy_at)) between 1 and 40)`, `price_minor` sin `not null`.
 - `kitchen_purchases.kind text not null default 'compra' check (kind in ('compra','conteo'))`, `total_minor` admite null.
 - `record_kitchen_purchases(p_tenant uuid, p_items jsonb, p_day date) returns jsonb` — items `[{ingredient_id, quantity, total_minor|null}]`; todo o nada; `{status:'saved', ids:[…]}` o `{status:'not_found'}`; precio = `round(total/quantity)` solo si `total_minor` no es null.
@@ -148,6 +152,7 @@
 **Files:** Create `packages/core/src/kitchen-yield.ts` (+ `.test.ts`); Modify `packages/core/src/kitchen-verdict.ts` (+ test).
 
 **Interfaces (Produces):**
+
 - `realPriceMinor(priceMinor: number | null, yieldPct: number): number | null` → `Math.round(price * 100 / yield)`.
 - `lineCostMinor(netQuantity: number, priceMinor: number | null, yieldPct: number): number` (sin redondear; el total se redondea fuera).
 - `grossQuantity(netQuantity: number, yieldPct: number): number` (3 decimales).
@@ -161,6 +166,7 @@
 **Files:** Modify `apps/owner-api/src/kitchen.ts`, `kitchen-schema.ts`, `index.ts` y sus pruebas (`kitchen.test.ts`, `kitchen-schema.test.ts`, `kitchen-routes.test.ts`).
 
 **Interfaces (Produces):**
+
 - `Ingredient = { id, name, unit, priceMinor: number | null, yieldPct: number, buyAt: string | null, updatedAt }`; `IngredientInput` igual sin id/updatedAt (`yieldPct` entero 1–100, defecto 100; `buyAt` recortado, 1–40 o null; `priceMinor` null permitido).
 - `POST /kitchen/stock/count` body `{ counts: { ingredientId: string; quantity: number }[] }` (1–200 líneas, cantidad ≥ 0) → `{ status: "saved" }`.
 - `POST /kitchen/purchases/batch` body `{ items: { ingredientId: string; quantity: number; totalMinor: number | null }[] }` (1–100) → `{ ids: string[] }`; 404 `ingredient_not_found` si alguno no es del negocio.
@@ -182,6 +188,7 @@
 **Files:** Create `apps/owner-panel/src/lib/ingredientes-view.ts` (+ test), `ingredientes-data.ts`.
 
 **Interfaces (Produces):**
+
 - `IngredientRow = { id, name, unit, priceMinor: number|null, yieldPct, realPriceMinor: number|null, onHand: number|null, minQuantity: number|null, buyAt: string|null, dishCount: number, missingPrice: boolean }`.
 - `ingredientRows(ingredients: Ingredient[], stock: StockItem[], dishes: Dish[]): IngredientRow[]` (orden alfabético; `onHand` null si no se lleva).
 - `buyAtSuggestions(rows): string[]` (únicos, orden alfabético).
@@ -214,6 +221,7 @@
 **Files:** Create `apps/owner-panel/src/lib/written-quantity.ts` (+ test), `src/lib/lista-compra.ts` (+ test).
 
 **Interfaces (Produces):**
+
 - `parseWritten(text: string): { name: string; quantity: number | null; unit: "kg"|"g"|"l"|"ml"|"ud"|null } | null` — la cantidad y unidad van al final.
 - `suggestedQuantity(onHand: number, min: number, unit: IngredientUnit): number` = `2*min − onHand`, redondeado hacia arriba a 0,1 (kg/l) o 1 (ud), mínimo un paso.
 - `shoppingGroups(rows: IngredientRow[], stock: StockItem[]): { place: string; items: { ingredientId; name; unit; quantity: number }[] }[]` — sitios en orden alfabético, «Otros» al final.
@@ -240,6 +248,7 @@
 **Files:** Modify `apps/owner-panel/src/lib/platos-view.ts` (+ test), `platos-calc.ts` (+ test).
 
 **Interfaces (Produces):**
+
 - `dishCost` usa `lineCostMinor` (core) y recibe ingredientes con `yieldPct` y `priceMinor|null`.
 - `DishRow = { id, name, light, costMinor: number|null, saleMinor, profitMinor: number|null, percent: number|null, note: string|null }` (null si falta precio; `note` = «Falta el precio de X» o la pista del veredicto).
 - `dishRows(dishes, verdicts, ingredients): DishRow[]` — orden rojo, amarillo, verde; dentro, menor `percent` primero (null delante).
@@ -273,6 +282,7 @@
 **Files:** Modify `apps/owner-api/src/kitchen.ts`, `index.ts`, `kitchen-routes.test.ts`.
 
 **Interfaces (Produces):**
+
 - `GET /kitchen/reservations/days?from=YYYY-MM-DD&to=YYYY-MM-DD` → `{ today: string; days: { day: string; reservations: number; people: number }[] }`; máx. 62 días; sin canceladas; solo días con reservas; `today` en la zona del negocio; fechas mal → 400.
 - `GET /kitchen/reservations/guest?phone=<texto>` → `{ name: string | null }` — nombre de la reserva más reciente con ese teléfono (comparando solo dígitos), del propio negocio.
 
