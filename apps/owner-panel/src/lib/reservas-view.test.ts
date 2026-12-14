@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   dayChoice,
+  dayStripLabel,
   dayTitle,
+  daySummary,
+  monthTitle,
   monthGrid,
   splitTurns,
   weekOf,
@@ -145,6 +148,41 @@ describe("semana, mes y turnos", () => {
     expect(dayChoice("2026-12-31")).toEqual({
       hoy: "2026-12-31",
       manana: "2027-01-01",
+    });
+  });
+});
+
+describe("textos de la semana y el mes", () => {
+  it("título del mes", () => {
+    expect(monthTitle("2026-12-18")).toBe("diciembre 2026");
+    expect(monthTitle("2027-01")).toBe("enero 2027");
+  });
+
+  it("resumen del día: «Sábado 18 · 5 reservas · 26 personas»", () => {
+    const r = (people: number, status = "confirmada") => ({
+      ...base,
+      people,
+      status,
+    });
+    expect(daySummary("2026-12-19", "2026-12-14", [r(20), r(6)])).toBe(
+      "Sábado 19 · 2 reservas · 26 personas",
+    );
+    expect(
+      daySummary("2026-12-14", "2026-12-14", [r(1), r(5, "cancelada")]),
+    ).toBe("Hoy, lunes 14 · 1 reserva · 1 persona");
+    expect(daySummary("2026-12-19", "2026-12-14", [])).toBe("Sábado 19");
+  });
+
+  it("casilla de la semana: letra, número y personas", () => {
+    expect(dayStripLabel("2026-12-18", 26)).toEqual({
+      weekday: "V",
+      number: "18",
+      people: "26",
+    });
+    expect(dayStripLabel("2026-12-20", 0)).toEqual({
+      weekday: "D",
+      number: "20",
+      people: "—",
     });
   });
 });

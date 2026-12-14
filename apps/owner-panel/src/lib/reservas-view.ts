@@ -112,3 +112,43 @@ export function splitTurns(rs: Reservation[]): {
 export function dayChoice(today: string): { hoy: string; manana: string } {
   return { hoy: today, manana: shiftDay(today, 1) };
 }
+
+/** «diciembre 2026» a partir de un día o de «AAAA-MM». */
+export function monthTitle(dayOrMonth: string): string {
+  const [y, m] = dayOrMonth.split("-").map(Number) as [number, number];
+  const month = new Intl.DateTimeFormat("es", {
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, m - 1, 1)));
+  return `${month} ${y}`;
+}
+
+/** «Sábado 19 · 5 reservas · 26 personas» (las canceladas no cuentan). */
+export function daySummary(
+  day: string,
+  today: string,
+  rs: Reservation[],
+): string {
+  const title = dayTitle(day, today);
+  const head = title.charAt(0).toUpperCase() + title.slice(1);
+  const live = rs.filter((r) => r.status !== "cancelada");
+  if (live.length === 0) return head;
+  const people = live.reduce((sum, r) => sum + r.people, 0);
+  const n = live.length === 1 ? "1 reserva" : `${live.length} reservas`;
+  const p = people === 1 ? "1 persona" : `${people} personas`;
+  return `${head} · ${n} · ${p}`;
+}
+
+const WEEKDAY_LETTERS = ["L", "M", "X", "J", "V", "S", "D"] as const;
+
+/** Lo que se ve en cada casilla de la semana o del mes: letra, número del día y personas. */
+export function dayStripLabel(
+  day: string,
+  people: number,
+): { weekday: string; number: string; people: string } {
+  return {
+    weekday: WEEKDAY_LETTERS[(parseDay(day).getUTCDay() + 6) % 7]!,
+    number: String(Number(day.slice(8, 10))),
+    people: people > 0 ? String(people) : "—",
+  };
+}
