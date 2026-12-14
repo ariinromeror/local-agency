@@ -113,6 +113,7 @@ const PAGE_FILES = [
   "vender",
   "platos",
   "compras",
+  "ingredientes",
   "gastos",
   "reservas",
   "mi-tienda",

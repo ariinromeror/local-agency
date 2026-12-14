@@ -9,6 +9,7 @@ export type NavKey =
   | "vender"
   | "platos"
   | "compras"
+  | "ingredientes"
   | "gastos"
   | "resumen"
   | "reservas"
@@ -76,10 +77,10 @@ const ITEMS = {
     label: "Platos",
     icon: '<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10"/><path d="M17 21V3c-2.5 1.5-4 4.5-4 8h4"/>',
   },
-  compras: {
-    key: "compras",
-    href: "/compras",
-    label: "Compras",
+  ingredientes: {
+    key: "ingredientes",
+    href: "/ingredientes",
+    label: "Ingredientes",
     icon: '<path d="M3 4h2l2.4 11h10.2L20 8H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/>',
   },
   reservas: {
@@ -140,7 +141,7 @@ export const NAV_GROUPS: NavGroup[] = [
       ITEMS["vender"],
       ITEMS["reservas"],
       ITEMS["platos"],
-      ITEMS["compras"],
+      ITEMS["ingredientes"],
       ITEMS["gastos"],
       ITEMS["resumen"],
       ITEMS["pedidos"],

@@ -22,11 +22,6 @@ export type StockItem = {
   minQuantity: number | null;
 };
 export type DishUse = { items: { ingredientId: string }[] };
-export type PurchaseItem = {
-  ingredientId: string;
-  quantity: number;
-  totalMinor: number | null;
-};
 
 const send = (method: string, body?: unknown): RequestInit => ({
   method,
@@ -37,10 +32,6 @@ export const INGREDIENTS_PATH = "/kitchen/ingredients";
 export const STOCK_PATH = "/kitchen/stock";
 export const DISHES_PATH = "/kitchen/dishes";
 
-export const fetchIngredients = (): Promise<{ ingredients: Ingredient[] }> =>
-  ownerFetch(INGREDIENTS_PATH);
-export const fetchStock = (): Promise<{ items: StockItem[] }> =>
-  ownerFetch(STOCK_PATH);
 export const createIngredient = (b: IngredientBody): Promise<Ingredient> =>
   ownerFetch(INGREDIENTS_PATH, send("POST", b));
 export const updateIngredient = (
@@ -62,5 +53,3 @@ export const countStock = (
   counts: { ingredientId: string; quantity: number }[],
 ): Promise<unknown> =>
   ownerFetch("/kitchen/stock/count", send("POST", { counts }));
-export const savePurchases = (items: PurchaseItem[]): Promise<unknown> =>
-  ownerFetch("/kitchen/purchases/batch", send("POST", { items }));

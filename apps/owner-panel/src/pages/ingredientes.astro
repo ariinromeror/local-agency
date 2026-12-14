@@ -1,0 +1,106 @@
+---
+import PanelLayout from "../layouts/PanelLayout.astro";
+import StatusBands from "../components/StatusBands.astro";
+---
+
+<PanelLayout title="Ingredientes" nav="ingredientes">
+  <StatusBands />
+
+  <p id="in-status" class="card t-body text-[var(--color-ink-soft)]">Cargando…</p>
+
+  <div id="in-content" hidden class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-center gap-3">
+      <button id="in-count" type="button" class="btn">Contar lo que hay</button>
+      <button id="in-count-save" type="button" class="btn btn-primary" hidden>Guardar el conteo</button>
+      <button id="in-count-cancel" type="button" class="btn" hidden>Cancelar</button>
+    </div>
+    <p id="in-count-hint" hidden class="t-secondary">Escribe lo que ves de cada ingrediente y pulsa «Guardar el conteo».</p>
+    <p id="in-error" hidden role="alert" class="band band-danger"></p>
+
+    <div class="list-frame in-scroll">
+      <table class="in-table">
+        <thead>
+          <tr>
+            <th scope="col">Ingrediente</th>
+            <th scope="col">Se compra por</th>
+            <th scope="col">Precio</th>
+            <th scope="col">Aprovecho</th>
+            <th scope="col">Precio real</th>
+            <th scope="col">Tengo</th>
+            <th scope="col">Mínimo</th>
+            <th scope="col">Dónde lo compro</th>
+            <th scope="col">En platos</th>
+            <th scope="col"><span class="sr-only">Borrar</span></th>
+          </tr>
+        </thead>
+        <tbody id="in-body"></tbody>
+      </table>
+    </div>
+
+    <div>
+      <label for="in-new" class="label">+ Escribe un ingrediente nuevo</label>
+      <input id="in-new" class="field" maxlength="60" autocomplete="off" />
+      <span id="in-new-msg" class="cell-msg" role="alert"></span>
+    </div>
+    <datalist id="in-buyat"></datalist>
+  </div>
+</PanelLayout>
+
+<style is:global>
+  .in-scroll {
+    overflow-x: auto;
+  }
+  .in-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 62rem;
+    width: 100%;
+  }
+  .in-table th,
+  .in-table td {
+    padding: 0.5rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--color-line);
+    white-space: nowrap;
+  }
+  .in-table th {
+    font-weight: 600;
+    background: var(--color-panel);
+  }
+  .in-table th:first-child,
+  .in-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-panel);
+    min-width: 9rem;
+  }
+  .in-table td .field {
+    min-width: 5rem;
+  }
+  .in-table td:first-child .field {
+    min-width: 8rem;
+  }
+  .cell {
+    position: relative;
+  }
+  .cell-msg {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--color-danger);
+  }
+  .cell:has([data-saved])::after {
+    content: "✓";
+    position: absolute;
+    right: 0.5rem;
+    top: 0.6rem;
+    color: var(--color-ink-soft);
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import { initIngredientes } from "../lib/ingredientes-app";
+  void initIngredientes();
+</script>
