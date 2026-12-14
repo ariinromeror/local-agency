@@ -1,3 +1,5 @@
+import { lineCostMinor } from "@local-saas-engine/core/kitchen-yield";
+
 /** Cálculo de «Platos»: números escritos por el dueño, unidades y coste. Todo puro. */
 
 export type IngredientUnit = "kg" | "l" | "ud";
@@ -29,15 +31,21 @@ export function toBaseQuantity(value: number, written: QuantityUnit): number {
   return Math.round(scaled * 1000) / 1000;
 }
 
-/** Coste del plato en céntimos: suma(cantidad × precio). Líneas sin ingrediente se ignoran. */
+/** Coste del plato en céntimos: suma de cada línea con su aprovecho. Sin precio, esa línea cuenta 0. */
 export function dishCost(
   items: { ingredientId: string; quantity: number }[],
-  ingredients: { id: string; priceMinor: number }[],
+  ingredients: {
+    id: string;
+    priceMinor: number | null;
+    yieldPct: number;
+  }[],
 ): number {
-  const price = new Map(ingredients.map((i) => [i.id, i.priceMinor]));
+  const byId = new Map(ingredients.map((i) => [i.id, i]));
   let total = 0;
   for (const line of items) {
-    total += line.quantity * (price.get(line.ingredientId) ?? 0);
+    const ing = byId.get(line.ingredientId);
+    if (!ing) continue;
+    total += lineCostMinor(line.quantity, ing.priceMinor, ing.yieldPct);
   }
   return Math.round(total);
 }

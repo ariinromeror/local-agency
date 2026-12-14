@@ -42,8 +42,10 @@ describe("unidades", () => {
 
 describe("dishCost", () => {
   const ings = [
-    { id: "a", priceMinor: 400 },
-    { id: "b", priceMinor: 250 },
+    { id: "a", priceMinor: 400, yieldPct: 100 },
+    { id: "b", priceMinor: 250, yieldPct: 100 },
+    { id: "c", priceMinor: 500, yieldPct: 70 },
+    { id: "d", priceMinor: null, yieldPct: 100 },
   ];
   it("suma cantidad × precio y redondea al céntimo", () => {
     expect(
@@ -56,6 +58,20 @@ describe("dishCost", () => {
       ),
     ).toBe(600);
     expect(dishCost([{ ingredientId: "a", quantity: 0.333 }], ings)).toBe(133);
+  });
+  it("usa el aprovecho: 0,2 kg de cebolla al 70 % cuesta 143", () => {
+    expect(dishCost([{ ingredientId: "c", quantity: 0.2 }], ings)).toBe(143);
+  });
+  it("sin precio, esa línea cuenta 0", () => {
+    expect(
+      dishCost(
+        [
+          { ingredientId: "d", quantity: 3 },
+          { ingredientId: "b", quantity: 1 },
+        ],
+        ings,
+      ),
+    ).toBe(250);
   });
   it("sin líneas cuesta 0 y un ingrediente borrado se ignora", () => {
     expect(dishCost([], ings)).toBe(0);

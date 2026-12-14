@@ -1,14 +1,6 @@
 import type { Verdict } from "@local-saas-engine/core/kitchen-verdict";
 import { ownerFetch } from "./api";
-import type { IngredientUnit } from "./platos-calc";
 
-export type Ingredient = {
-  id: string;
-  name: string;
-  unit: IngredientUnit;
-  priceMinor: number;
-};
-export type IngredientBody = Pick<Ingredient, "name" | "unit" | "priceMinor">;
 type DishLine = { ingredientId: string; quantity: number };
 export type Dish = {
   id: string;
@@ -27,17 +19,6 @@ const send = (method: string, body?: unknown): RequestInit => ({
   method,
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });
-
-export const INGREDIENTS_PATH = "/kitchen/ingredients";
-export const createIngredient = (b: IngredientBody): Promise<Ingredient> =>
-  ownerFetch("/kitchen/ingredients", send("POST", b));
-export const updateIngredient = (
-  id: string,
-  b: IngredientBody,
-): Promise<Ingredient> =>
-  ownerFetch(`/kitchen/ingredients/${encodeURIComponent(id)}`, send("PUT", b));
-export const deleteIngredient = (id: string): Promise<{ status: "deleted" }> =>
-  ownerFetch(`/kitchen/ingredients/${encodeURIComponent(id)}`, send("DELETE"));
 
 export const DISHES_PATH = "/kitchen/dishes";
 export const createDish = (b: DishBody): Promise<{ id: string }> =>
