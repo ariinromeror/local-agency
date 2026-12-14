@@ -1,5 +1,6 @@
 import { formatQuantity, type IngredientRow } from "./ingredientes-view";
 import type { IngredientUnit } from "./platos-calc";
+import { DRAFT_PREFIX } from "./cache-clear";
 
 /** Lista de la compra: qué falta, agrupado por sitio, y el borrador de lo marcado. Todo puro. */
 
@@ -83,7 +84,7 @@ export type ShoppingDraft = {
 };
 
 const emptyDraft = (): ShoppingDraft => ({ ticks: {}, extras: [] });
-const draftKey = (userId: string): string => `shopping-draft:v1:${userId}`;
+const draftKey = (userId: string): string => `${DRAFT_PREFIX}${userId}`;
 
 export function loadDraft(
   userId: string,
