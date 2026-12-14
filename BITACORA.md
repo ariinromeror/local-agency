@@ -6,19 +6,27 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Mejora del panel del dueño: Paso 8 casi cerrado (2026-12-14). Todo está DESPLEGADO (Pasos 1 a 7). Falta la prueba de Arin en su móvil y la revisión final de la rama.**
-Diseño: `docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md`. Plan: `docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md`.
+**Mejora del panel del dueño: Pasos 1 a 8 hechos y desplegados; Arin probó en el móvil y todo funcionó (2026-12-14). La revisión final de la rama dice «con arreglos»: NO fusionar a `main` todavía.**
 
-**Arin debe probar en su móvil (panel-negocios):** (1) abrir Ingredientes, Platos y Reservas; (2) crear un plato con «cebolla 200 g»; (3) en la lista de la compra marcar algo y tocar «Ya compré»; (4) reservar a 30 días. Y contarme qué falló o qué se ve raro.
+**Arreglos pendientes (de la revisión final):**
+1. **Importante — venta con rendimiento (ej. 30 %):** en `sell_kitchen_dish` (`supabase/migrations/20261221120000_kitchen_ingredients_plus.sql`) la cantidad bruta no se redondea a 3 decimales; una venta puede dar error 500. Arreglo: `round(v_need, 3)` y saltar tomas < 0,001. Necesita migración NUEVA y aplicarla (pedir permiso a Arin) + prueba SQL que falle antes.
+2. **Importante — salir de sesión:** al caducar la sesión o cerrar la pestaña, `panel-cache:v1:<uid>:*` y `shopping-draft:v1:<uid>` quedan en el móvil; una respuesta tardía reescribe la caché tras «Salir». Arreglo: limpiar también el borrador y proteger `cachedGet` con un contador de «salida».
+3. **Decidir/anotar:** el token se valida sin preguntar a Auth (`verifyLocally`): un usuario dado de baja sigue entrando hasta 1 h (solo si sigue siendo miembro). Aceptar o acortar la vida del token.
+4. Menores (después): reintento del JWKS sin freno, `listReservationDays` con límite 1000 de PostgREST, teléfono con +34 no coincide, `sw.js` no limpia versiones viejas, compra con cantidad mínima puede dar 500 en vez de 400.
 
 **Prompt para la ventana nueva (Sonnet, esfuerzo bajo):**
 
 ```
-Lee BITACORA.md (sección CONTINUAR AQUÍ). Todo el panel está desplegado. Te cuento lo que vi al probar en mi móvil: <ESCRIBE AQUÍ QUÉ FUNCIONÓ Y QUÉ NO>. Haz solo esto: (1) anota mi resultado en la bitácora; (2) arregla lo que falló (con prueba que falle antes); (3) revisión final de la rama con superpowers:requesting-code-review; (4) dime si ya se puede cerrar la rama (pregúntame antes de fusionar a main). Entrada en BITACORA.md al terminar.
+Lee BITACORA.md (sección CONTINUAR AQUÍ). Haz solo los arreglos 1 y 2 de la revisión final, cada uno con prueba que falle antes. Para el 1, crea una migración nueva y PREGÚNTAME antes de aplicarla a la base real. Anota el 3 como decisión (pregúntame si acepto o acorto el token). Verifica (pnpm test, typecheck, lint), pregúntame antes de desplegar, y al final dime si ya se puede fusionar a main (pregúntame antes de fusionar). Entrada en BITACORA.md al terminar.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
 > **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO), 7 Reservas (HECHO), 8 cierre (desplegado y medido; falta prueba de Arin y revisión final).
+
+## 2026-12-14 — Mejora del panel, cierre: prueba de Arin y revisión final
+
+- **Prueba de Arin en el móvil:** todo funcionó bien (pantallas, plato «cebolla 200 g», lista y «Ya compré», reserva a 30 días).
+- **Revisión final** (`requesting-code-review`, rango `33c9e3b..HEAD`, solo lectura, sin ejecutar pruebas): sin críticos; veredicto «con arreglos». Detalle de los pendientes en «CONTINUAR AQUÍ». No se tocó código en esta ventana.
 
 ## 2026-12-14 — Mejora del panel, Paso 8: despliegue y medición (falta prueba de Arin)
 
