@@ -6,17 +6,25 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Mejora del panel del dueño: Pasos 1 a 6 de 8 hechos (2026-12-14). El Paso 6 (Platos) está commiteado pero SIN desplegar (el panel desplegado tiene hasta el Paso 5). Toca el Paso 7: Reservas con semana, calendario y comida/cena.**
+**Mejora del panel del dueño: Pasos 1 a 7 de 8 hechos (2026-12-14). Los Pasos 6 y 7 (Platos y Reservas) y los endpoints nuevos de reservas están commiteados pero SIN desplegar (lo desplegado llega hasta el Paso 5). Toca el Paso 8: cierre y prueba de Arin.**
 Diseño: `docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md`. Plan: `docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md`.
 
 **Prompt para la ventana nueva (Sonnet, esfuerzo bajo):**
 
 ```
-Lee BITACORA.md (sección CONTINUAR AQUÍ) y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md, Paso 7 (tareas 7.1, 7.2, 7.3). El Paso 6 ya está hecho: Platos en tabla con ingredientes escritos dentro del plato (platos-view.ts, ingredient-picker.ts, platos-app.ts); aún sin desplegar. Haz solo el Paso 7, con pruebas primero (TDD, vistas fallar antes de escribir el código), un commit por tarea, y corre pnpm test, typecheck, lint, knip, format:check y check:migrations. No despliegues ni apliques migraciones sin preguntarme. Al acabar: entrada en BITACORA.md y prompt del Paso 8 en «CONTINUAR AQUÍ». No empieces el Paso 8.
+Lee BITACORA.md (sección CONTINUAR AQUÍ) y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md, Paso 8. Los Pasos 6 y 7 (Platos y Reservas con semana/calendario/comida-cena; owner-api con /kitchen/reservations/days y /guest) están commiteados pero sin desplegar. Haz solo el Paso 8: (1) verificación global; (2) PREGÚNTAME antes de desplegar owner-api y panel (cd apps/owner-api && pnpm exec wrangler deploy; cd apps/owner-panel && pnpm run deploy:pages); no hay migración nueva en los pasos 6 y 7; (3) medición de velocidad antes/después en la bitácora; (4) revisión con vectorlab-ux-skills:ux-audit de Ingredientes, Platos y Reservas a 375 px y 1280 px; (5) dime qué probar en mi móvil (abrir pantallas, crear un plato con «cebolla 200 g», marcar la lista y «Ya compré», reservar a 30 días) y anota lo que diga; (6) revisión final con superpowers:requesting-code-review. Entrada en BITACORA.md al terminar.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
-> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO, sin desplegar), 7 Reservas, 8 cierre y prueba de Arin.
+> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO, sin desplegar), 7 Reservas (HECHO, sin desplegar), 8 cierre y prueba de Arin.
+
+## 2026-12-14 — Mejora del panel, Paso 7: Reservas con semana y calendario (hecho, sin desplegar)
+
+- **7.1** owner-api: `GET /kitchen/reservations/days?from&to` (máx. 62 días, sin canceladas, solo días con reservas, `today` en la zona del negocio, fechas mal → 400) y `GET /kitchen/reservations/guest?phone` (nombre de la reserva más reciente comparando solo dígitos; teléfono de menos de 6 dígitos → `name: null` sin consultar). Sin migración (lectura directa por REST). Commit «owner-api: días con reservas y cliente que repite».
+- **7.2** `reservas-view.ts`: `weekOf`, `monthGrid`, `splitTurns` (corte 17:00, canceladas al final y sin sumar), `dayChoice`, `monthTitle`, `daySummary`, `dayStripLabel`; `shiftDay` acepta ±7. Pruebas vistas fallar antes. Commits «panel: semana, mes y turnos (cálculo)» y «panel: textos de semana, mes y día (cálculo)».
+- **7.3** `/reservas`: botón Hoy, mes (abre calendario con ‹ › de mes y personas por día), ‹ › cambian de semana, franja de la semana con personas, título «Sábado 19 · 5 reservas · 26 personas», listas Comida/Cena con su total, formulario con Día (Hoy, Mañana y selector de fecha) y nombre que se rellena al salir del teléfono. Al guardar se recarga solo la lista y la franja; si la reserva es de otro día, se pasa a ese día. Commit «panel: Reservas con semana y calendario».
+- Verificado: `pnpm test` 3280 verdes, typecheck, lint, knip y check:migrations en verde; format:check solo avisa de los mismos 6 documentos antiguos.
+- **No hecho:** captura a 375 px y prueba en navegador (el panel pide código por correo); sin prueba automática de la pantalla (no hay jsdom). Sin desplegar.
 
 ## 2026-12-14 — Mejora del panel, Paso 6: Platos en tabla (hecho, sin desplegar)
 
