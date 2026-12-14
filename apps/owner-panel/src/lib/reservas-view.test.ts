@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  dayChoice,
   dayTitle,
+  monthGrid,
+  splitTurns,
+  weekOf,
   reservationLine,
   shiftDay,
   statusChip,
@@ -60,5 +64,87 @@ describe("textos de Reservas", () => {
 
   it("el teléfono se llama con tel:", () => {
     expect(telHref("+34 600111222")).toBe("tel:+34600111222");
+  });
+});
+
+describe("semana, mes y turnos", () => {
+  it("la semana va de lunes a domingo, también al cruzar año", () => {
+    expect(weekOf("2026-12-31")).toEqual([
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02",
+      "2027-01-03",
+    ]);
+    expect(weekOf("2026-12-14")[0]).toBe("2026-12-14");
+    expect(weekOf("2026-12-20")[0]).toBe("2026-12-14");
+  });
+
+  it("el mes empieza en lunes y rellena con null", () => {
+    const g = monthGrid("2027-02");
+    expect(g[0]).toEqual([
+      "2027-02-01",
+      "2027-02-02",
+      "2027-02-03",
+      "2027-02-04",
+      "2027-02-05",
+      "2027-02-06",
+      "2027-02-07",
+    ]);
+    expect(g).toHaveLength(4);
+    const dec = monthGrid("2026-12");
+    expect(dec[0]).toEqual([
+      null,
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-06",
+    ]);
+    expect(dec[dec.length - 1]).toEqual([
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("16:59 es comida y 17:00 es cena; la cancelada va al final y no suma", () => {
+    const r = (
+      id: string,
+      time: string,
+      people: number,
+      status = "confirmada",
+    ) => ({
+      ...base,
+      id,
+      time,
+      people,
+      status,
+    });
+    const t = splitTurns([
+      r("a", "14:00", 4, "cancelada"),
+      r("b", "16:59", 2),
+      r("c", "17:00", 6),
+      r("d", "21:00", 3),
+      r("e", "13:00", 5),
+    ]);
+    expect(t.comida.map((x) => x.id)).toEqual(["b", "e", "a"]);
+    expect(t.cena.map((x) => x.id)).toEqual(["c", "d"]);
+    expect(t.comidaPeople).toBe(7);
+    expect(t.cenaPeople).toBe(9);
+  });
+
+  it("Hoy y Mañana salen del día del negocio, no del móvil", () => {
+    expect(dayChoice("2026-12-31")).toEqual({
+      hoy: "2026-12-31",
+      manana: "2027-01-01",
+    });
   });
 });
