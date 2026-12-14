@@ -6,17 +6,25 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Mejora del panel del dueño: Pasos 1 a 4 de 8 hechos (2026-12-14). El Paso 4 está hecho y commiteado, pero la pantalla Ingredientes NO está desplegada (falta el permiso de Arin). Toca el Paso 5: lista de la compra (PDF, WhatsApp, «Ya compré»).**
+**Mejora del panel del dueño: Pasos 1 a 5 de 8 hechos (2026-12-14). El Paso 5 está commiteado, pero el panel con los Pasos 4 y 5 NO está desplegado (falta el permiso de Arin). Toca el Paso 6: Platos en tabla e ingredientes escritos dentro del plato.**
 Diseño: `docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md`. Plan: `docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md`.
 
 **Prompt para la ventana nueva (Sonnet, esfuerzo bajo):**
 
 ```
-Lee BITACORA.md (sección CONTINUAR AQUÍ) y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md, Paso 5 (tareas 5.1, 5.2 y las que siga el plan en ese paso). El Paso 4 ya está hecho: pantalla /ingredientes con tabla editable y «Contar lo que hay» (ingredientes-app.ts, ingredientes-view.ts, ingredientes-data.ts, cell-save.ts); en ingredientes-data.ts hay que añadir fetch/savePurchases (POST /kitchen/purchases/batch) cuando se necesiten. Haz solo el Paso 5, con pruebas primero (TDD), un commit por tarea, y corre pnpm test, typecheck, lint, knip, format:check y check:migrations. No despliegues sin preguntarme (el panel con el Paso 4 sigue sin desplegar: pregúntame si lo despliegas ahora). Al acabar: entrada en BITACORA.md y prompt del Paso 6 en «CONTINUAR AQUÍ». No empieces el Paso 6.
+Lee BITACORA.md (sección CONTINUAR AQUÍ) y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md, Paso 6 (tareas 6.1, 6.2, 6.3). El Paso 5 ya está hecho: lista de la compra dentro de /ingredientes (lista-compra.ts, lista-compra-app.ts, written-quantity.ts con parseWritten); /compras ya no existe como página (redirige con public/_redirects). Haz solo el Paso 6, con pruebas primero (TDD), un commit por tarea, y corre pnpm test, typecheck, lint, knip, format:check y check:migrations. No despliegues sin preguntarme (el panel con los Pasos 4 y 5 sigue sin desplegar: pregúntame si lo despliegas ahora). Al acabar: entrada en BITACORA.md y prompt del Paso 7 en «CONTINUAR AQUÍ». No empieces el Paso 7.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
-> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO, sin desplegar), 5 lista de la compra (PDF, WhatsApp, «Ya compré»), 6 Platos, 7 Reservas, 8 cierre y prueba de Arin.
+> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO, sin desplegar), 5 lista de la compra (HECHO, sin desplegar), 6 Platos, 7 Reservas, 8 cierre y prueba de Arin.
+
+## 2026-12-14 — Mejora del panel, Paso 5: lista de la compra (hecha, sin desplegar)
+
+- **5.1** `written-quantity.ts` (`parseWritten`: «tomate 2 kg», «200g», «0,5 kg», «huevos 2», «leche») y `lista-compra.ts` (cantidad sugerida 2×mínimo−tengo, grupos por sitio con «Otros» al final, texto y enlace de WhatsApp, borrador `shopping-draft:v1:<usuario>`), con pruebas vistas fallar antes. Commit «panel: lista de la compra (cálculo)».
+- **5.2** Botón «Lista de la compra» en `/ingredientes` (`lista-compra-app.ts`): grupos por sitio, ✔, cantidad y «Pagué» por fila (cualquier cambio marca la fila), «+ Algo más que compré» (si no existe el ingrediente se crea al pulsar «Ya compré»), «Ya compré» (`savePurchases` → /kitchen/purchases/batch), «Descargar PDF» (`@media print` solo la lista) y «Mandar por WhatsApp». Cada cambio se guarda al momento en el borrador; si «Ya compré» falla, el borrador queda intacto y se avisa. Se borró la página Compras (`compras.*`); `public/_redirects` manda `/compras` a `/ingredientes` (301); `formatQuantity` pasó a `ingredientes-view.ts`.
+- Verificado: `pnpm test` 3252 verdes, typecheck, lint, knip y check:migrations en verde; format:check solo avisa de los 6 documentos antiguos.
+- **No hecho:** captura a 375 px / prueba de imprimir (sin sesión en el panel: entra con código por correo) y `astro build` (faltan las variables públicas en este ordenador). Sin prueba automática de «Ya compré» con error (no hay jsdom): lo protege el código, que solo borra el borrador tras éxito. Despliegue pendiente del permiso de Arin; al desplegar, comprobar `curl -sI …/compras` → 301.
+- Decisión: `shoppingGroups(rows)` recibe solo las filas (ya traen Tengo y Mínimo), sin el parámetro `stock` del plan.
 
 ## 2026-12-14 — Mejora del panel, Paso 4: pantalla Ingredientes (hecha, sin desplegar)
 
