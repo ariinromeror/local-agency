@@ -2,26 +2,33 @@
 
 Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro «Restaurante» con la sección «Mi Cocina» (Platos y Gastos) en el panel del dueño. Diseño: `docs/superpowers/specs/2026-12-13-mi-cocina-design.md`.
 
-> **Nombres (decidido 2026-12-13):** **Local Agency** = este programa (carpeta `local-agency`, repo de GitHub `local-agency`). **Mimbri** = la empresa de Arin y sus direcciones web (`*.mimbri.com`). Los nombres internos `@local-saas-engine/*` no se tocan. Pendiente de Arin: renombrar la carpeta (`mv ~/Escritorio/proyectos/mimbri ~/Escritorio/proyectos/local-agency`) con las ventanas cerradas.
+> **Nombres (decidido 2026-12-13):** **Local Agency** = este programa (carpeta `local-agency`, repo de GitHub `local-agency`). **Mimbri** = la empresa de Arin y sus direcciones web (`*.mimbri.com`). Los nombres internos `@local-saas-engine/*` no se tocan.
 
 ## CONTINUAR AQUÍ
 
-**Panel DESPLEGADO con los arreglos 1 y 2 (2026-12-14). La rama está lista para fusionar a `main`; falta el sí de Arin.**
+**Mejora del panel del dueño TERMINADA (2026-12-14): desplegada y fusionada a `main` (CI en verde).** Ahora se trabaja desde `main`.
 
-Falta (con permiso de Arin): 1) fusionar `mini-horeca-fase-1` a `main` (avance rápido, sin choques: `main` no tiene nada nuevo) y subir `main` a GitHub; 2) decidir si `URLS.md` se guarda en el repo (lleva el correo del usuario de prueba; hoy no está guardado).
+Pendiente de Arin: decidir si `URLS.md` se guarda en el repo (lleva el correo del usuario de prueba; hoy no está guardado).
 
 **Decisión (3), Arin 2026-12-14: ACEPTAR.** El token se valida sin preguntar a Auth (`verifyLocally`): un usuario dado de baja sigue entrando hasta 1 h (solo si sigue siendo miembro). Se deja así.
 
 **Menores (después):** reintento del JWKS sin freno, `listReservationDays` con límite 1000 de PostgREST, teléfono con +34 no coincide, `sw.js` no limpia versiones viejas, compra con cantidad mínima puede dar 500 en vez de 400.
 
-**Prompt para la ventana nueva (Sonnet, esfuerzo bajo):**
+**Prompt para la ventana nueva (Sonnet, esfuerzo medio):**
 
 ```
-Lee BITACORA.md (sección CONTINUAR AQUÍ). Si Arin ya dio el sí: fusiona mini-horeca-fase-1 a main con avance rápido, sube main a GitHub y comprueba que la CI pasa. Si no, pregúntale antes. No toques URLS.md salvo que Arin lo diga. Entrada en BITACORA.md al terminar.
+Lee BITACORA.md (sección CONTINUAR AQUÍ). Crea una rama nueva desde main y arregla los «Menores» de la lista, uno a uno con prueba primero (skill test-driven-development). No despliegues ni fusiones: al terminar dime qué cambió y pregúntame. Entrada en BITACORA.md al terminar.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
-> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO), 7 Reservas (HECHO), 8 cierre (HECHO: desplegado, probado por Arin, revisión final y arreglos desplegados). Solo queda fusionar a `main`.
+> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO), 7 Reservas (HECHO), 8 cierre (HECHO: desplegado, probado por Arin, revisión final y arreglos desplegados). Fusionado a `main`.
+
+## 2026-12-14 — Fusión a main
+
+- Con el sí de Arin: `mini-horeca-fase-1` fusionada a `main` con avance rápido y subida a GitHub.
+- La CI falló dos veces y se arregló: 1) formato de 5 documentos en `docs/superpowers` (prettier); 2) `DRAFT_PREFIX` sin usar (knip): ahora `lista-compra.ts` usa ese prefijo compartido en vez de repetir el texto (mismo comportamiento).
+- **Verificación:** CI de `main` en verde (`49392684696`: ci y db-tests). En local: knip OK, 423 pruebas del panel OK, typecheck y prettier OK.
+- El panel publicado no se volvió a subir: el último cambio no cambia lo que hace.
 
 ## 2026-12-14 — Despliegue de los arreglos y revisión para fusionar
 
