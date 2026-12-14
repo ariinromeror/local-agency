@@ -28,6 +28,18 @@ const send = (method: string, body?: unknown): RequestInit => ({
 /** Sin `day`, el servidor da el día de hoy del negocio. */
 export const reservationsPath = (day?: string): string =>
   `/kitchen/reservations${day ? `?day=${encodeURIComponent(day)}` : ""}`;
+export type DayTotals = { day: string; reservations: number; people: number };
+const reservationDaysPath = (from: string, to: string): string =>
+  `/kitchen/reservations/days?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+export const fetchReservationDays = (
+  from: string,
+  to: string,
+): Promise<{ today: string; days: DayTotals[] }> =>
+  ownerFetch(reservationDaysPath(from, to));
+export const fetchGuestName = (
+  phone: string,
+): Promise<{ name: string | null }> =>
+  ownerFetch(`/kitchen/reservations/guest?phone=${encodeURIComponent(phone)}`);
 export const createReservation = (
   b: ReservationBody,
 ): Promise<{ id: string }> =>

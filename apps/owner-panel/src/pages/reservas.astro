@@ -14,16 +14,20 @@ const close = "inline-flex size-11 shrink-0 items-center justify-center rounded-
   <p id="re-status" class="card t-body text-[var(--color-ink-soft)]">Cargando…</p>
 
   <div id="re-content" hidden class="flex flex-col gap-6">
-    <div class="flex items-center justify-between gap-3">
-      <button id="re-prev" type="button" aria-label="Día anterior" class="btn">‹</button>
-      <h2 id="re-day" class="t-heading" aria-live="polite"></h2>
-      <button id="re-next" type="button" aria-label="Día siguiente" class="btn">›</button>
+    <div class="flex items-center justify-between gap-2">
+      <button id="re-today" type="button" class="btn">Hoy</button>
+      <button id="re-prev" type="button" aria-label="Semana anterior" class="btn">‹</button>
+      <button id="re-month" type="button" aria-label="Abrir el calendario" class="btn min-w-0 flex-1 truncate capitalize"></button>
+      <button id="re-next" type="button" aria-label="Semana siguiente" class="btn">›</button>
     </div>
+    <div id="re-week" class="grid grid-cols-7 gap-1"></div>
+    <h2 id="re-day" class="t-heading" aria-live="polite"></h2>
 
     <button id="re-new" type="button" class="btn btn-primary min-h-14 text-lg">Nueva reserva</button>
 
     <p id="re-empty" hidden class="t-secondary">No hay reservas este día</p>
-    <ul id="re-list" class="list-frame"></ul>
+    <section id="re-lunch" hidden class="flex flex-col gap-2"><h3 id="re-lunch-h" class="t-secondary font-semibold"></h3><ul id="re-list-lunch" class="list-frame"></ul></section>
+    <section id="re-dinner" hidden class="flex flex-col gap-2"><h3 id="re-dinner-h" class="t-secondary font-semibold"></h3><ul id="re-list-dinner" class="list-frame"></ul></section>
   </div>
 
   <dialog id="re-dialog" class={dialog}>
@@ -35,6 +39,14 @@ const close = "inline-flex size-11 shrink-0 items-center justify-center rounded-
       <div class="flex flex-col gap-4 px-4 py-5">
         <div><label for="re-name" class="label">Nombre</label><input id="re-name" class="field" maxlength="80" autocomplete="off" /></div>
         <div><label for="re-phone" class="label">Teléfono</label><input id="re-phone" class="field num" type="tel" maxlength="24" autocomplete="off" /></div>
+        <div>
+          <label for="re-dayinput" class="label">Día</label>
+          <div class="flex flex-wrap gap-2">
+            <button id="re-pick-today" type="button" class="btn">Hoy</button>
+            <button id="re-pick-tomorrow" type="button" class="btn">Mañana</button>
+            <input id="re-dayinput" type="date" class="field num min-w-0 flex-1" aria-label="Elegir día" />
+          </div>
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div><label for="re-time" class="label">Hora</label><input id="re-time" type="time" class="field num" /></div>
           <div><label for="re-people" class="label">Personas</label><input id="re-people" class="field num" inputmode="numeric" autocomplete="off" /></div>
@@ -47,6 +59,16 @@ const close = "inline-flex size-11 shrink-0 items-center justify-center rounded-
         <button id="re-cancel" type="button" class="btn">Cancelar</button>
       </footer>
     </form>
+  </dialog>
+
+  <dialog id="re-cal" class={dialog}>
+    <header class={head}>
+      <button id="re-cal-prev" type="button" aria-label="Mes anterior" class="btn">‹</button>
+      <h2 id="re-cal-title" class="t-heading capitalize"></h2>
+      <button id="re-cal-next" type="button" aria-label="Mes siguiente" class="btn">›</button>
+      <button id="re-cal-close" type="button" aria-label="Cerrar calendario" class={close}>✕</button>
+    </header>
+    <div id="re-cal-grid" class="grid grid-cols-7 gap-1 px-2 py-4"></div>
   </dialog>
 </PanelLayout>
 

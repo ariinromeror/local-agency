@@ -21,8 +21,8 @@ export function reservationLine(r: Reservation): string {
   return `${r.time} · ${r.name} · ${people}`;
 }
 
-/** Día anterior (-1) o siguiente (+1) de «AAAA-MM-DD», sin depender de la zona del ordenador. */
-export function shiftDay(day: string, step: 1 | -1): string {
+/** Día anterior (-1), siguiente (+1) o a `step` días de «AAAA-MM-DD», sin depender de la zona del ordenador. */
+export function shiftDay(day: string, step: number): string {
   const [y, m, d] = day.split("-").map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d + step)).toISOString().slice(0, 10);
 }
