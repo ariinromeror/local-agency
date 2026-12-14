@@ -1,4 +1,5 @@
 import { apiErrorText, OwnerApiError } from "./api";
+import { dayInZone } from "@local-saas-engine/core/local-day";
 import { attachCellSave } from "./cell-save";
 import {
   countStock,
@@ -16,10 +17,11 @@ import {
 } from "./ingredientes-data";
 import {
   buyAtSuggestions,
+  formatQuantity,
   ingredientRows,
   type IngredientRow,
 } from "./ingredientes-view";
-import { formatQuantity } from "./compras-view";
+import { businessZone, type Me } from "./shell";
 import {
   applyFailure,
   byId,
@@ -29,6 +31,7 @@ import {
   loadScreen,
   type Flags,
 } from "./panel-common";
+import { initShoppingList } from "./lista-compra-app";
 import { moneyInput, parseDecimal, parseMinor } from "./platos-calc";
 
 function errorText(err: unknown): string {
@@ -64,6 +67,7 @@ export async function initIngredientes(): Promise<void> {
   let stock: StockItem[] = [];
   let dishes: DishUse[] = [];
   let counting = false;
+  let me: Me | null = null;
   let loaded = false;
   let attempted = false;
   const flags: Flags = {
@@ -72,6 +76,14 @@ export async function initIngredientes(): Promise<void> {
     blocked: false,
   };
   const bands = initBands(() => void load(true));
+  const list = initShoppingList({
+    rows: () => ingredientRows(ingredients, stock, dishes),
+    ingredients: () => ingredients,
+    storeName: () => me?.tenant.name ?? "",
+    today: () => dayInZone(Date.now(), me ? businessZone(me) : "UTC"),
+    readOnly: () => flags.readOnly,
+    reload: () => load(true),
+  });
   /** Casillas del conteo, por ingrediente. */
   const countInputs = new Map<string, HTMLInputElement>();
   const countStart = new Map<string, string>();
@@ -319,6 +331,7 @@ export async function initIngredientes(): Promise<void> {
     } else {
       body.replaceChildren(...rows.map(buildRow));
     }
+    list.render();
   }
 
   async function load(showing = loaded): Promise<void> {
@@ -332,14 +345,15 @@ export async function initIngredientes(): Promise<void> {
         ]
       >(
         [INGREDIENTS_PATH, STOCK_PATH, DISHES_PATH],
-        (me, [ing, st, dis], fresh) => {
+        (meNow, [ing, st, dis], fresh) => {
           // No se repinta la tabla mientras el dueño cuenta: se perdería lo escrito.
           if (counting && loaded) return;
+          me = meNow;
           ingredients = ing.ingredients;
           stock = st.items;
           dishes = dis.dishes;
           flags.blocked = false;
-          flags.readOnly = me.readOnly;
+          flags.readOnly = meNow.readOnly;
           loaded = true;
           if (fresh) bands.setError(null);
           render();

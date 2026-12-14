@@ -13,7 +13,24 @@ import StatusBands from "../components/StatusBands.astro";
       <button id="in-count" type="button" class="btn">Contar lo que hay</button>
       <button id="in-count-save" type="button" class="btn btn-primary" hidden>Guardar el conteo</button>
       <button id="in-count-cancel" type="button" class="btn" hidden>Cancelar</button>
+      <button id="in-list-open" type="button" class="btn" aria-expanded="false" aria-controls="in-list">Lista de la compra</button>
     </div>
+    <section id="in-list" hidden class="card flex flex-col gap-3" aria-labelledby="in-list-title">
+      <h2 id="in-list-title" class="t-heading">Lista de la compra</h2>
+      <div id="in-list-groups" class="flex flex-col gap-3"></div>
+      <div class="flex flex-col gap-2">
+        <h3 class="t-heading">Algo más que compré</h3>
+        <div id="in-list-extras" class="flex flex-col gap-2"></div>
+        <label for="in-list-extra" class="label">+ Algo más que compré</label>
+        <input id="in-list-extra" class="field" maxlength="80" autocomplete="off" placeholder="Por ejemplo: tomate 2 kg" />
+      </div>
+      <p id="in-list-msg" hidden role="alert" class="band band-danger"></p>
+      <div class="flex flex-wrap items-center gap-3 in-list-actions">
+        <button id="in-list-buy" type="button" class="btn btn-primary">Ya compré</button>
+        <button id="in-list-pdf" type="button" class="btn">Descargar PDF</button>
+        <a id="in-list-wa" class="btn" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Mandar por WhatsApp</a>
+      </div>
+    </section>
     <p id="in-count-hint" hidden class="t-secondary">Escribe lo que ves de cada ingrediente y pulsa «Guardar el conteo».</p>
     <p id="in-error" hidden role="alert" class="band band-danger"></p>
 
@@ -97,6 +114,41 @@ import StatusBands from "../components/StatusBands.astro";
     top: 0.6rem;
     color: var(--color-ink-soft);
     pointer-events: none;
+  }
+  .in-list-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .in-list-line .field {
+    width: 5.5rem;
+  }
+  .in-list-name {
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    #in-list,
+    #in-list * {
+      visibility: visible;
+    }
+    #in-list {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      border: 0;
+    }
+    .in-list-actions,
+    #in-list-extra,
+    label[for="in-list-extra"],
+    #in-list-msg {
+      display: none !important;
+    }
   }
 </style>
 

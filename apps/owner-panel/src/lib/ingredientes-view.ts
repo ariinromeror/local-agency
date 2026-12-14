@@ -55,3 +55,8 @@ export function buyAtSuggestions(rows: IngredientRow[]): string[] {
   for (const r of rows) if (r.buyAt) set.add(r.buyAt);
   return [...set].sort((a, b) => a.localeCompare(b, "es"));
 }
+
+/** 2.5 → «2,5»; 3 → «3»; hasta 3 decimales, sin ceros de más. */
+export function formatQuantity(value: number): string {
+  return String(Math.round(value * 1000) / 1000).replace(".", ",");
+}

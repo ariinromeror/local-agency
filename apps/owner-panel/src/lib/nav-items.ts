@@ -8,7 +8,6 @@ export type NavKey =
   | "ventas"
   | "vender"
   | "platos"
-  | "compras"
   | "ingredientes"
   | "gastos"
   | "resumen"

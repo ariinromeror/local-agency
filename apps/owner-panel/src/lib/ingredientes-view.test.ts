@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buyAtSuggestions, ingredientRows } from "./ingredientes-view";
+import {
+  buyAtSuggestions,
+  formatQuantity,
+  ingredientRows,
+} from "./ingredientes-view";
 
 const ing = (o: Record<string, unknown>) => ({
   id: "x",
@@ -77,5 +81,13 @@ describe("buyAtSuggestions", () => {
       [],
     );
     expect(buyAtSuggestions(rows)).toEqual(["Makro", "Mercado"]);
+  });
+});
+
+describe("formatQuantity", () => {
+  it("coma decimal, hasta 3 decimales y sin ceros de más", () => {
+    expect(formatQuantity(2.5)).toBe("2,5");
+    expect(formatQuantity(0.125)).toBe("0,125");
+    expect(formatQuantity(3)).toBe("3");
   });
 });

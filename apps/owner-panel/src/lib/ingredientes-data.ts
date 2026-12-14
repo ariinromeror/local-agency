@@ -53,3 +53,11 @@ export const countStock = (
   counts: { ingredientId: string; quantity: number }[],
 ): Promise<unknown> =>
   ownerFetch("/kitchen/stock/count", send("POST", { counts }));
+export const savePurchases = (
+  items: {
+    ingredientId: string;
+    quantity: number;
+    totalMinor: number | null;
+  }[],
+): Promise<{ ids: string[] }> =>
+  ownerFetch("/kitchen/purchases/batch", send("POST", { items }));

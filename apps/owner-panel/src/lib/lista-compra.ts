@@ -1,5 +1,4 @@
-import { formatQuantity } from "./compras-view";
-import type { IngredientRow } from "./ingredientes-view";
+import { formatQuantity, type IngredientRow } from "./ingredientes-view";
 import type { IngredientUnit } from "./platos-calc";
 
 /** Lista de la compra: qué falta, agrupado por sitio, y el borrador de lo marcado. Todo puro. */
@@ -19,7 +18,7 @@ export function suggestedQuantity(
   return unit === "ud" ? steps : steps / 10;
 }
 
-export type ShoppingItem = {
+type ShoppingItem = {
   ingredientId: string;
   name: string;
   unit: IngredientUnit;

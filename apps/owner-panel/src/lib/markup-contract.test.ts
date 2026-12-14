@@ -112,7 +112,6 @@ const PAGE_FILES = [
   "ventas",
   "vender",
   "platos",
-  "compras",
   "ingredientes",
   "gastos",
   "reservas",
