@@ -6,17 +6,26 @@ Resumen: plataforma de tiendas online para pequeños negocios. En marcha: rubro 
 
 ## CONTINUAR AQUÍ
 
-**Mejora del panel del dueño: Pasos 1 a 5 de 8 hechos (2026-12-14). El Paso 5 está commiteado, pero el panel con los Pasos 4 y 5 YA está desplegado (5b88dc52, con permiso de Arin). Toca el Paso 6: Platos en tabla e ingredientes escritos dentro del plato.**
+**Mejora del panel del dueño: Pasos 1 a 6 de 8 hechos (2026-12-14). El Paso 6 (Platos) está commiteado pero SIN desplegar (el panel desplegado tiene hasta el Paso 5). Toca el Paso 7: Reservas con semana, calendario y comida/cena.**
 Diseño: `docs/superpowers/specs/2026-12-13-panel-dueno-mejora-design.md`. Plan: `docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md`.
 
 **Prompt para la ventana nueva (Sonnet, esfuerzo bajo):**
 
 ```
-Lee BITACORA.md (sección CONTINUAR AQUÍ) y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md, Paso 6 (tareas 6.1, 6.2, 6.3). El Paso 5 ya está hecho: lista de la compra dentro de /ingredientes (lista-compra.ts, lista-compra-app.ts, written-quantity.ts con parseWritten); /compras ya no existe como página (redirige con public/_redirects). Haz solo el Paso 6, con pruebas primero (TDD), un commit por tarea, y corre pnpm test, typecheck, lint, knip, format:check y check:migrations. No despliegues sin preguntarme (el panel con los Pasos 4 y 5 ya está desplegado). Al acabar: entrada en BITACORA.md y prompt del Paso 7 en «CONTINUAR AQUÍ». No empieces el Paso 7.
+Lee BITACORA.md (sección CONTINUAR AQUÍ) y docs/superpowers/plans/2026-12-13-panel-dueno-mejora.md, Paso 7 (tareas 7.1, 7.2, 7.3). El Paso 6 ya está hecho: Platos en tabla con ingredientes escritos dentro del plato (platos-view.ts, ingredient-picker.ts, platos-app.ts); aún sin desplegar. Haz solo el Paso 7, con pruebas primero (TDD, vistas fallar antes de escribir el código), un commit por tarea, y corre pnpm test, typecheck, lint, knip, format:check y check:migrations. No despliegues ni apliques migraciones sin preguntarme. Al acabar: entrada en BITACORA.md y prompt del Paso 8 en «CONTINUAR AQUÍ». No empieces el Paso 8.
 ```
 
 > **Regla de diseño (Arin, 2026-12-13):** todo para gente NO técnica; cada pantalla se entiende en 10 segundos; cada botón del menú lleva directo a una pantalla (sin submenús ni ir atrás).
-> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO, sin desplegar), 5 lista de la compra (HECHO, sin desplegar), 6 Platos, 7 Reservas, 8 cierre y prueba de Arin.
+> **Orden del plan:** 1 velocidad panel + menú (HECHO), 2 velocidad servidor + páginas guardadas (HECHO), 3 base de datos de ingredientes (HECHO), 4 pantalla Ingredientes (HECHO), 5 lista de la compra (HECHO), 6 Platos (HECHO, sin desplegar), 7 Reservas, 8 cierre y prueba de Arin.
+
+## 2026-12-14 — Mejora del panel, Paso 6: Platos en tabla (hecho, sin desplegar)
+
+- **6.1** `platos-view.ts`: `dishRows` (rojo → amarillo → verde, menos % primero, sin cálculo delante; si el servidor aún no tiene el veredicto de un plato lo calcula con los mismos números), `lowMarginText`, `sortDishRows` (al tocar la cabecera) y `verdictLine` con «Falta el precio de X». `dishCost` usa `lineCostMinor` (aprovecho, precio que falta = 0). Commit «panel: tabla de platos (cálculo)».
+- **6.2** `ingredient-picker.ts`: `matchIngredients` (sin acentos, exacto, empieza-por, contiene; máx. 6), `canCreate`, `unitForWritten`, `PendingIngredient`. Commit «panel: buscador de ingredientes».
+- **6.3** `/platos`: tabla (móvil: Plato · Gano · %; desde 768 px también Cuesta y Vendes a), aviso de poca ganancia, ordenar al tocar la cabecera. Se quitó «Mis ingredientes». En la ventana del plato cada línea es nombre con sugerencias + cantidad («200 g», `parseWritten`); si no existe: «Crear «x»» abre «Se compra por» y «Precio (opcional)». Al guardar: crea los ingredientes nuevos y luego el plato; si el plato falla, los ingredientes se quedan y el error lo dice. Borrar pregunta «¿Borrar <nombre>?». Solo se actualiza la fila y los veredictos se piden de nuevo en segundo plano. Commit «panel: Platos en tabla e ingredientes escritos».
+- Verificado: `pnpm test` 3269 verdes, typecheck, lint, knip y check:migrations en verde; format:check solo avisa de los mismos 6 documentos antiguos.
+- **No hecho:** captura a 375 px y prueba en el navegador (entrar al panel pide código por correo). Pruebas de `sortDishRows` escritas junto con el código (no vistas fallar antes); las de `dishRows`, `lowMarginText`, buscador y `dishCost` sí se vieron fallar. Sin prueba automática de la ventana del plato (no hay jsdom). Sin desplegar.
+- Decisión: cantidad escrita sin unidad se toma en la unidad del ingrediente (kg/l/ud), que se muestra al lado; con «g» o «ml» se convierte.
 
 ## 2026-12-14 — Mejora del panel, Paso 5: lista de la compra (hecha, sin desplegar)
 
